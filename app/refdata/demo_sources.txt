@@ -1,0 +1,8 @@
+# Seiten, aus denen Demo-Termine uebernommen werden (eine URL pro Zeile).
+# Der Import uebernimmt nur Fakten (Datum, Uhrzeit, Stadt, Treffpunkt, Motto), verlinkt die Quelle
+# und legt alles zur Freigabe in /admin/widerstand ab. robots.txt wird beachtet.
+# news.de fuehrt diese Liste als taeglich aktualisierten Artikel; die Nummer in der URL bleibt
+# vermutlich gleich -- sonst hier die aktuelle Artikel-URL eintragen.
+https://www.news.de/politik/859921894/anti-afd-demonstrationen-gegen-rechts-heute/1/
+# DemokraTEAM (Aktionen gegen Rechts) -- erst mit "python -m app.widerstand_import --probe <URL>" pruefen, dann # entfernen:
+# https://www.demokrateam.org/aktionen/

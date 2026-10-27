@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Widerstand — Demonstrationen gegen die AfD{% endblock %}
+{% block content %}
+<h1>Widerstand</h1>
+<p class="meta">Demonstrationen und Kundgebungen gegen die AfD &mdash; Klick auf eine Stadt oder ein Bundesland zeigt die Termine.</p>
+
+{% if sent %}
+<div class="admin-card" style="border-color:#2e7d32;">Danke! Dein Termin wurde eingereicht und wird nach Prüfung veröffentlicht.</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:minmax(280px,460px) 1fr;gap:1.5rem;align-items:start;" id="w-grid">
+  <div>
+    <svg id="wmap" viewBox="0 0 460 540" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+      <g id="wstates"></g><g id="wcities"></g>
+    </svg>
+    <div id="wstatus" class="meta">Lade Termine…</div>
+  </div>
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;">
+      <h2 id="wtitle" style="margin:0;">Kommende Termine</h2>
+      <button id="wreset" class="btn-secondary btn-sm" style="display:none;">Filter zurücksetzen</button>
+    </div>
+    <div id="wlist" style="margin-top:.75rem;"></div>
+  </div>
+</div>
+
+<p class="meta" style="margin-top:1rem;"><a href="/widerstand.ics">&#128197; Alle Termine als Kalender abonnieren (.ics)</a> &mdash; oder pro Stadt über die Stadtseite.</p>
+
+<details class="admin-card" id="einreichen" style="margin-top:2rem;">
+  <summary style="cursor:pointer;font-weight:600;">Demonstration eintragen</summary>
+  <form method="post" action="/widerstand/einreichen" class="add-form">
+    <div class="form-group"><label>Titel *</label>
+      <input class="form-input" name="title" maxlength="200" required></div>
+    <div class="form-row">
+      <div class="form-group"><label>Stadt *</label>
+        <input class="form-input" name="city" maxlength="100" required></div>
+      <div class="form-group"><label>Datum &amp; Uhrzeit *</label>
+        <input class="form-input" type="datetime-local" name="starts_at" required></div>
+    </div>
+    <div class="form-group"><label>Treffpunkt</label>
+      <input class="form-input" name="meeting_point" maxlength="200"></div>
+    <div class="form-group"><label>Veranstalter</label>
+      <input class="form-input" name="organizer" maxlength="200"></div>
+    <div class="form-group"><label>Link zur Ankündigung</label>
+      <input class="form-input" type="url" name="url" maxlength="500" placeholder="https://"></div>
+    <div class="form-group"><label>Beschreibung</label>
+      <textarea class="form-input" name="description" rows="3" maxlength="2000"></textarea></div>
+    <div style="position:absolute;left:-9999px;" aria-hidden="true">
+      <input name="website" tabindex="-1" autocomplete="off"></div>
+    <p class="meta">Es werden keine personenbezogenen Daten des Einreichenden gespeichert. Einträge werden vor Veröffentlichung geprüft.</p>
+    <button class="btn-primary" type="submit">Einreichen</button>
+  </form>
+</details>
+
+<style>@media(max-width:800px){ #w-grid{grid-template-columns:1fr!important;}}
+.w-ev{border:1px solid var(--border);border-radius:10px;padding:.7rem .9rem;margin-bottom:.6rem;}
+.w-ev .when{font-weight:700;font-variant-numeric:tabular-nums;}
+.w-ev .where{color:var(--muted);font-size:.85rem;}
+#wcities circle{cursor:pointer;}</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const BL_CODES={"Baden-Württemberg":"BW","Bayern":"BY","Berlin":"BE","Brandenburg":"BB","Bremen":"HB","Hamburg":"HH","Hessen":"HE","Mecklenburg-Vorpommern":"MV","Niedersachsen":"NI","Nordrhein-Westfalen":"NW","Rheinland-Pfalz":"RP","Saarland":"SL","Sachsen":"SN","Sachsen-Anhalt":"ST","Schleswig-Holstein":"SH","Thüringen":"TH"};
+const BL_NAMES=Object.fromEntries(Object.entries(BL_CODES).map(([k,v])=>[v,k]));
+const W=460,H=540;
+const proj=d3.geoMercator().center([10.45,51.16]).scale(3000).translate([W/2,H/2]);
+const path=d3.geoPath().projection(proj);
+let events=[],selBL=null,selCity=null;
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+
+function visible(){return events.filter(e=>(!selBL||e.bundesland===selBL)&&(!selCity||e.city===selCity));}
+
+function renderList(){
+  const list=document.getElementById("wlist");list.replaceChildren();
+  const ev=visible();
+  document.getElementById("wtitle").textContent=selCity?("Termine in "+selCity):selBL?("Termine in "+BL_NAMES[selBL]):"Kommende Termine";
+  document.getElementById("wreset").style.display=(selBL||selCity)?"inline-block":"none";
+  if(!ev.length){list.appendChild(el("p","empty","Keine Termine gefunden."));return;}
+  ev.forEach(e=>{
+    const box=el("div","w-ev");
+    box.appendChild(el("div","when",e.date+" · "+e.time+" Uhr"));
+    box.appendChild(el("div",null,e.title));
+    const wh=el("div","where");
+    if(e.slug){const ca=el("a",null,e.city);ca.href="/widerstand/"+e.slug;wh.appendChild(ca);}else wh.appendChild(document.createTextNode(e.city));
+    const rest=[e.meeting_point,e.organizer].filter(Boolean).join(" · ");
+    if(rest)wh.appendChild(document.createTextNode(" · "+rest));
+    box.appendChild(wh);
+    if(e.description)box.appendChild(el("div","where",e.description));
+    if(e.url){const a=el("a",null,"Mehr Infos →");a.href=e.url;a.rel="noopener noreferrer nofollow";a.target="_blank";box.appendChild(a);}
+    list.appendChild(box);
+  });
+}
+
+function renderCities(){
+  const byCity={};
+  events.filter(e=>e.lat!=null&&(!selBL||e.bundesland===selBL)).forEach(e=>{
+    (byCity[e.city]=byCity[e.city]||{city:e.city,lat:e.lat,lon:e.lon,n:0}).n++;});
+  const data=Object.values(byCity);
+  const g=d3.select("#wcities");
+  g.selectAll("circle").data(data,d=>d.city).join("circle")
+    .attr("cx",d=>proj([d.lon,d.lat])[0]).attr("cy",d=>proj([d.lon,d.lat])[1])
+    .attr("r",d=>5+Math.sqrt(d.n)*3)
+    .attr("fill","#c0392b").attr("fill-opacity",.85)
+    .attr("stroke",d=>selCity===d.city?"#000":"#fff").attr("stroke-width",d=>selCity===d.city?2.5:1.5)
+    .on("click",(ev,d)=>{ev.stopPropagation();selCity=selCity===d.city?null:d.city;refresh();})
+    .selectAll("title").data(d=>[d]).join("title").text(d=>d.city+": "+d.n+" Termin(e)");
+}
+
+function paintStates(){
+  d3.select("#wstates").selectAll("path")
+    .style("fill",d=>{const c=BL_CODES[d.properties.name];return selBL===c?"#f5d9c8":selBL?"#eee":"#f5ede0";})
+    .style("stroke",d=>BL_CODES[d.properties.name]===selBL?"#3b1a08":"#fff")
+    .style("stroke-width",d=>BL_CODES[d.properties.name]===selBL?2.5:1.5);
+}
+
+function refresh(){paintStates();renderCities();renderList();}
+
+document.getElementById("wreset").onclick=()=>{selBL=null;selCity=null;refresh();};
+
+(async function(){
+  try{
+    events=(await(await fetch("/api/widerstand")).json()).events||[];
+    document.getElementById("wstatus").textContent=events.length+" kommende Termine";
+  }catch(e){document.getElementById("wstatus").textContent="Termine konnten nicht geladen werden";}
+  try{
+    const topo=await d3.json("/static/germany.geojson");
+    const feat=topojson.feature(topo,topo.objects[Object.keys(topo.objects)[0]]).features;
+    d3.select("#wstates").selectAll("path").data(feat).join("path").attr("d",path)
+      .style("cursor","pointer")
+      .on("click",(ev,d)=>{const c=BL_CODES[d.properties.name];if(!c)return;selBL=selBL===c?null:c;selCity=null;refresh();});
+  }catch(e){}
+  refresh();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} — Plenum vs. Social Media — AfD-Monitor{% endblock %}
+{% block description %}Vergleich: Was sagt {{ person.name }} im Bundestag vs. auf Social Media?{% endblock %}
+
+{% block content %}
+<a href="/persons/{{ person.slug }}" class="back">&larr; {{ person.name }}</a>
+<h1>Plenum vs. Social Media</h1>
+<p class="meta">
+  {{ person.name }}{% if person.role %} · {{ person.role }}{% endif %}
+  {% if person.bundesland %} · {{ person.bundesland }}{% endif %}
+  · letzte 30 Tage
+</p>
+
+<div class="vergleich-grid">
+
+  {# Linke Spalte: Bundestag #}
+  <div class="vergleich-col">
+    <div class="vergleich-header plenar-header">
+      <h2>🏛️ Im Bundestag</h2>
+      <span class="badge">{{ plenar | length }} Aktivitäten</span>
+    </div>
+    {% if not plenar %}
+      <p class="empty">Keine Bundestag-Aktivitäten in den letzten 30 Tagen.</p>
+    {% else %}
+      <ul class="vergleich-list">
+        {% for p in plenar %}
+          <li class="vergleich-item">
+            <div class="vergleich-meta">
+              <span class="source-tag">{{ p.channel_or_account }}</span>
+              <span class="published">{{ p.published_at.strftime("%d.%m.%Y") }}</span>
+              {% if p.url %}
+                <a href="{{ (p.url) | safe_href }}" target="_blank" rel="noopener"
+                   class="vergleich-link">PDF ↗</a>
+              {% endif %}
+            </div>
+            <p class="vergleich-text">{{ p.text[:300] }}{% if p.text|length > 300 %}…{% endif %}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+
+  {# Rechte Spalte: Social Media #}
+  <div class="vergleich-col">
+    <div class="vergleich-header social-header">
+      <h2>📱 Social Media</h2>
+      <span class="badge">{{ social | length }} Posts</span>
+    </div>
+    {% if not social %}
+      <p class="empty">
+        Keine Social-Media-Posts gefunden.
+        {% if not person.telegram_handle and not person.twitter_handle %}
+          Telegram- oder Twitter-Handle unter
+          <a href="/admin/persons/{{ person.id }}/edit">Profil bearbeiten</a>
+          eintragen.
+        {% endif %}
+      </p>
+    {% else %}
+      <ul class="vergleich-list">
+        {% for p in social %}
+          <li class="vergleich-item">
+            <div class="vergleich-meta">
+              <span class="source-tag">{{ p.source }}</span>
+              <span class="channel">{{ p.channel_or_account }}</span>
+              <span class="published">{{ p.published_at.strftime("%d.%m.%Y") }}</span>
+              {% if p.url %}
+                <a href="{{ (p.url) | safe_href }}" target="_blank" rel="noopener"
+                   class="vergleich-link">↗</a>
+              {% endif %}
+            </div>
+            <p class="vergleich-text">{{ p.text[:300] }}{% if p.text|length > 300 %}…{% endif %}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+
+</div>
+
+<div class="vergleich-api">
+  <span class="meta">API:</span>
+  <code><a href="/api/v1/persons/{{ person.slug }}/vergleich"
+           target="_blank">/api/v1/persons/{{ person.slug }}/vergleich</a></code>
+</div>
+{% endblock %}

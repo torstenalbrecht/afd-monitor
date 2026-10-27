@@ -1,0 +1,4 @@
+# Startseiten, die auf Social-Links und RSS-Feeds durchsucht werden (eine URL pro Zeile).
+# Nur offizielle Seiten von Gliederungen und Mandatstraegern. robots.txt wird beachtet.
+https://www.afd.de/
+# https://www.afd.de/landesverbaende/        # Beispiel: Verzeichnisse von Landes-/Kreisverbaenden

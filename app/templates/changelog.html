@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Changelog — AfD-Monitor{% endblock %}
+{% block content %}
+<h1>Changelog</h1>
+<p class="meta">Neue Funktionen, Verbesserungen und Fehlerbehebungen</p>
+
+{% if not entries %}
+  <p class="empty">Noch keine Einträge.</p>
+{% else %}
+  <ul class="changelog-list">
+    {% for e in entries %}
+      <li class="changelog-entry">
+        <div class="changelog-header">
+          <span class="changelog-version">v{{ e.version }}</span>
+          <span class="changelog-date">{{ e.release_date.strftime("%d.%m.%Y") }}</span>
+          <span class="changelog-badge badge-{{ e.category }}">
+            {% if e.category == 'neu' %}✨ Neu
+            {% elif e.category == 'verbesserung' %}⚡ Verbesserung
+            {% else %}🔧 Fix{% endif %}
+          </span>
+        </div>
+        <h3 class="changelog-title">{{ e.title }}</h3>
+        <p class="changelog-desc">{{ e.description }}</p>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

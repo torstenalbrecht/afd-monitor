@@ -1,0 +1,9 @@
+[Unit]
+Description=AfD-Monitor: Quellen-Gesundheit pruefen
+After=docker.service
+
+[Service]
+Type=oneshot
+# Pfad anpassen: Verzeichnis mit der docker-compose.yml
+WorkingDirectory=/opt/afd-monitor
+ExecStart=/usr/bin/docker compose exec -T app python -m app.health

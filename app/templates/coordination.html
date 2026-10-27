@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Koordinierte Posts — AfD-Monitor{% endblock %}
+{% block content %}
+<div class="section-header">
+  <h1>Koordinations-Erkennung</h1>
+  <div>
+    <a href="/coordination" class="{{ 'active-filter' if not alerts_only else '' }}">Alle</a>
+    &nbsp;
+    <a href="/coordination?alerts_only=1" class="{{ 'active-filter' if alerts_only else '' }}">
+      Nur Alerts
+    </a>
+  </div>
+</div>
+<p class="meta">
+  Posts mit identischem Inhalt aus mehreren Quellen innerhalb von 24 Stunden.
+  Ab {{ 3 }} Quellen: Alert.
+</p>
+
+{% if not clusters %}
+  <p class="empty">Keine koordinierten Posts erkannt.</p>
+{% else %}
+  <ul class="program-list">
+    {% for c in clusters %}
+      <li class="{{ 'coordination-alert' if c.is_alert else '' }}">
+        <div class="program-header">
+          {% if c.is_alert %}
+            <span class="source-tag source-tag-alert">🚨 Alert</span>
+          {% endif %}
+          <span class="source-tag">{{ c.source_count }} Quellen</span>
+          <span class="source-tag">{{ c.post_count }} Posts</span>
+          <span class="meta" style="margin-left:auto;">
+            {{ c.first_seen_at.strftime("%d.%m. %H:%M") }} —
+            {{ c.last_seen_at.strftime("%d.%m. %H:%M") }}
+          </span>
+        </div>
+        {% if c.alert_reason %}
+          <p class="alert-reason">{{ c.alert_reason }}</p>
+        {% endif %}
+        <p class="change-summary">{{ c.sample_text[:300] }}{% if c.sample_text and c.sample_text|length > 300 %}…{% endif %}</p>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

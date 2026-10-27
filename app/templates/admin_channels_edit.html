@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Kanal bearbeiten{% endblock %}
+{% block content %}
+  <a href="/admin/channels" class="back">&larr; Kanaele</a>
+  <h1>Kanal bearbeiten</h1>
+
+  <div class="admin-card" style="margin-top:1rem;">
+    <p class="meta">
+      <span class="source-tag">{{ channel.kind }}</span>
+      {% if channel.kind == 'telegram' %}@{% endif %}{{ channel.handle }}
+    </p>
+
+    <form method="post" action="/admin/channels/{{ channel.id }}/edit" class="add-form">
+      <div class="form-group">
+        <label for="bundesland">Bundesland</label>
+        <select id="bundesland" name="bundesland" class="bl-select">
+          <option value="" {{ 'selected' if not channel.bundesland else '' }}>— Bund / bundesweit —</option>
+          {% for bl in ['BB','BE','BW','BY','HB','HE','HH','MV','NI','NW','RP','SH','SL','SN','ST','TH'] %}
+            <option value="{{ bl }}" {{ 'selected' if channel.bundesland == bl else '' }}>{{ bl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="category">Art des Kanals</label>
+        <select id="category" name="category" class="bl-select">
+          <option value="partei" {{ 'selected' if channel.category != 'umfeld' else '' }}>Partei / Gliederung / Amtsträger</option>
+          <option value="umfeld" {{ 'selected' if channel.category == 'umfeld' else '' }}>Umfeld-Medium (kein Parteikanal)</option>
+        </select>
+        <span class="form-hint">Beim Speichern werden bereits gespeicherte Beiträge dieses Kanals umgestellt. Kürzen bereits gespeicherter Texte: <code>python -m app.umfeld --shorten</code>.</span>
+      </div>
+
+      <div class="form-group">
+        <label for="note">Notiz</label>
+        <input type="text" id="note" name="note"
+               value="{{ channel.note or '' }}"
+               placeholder="z.B. AfD-Fraktion Sachsen"
+               class="form-input">
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Speichern</button>
+        <a href="/admin/channels" class="btn-secondary">Abbrechen</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

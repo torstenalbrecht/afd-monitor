@@ -1,0 +1,123 @@
+# Gesamtbild des Stacks auf dem neuen Server (Beispiel).
+# ACHTUNG: Die Dienste "db" und "redis" kenne ich nur aus Andeutungen (Healthcheck, Volume db-data). Ihre Definitionen sind
+# ANGENOMMEN -- uebernimm dort deine bestehenden Werte (Image-Version, Umgebungsvariablen, Volume-Namen), sonst passt die Datenbank
+# nicht zu deinem Dump. Die uebrigen Dienste sind aus unseren Schritten.
+
+services:
+  db:                                   # ANGENOMMEN -- durch deine bestehende Definition ersetzen
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env                      # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:                                # ANGENOMMEN -- durch deine bestehende Definition ersetzen
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "127.0.0.1:3006:8000"           # Cloudflare Tunnel
+    volumes:
+      - ./data/telegram-session:/app/data/telegram-session
+      - /data/sites/blog:/blog          # Blog-Checkout: der Agent schreibt posts/ und tauscht site/ aus
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+  # ── Tor Hidden Service (Schluessel liegen im externen Volume, siehe README Abschnitt 32) ──
+  tor:
+    build: ./deploy/tor
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      TOR_TARGET_HOST: app
+      TOR_TARGET_PORT: "8000"
+    volumes:
+      - tor-keys:/var/lib/tor/hidden_service
+
+  # ── Nitter (X/Twitter als RSS), nur intern erreichbar als http://nitter:8080 ──
+  nitter:
+    image: zedeus/nitter:latest         # besser auf einen festen Tag/Digest pinnen
+    restart: unless-stopped
+    depends_on:
+      - nitter-redis
+    volumes:
+      - ./deploy/nitter/nitter.conf:/src/nitter.conf:ro        # redisHost = "nitter-redis"
+      - ./deploy/nitter/sessions.jsonl:/src/sessions.jsonl:ro
+    # ports:                            # nur einkommentieren, wenn der Cloudflare Tunnel Nitter oeffentlich ausliefern soll
+    #   - "127.0.0.1:8080:8080"
+
+  nitter-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - nitter-redis:/data
+
+  # ── RSS-Bridge (TikTok/Facebook-Feeds), intern als http://rss-bridge ──
+  rss-bridge:
+    image: rssbridge/rss-bridge:latest
+    restart: unless-stopped
+    volumes:
+      - ./deploy/rss-bridge/whitelist.txt:/app/whitelist.txt:ro
+    # ports:
+    #   - "127.0.0.1:3007:80"           # nur zum Ausprobieren im Browser
+
+  # ── Ollama (lokale Modelle fuer Vorsortierung und Antwort-Analyse), intern als http://ollama:11434 ──
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 10m
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+
+  # ── Signal-Versand fuer Alarme (signal-cli-rest-api), intern als http://signal:8080 ──
+  # Kein Port nach aussen: nur die App spricht mit dem Dienst. Einrichtung: README_EINSPIELEN.md Abschnitt 38.
+  signal:
+    image: bbernhard/signal-cli-rest-api:latest
+    restart: unless-stopped
+    environment:
+      MODE: json-rpc
+    volumes:
+      - signal-data:/home/.local/share/signal-cli
+
+  # ── Blog (nur Auslieferung, Blog-Verzeichnis nur lesend) ──
+  blog:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - /data/sites/blog:/srv/blog:ro
+      - ./deploy/blog/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:3010:80"             # Cloudflare Tunnel: blog.torstenalbrecht.com
+
+volumes:
+  db-data:
+  nitter-redis:
+  ollama-models:
+  signal-data:
+  tor-keys:
+    external: true                      # von Hand angelegt (Schluessel eingespielt)
+    name: afd-monitor_tor-keys

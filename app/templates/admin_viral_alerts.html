@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Viral-Alerts{% endblock %}
+{% block content %}
+  <h1>&#128680; Viral-Alerts</h1>
+  <p class="meta">Posts die Engagement-Schwellenwerte ueberschritten haben und genauer dokumentiert werden sollten.</p>
+
+  {% if not items %}
+    <p class="empty">Keine Viral-Alerts vorhanden.</p>
+  {% else %}
+    <ul class="program-list">
+      {% for item in items %}
+        <li>
+          <div class="program-header">
+            <span class="source-tag">{{ item.post.source }}</span>
+            <span class="channel">{{ item.post.channel_or_account }}</span>
+            {% if item.post.bundesland %}
+              <span class="source-tag">{{ item.post.bundesland }}</span>
+            {% endif %}
+            <span class="meta" style="margin-left:auto;">{{ item.post.published_at.strftime("%d.%m.%Y %H:%M") }}</span>
+          </div>
+
+          <p class="change-summary">{{ item.post.text[:300] }}{% if item.post.text|length > 300 %}...{% endif %}</p>
+
+          <div class="reaction-bar">
+            {% if item.reaction.like_count is not none %}
+              <span class="reaction-pill">&#9829; {{ item.reaction.like_count }} Likes</span>
+            {% endif %}
+            {% if item.reaction.retweet_count is not none %}
+              <span class="reaction-pill">&#8635; {{ item.reaction.retweet_count }} RT</span>
+            {% endif %}
+            {% if item.reaction.reply_count is not none %}
+              <span class="reaction-pill">&#128172; {{ item.reaction.reply_count }} Replies</span>
+            {% endif %}
+            {% if item.reaction.sentiment %}
+              <span class="sentiment-badge sentiment-{{ item.reaction.sentiment }}">
+                {{ item.reaction.sentiment }}
+              </span>
+            {% endif %}
+          </div>
+
+          {% if item.reaction.alert_reason %}
+            <p class="alert-reason">&#9888; {{ item.reaction.alert_reason }}</p>
+          {% endif %}
+
+          <div class="review-actions">
+            {% if item.post.url %}
+              <a href="{{ (item.post.url) | safe_href }}" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+                Original &#8599;
+              </a>
+            {% endif %}
+            <a href="/api/posts/{{ item.post.id }}/export" class="btn-secondary">
+              JSON-Export
+            </a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

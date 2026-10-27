@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Verlauf @{{ channel.handle }}{% endblock %}
+{% block content %}
+  <a href="/admin/channels" class="back">&larr; Kanaele</a>
+  <h1>
+    {% if channel.kind == 'telegram' %}@{% endif %}{{ channel.handle }}
+    {% if channel.bundesland %}<span class="source-tag">{{ channel.bundesland }}</span>{% endif %}
+  </h1>
+  {% if channel.note %}<p class="meta">{{ channel.note }}</p>{% endif %}
+
+  <div class="chart-controls">
+    <button class="range-btn active" data-days="7">7 Tage</button>
+    <button class="range-btn" data-days="30">30 Tage</button>
+    <button class="range-btn" data-days="90">90 Tage</button>
+  </div>
+
+  <div style="position:relative;height:280px;margin-top:1rem;">
+    <canvas id="subChart"></canvas>
+  </div>
+  <p class="meta" id="chart-status" style="text-align:center;margin-top:.5rem;"></p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+const channelId = "{{ channel.id }}";
+let chart = null;
+
+async function loadChart(days) {
+  const resp = await fetch(`/api/channel/${channelId}/stats?days=${days}`);
+  const data = await resp.json();
+
+  if (!data.labels.length) {
+    document.getElementById("chart-status").textContent = "Noch keine Daten vorhanden.";
+    return;
+  }
+  document.getElementById("chart-status").textContent = "";
+
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById("subChart"), {
+    type: "line",
+    data: {
+      labels: data.labels,
+      datasets: [{
+        label: "Abonnenten",
+        data: data.values,
+        borderColor: "#4a2810",
+        backgroundColor: "rgba(74,40,16,.08)",
+        tension: 0.3,
+        pointRadius: data.labels.length > 48 ? 0 : 3,
+        fill: true,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+        y: { beginAtZero: false, ticks: { precision: 0 } },
+      },
+    },
+  });
+}
+
+document.querySelectorAll(".range-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    loadChart(parseInt(btn.dataset.days));
+  });
+});
+
+loadChart(7);
+</script>
+{% endblock %}

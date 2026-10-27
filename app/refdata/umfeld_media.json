@@ -1,0 +1,126 @@
+{
+  "_hinweis": "Seed fuer Umfeld-Medien. 'einstufung' ist eine BELEGTE Fremdeinordnung (Behoerde/Wissenschaft/Medienforschung), nie ein Eigenurteil. Ohne 'quelle' wird keine Einstufung eingetragen. 'feed' nur, wenn am 05.10.2026 als RSS erreichbar geprueft; sonst 'feed_candidate' bzw. null mit 'feed_status'.",
+  "stand": "2026-10-05",
+  "entries": [
+    {
+      "name": "Sezession im Netz",
+      "website": "https://sezession.de/",
+      "feed": "https://sezession.de/feed",
+      "category": "umfeld",
+      "typ": "Blog/Zeitschrift, Neue Rechte",
+      "einstufung": "Zeitschrift bzw. Blog des Instituts fuer Staatspolitik (IfS). Das IfS wurde vom Bundesamt fuer Verfassungsschutz am 26.04.2023 als gesichert rechtsextremistische Bestrebung eingestuft.",
+      "einstufung_gilt_fuer": "IfS (Herausgeber), nicht ausdruecklich fuer das Medium selbst",
+      "quelle": "https://www.verfassungsschutz.de/SharedDocs/kurzmeldungen/DE/2023/2023-04-26-ifs-ein-prozent.html",
+      "quelle_2": "https://www.verfassungsschutz.de/SharedDocs/hintergruende/DE/rechtsextremismus/das-netzwerk-der-neuen-rechten.html",
+      "pruefen": "Medienberichten zufolge wurde das IfS aufgeloest; Status vor Veroeffentlichung der Einordnung pruefen."
+    },
+    {
+      "name": "Deutschland-Kurier",
+      "website": "https://deutschlandkurier.de/",
+      "feed": "https://deutschlandkurier.de/feed/",
+      "category": "umfeld",
+      "typ": "Zeitung/Portal, AfD-nah",
+      "einstufung": "Als AfD-nah beschrieben (Medienforschung: Lutz Fruehbrodt; Presse u. a. NZZ am Sonntag, WirtschaftsWoche). Urspruenglich von einem AfD-nahen Verein herausgegeben. Keine Verfassungsschutz-Einstufung in der Quelle genannt.",
+      "quelle": "https://de.wikipedia.org/wiki/Deutschland-Kurier"
+    },
+    {
+      "name": "Zuerst!",
+      "website": "https://zuerst.de/",
+      "feed": null,
+      "feed_status": "Startseite verweist auf keinen RSS-Feed; /feed/ lieferte 404.",
+      "category": "umfeld",
+      "typ": "Monatsmagazin, rechts",
+      "einstufung": "Von mehreren Forschenden und Stellen als rechtsextrem eingeordnet (u. a. DOeW 2015, Armin Pfahl-Traughber, Gideon Botsch). Frueherer Verdachtsfall-Status des Verlags in Schleswig-Holstein nach einem Gerichtsverfahren ab dem Bericht 2012 nicht mehr gefuehrt.",
+      "quelle": "https://de.wikipedia.org/wiki/Zuerst!",
+      "pruefen": "Aktuelle Verfassungsschutzberichte der Laender gegenpruefen."
+    },
+    {
+      "name": "Blaue Narzisse",
+      "website": "https://www.blauenarzisse.de/",
+      "feed": "https://www.blauenarzisse.de/feed/",
+      "category": "umfeld",
+      "typ": "Magazin, Neue Rechte",
+      "einstufung": "Von Politikwissenschaftlern der Neuen Rechten zugerechnet (u. a. Kellershohn 2009, Salzborn 2015, Haeusler/Benz 2015). Der Bundesverfassungsschutz erklaerte 2008, die Zeitschrift nicht zu beobachten.",
+      "quelle": "https://de.wikipedia.org/wiki/Blaue_Narzisse"
+    },
+    {
+      "name": "Freie Welt",
+      "website": "https://www.freiewelt.net/",
+      "feed": null,
+      "feed_status": "robots.txt untersagt den Abruf von /feed/ -- nicht sammeln.",
+      "category": "umfeld",
+      "typ": "Autorenblog",
+      "einstufung": null,
+      "beschreibung": "Politisches Autorenblog von Beatrix und Sven von Storch (Beatrix von Storch ist AfD-Politikerin).",
+      "quelle": "https://de.wikipedia.org/wiki/Freie_Welt",
+      "pruefen": "Keine belegte Einstufung gefunden. Neutral als Umfeld-Medium fuehren."
+    },
+    {
+      "name": "PI-News (Politically Incorrect)",
+      "website": "https://www.pi-news.net/",
+      "feed": null,
+      "feed_candidate": "https://www.pi-news.net/feed/",
+      "feed_status": "Abruf lieferte 403 (Bot-Schutz). Mit eigenem User-Agent per curl testen; nicht umgehen.",
+      "category": "umfeld",
+      "typ": "Blog, islamfeindlich",
+      "einstufung": "Das Bundesamt fuer Verfassungsschutz stufte PI-News 2021 als erwiesen extremistisch ein (Medienberichte, u. a. Der Spiegel, Juedische Allgemeine).",
+      "quelle": "https://www.juedische-allgemeine.de/politik/verfassungsschutz-stuft-pi-news-als-rechtsextremistisch-ein/",
+      "quelle_2": "https://de.wikipedia.org/wiki/PI-News",
+      "pruefen": "Aktuellen Verfassungsschutzbericht als Primaerquelle nachtragen."
+    },
+    {
+      "name": "Philosophia Perennis",
+      "website": "https://philosophia-perennis.com/",
+      "feed": "https://philosophia-perennis.com/feed/",
+      "category": "umfeld",
+      "typ": "Blog",
+      "einstufung": null,
+      "quelle": null,
+      "pruefen": "Einordnung konnte nicht belegt werden (Wikipedia-Abruf nicht moeglich). Bis dahin neutral als Umfeld-Medium fuehren, keine Etikettierung."
+    },
+    {
+      "name": "Journalistenwatch",
+      "website": "https://journalistenwatch.com/",
+      "feed": "https://journalistenwatch.com/feed/",
+      "category": "umfeld",
+      "typ": "Blog, Medienkritik",
+      "einstufung": "Laut Wikipedia unter Berufung auf Forschende (u. a. Nico Schmidt, Christian Fuchs) und NewsGuard als rechtspopulistisch bis rechtsextrem und islamfeindlich eingeordnet; NewsGuard bemaengelt irrefuehrende Berichterstattung.",
+      "quelle": "https://de.wikipedia.org/wiki/Journalistenwatch",
+      "pruefen": "Primaerquellen (NewsGuard-Profil, Studien) nachtragen."
+    },
+    {
+      "name": "NIUS",
+      "website": "https://nius.de/",
+      "feed": "https://nius.de/rss",
+      "youtube": "https://www.youtube.com/@niusde/videos",
+      "formate": ["Achtung, Reichelt! (https://nius.de/shows/achtung-reichelt)"],
+      "category": "umfeld",
+      "typ": "Online-Portal, rechtspopulistisch/rechtskonservativ",
+      "einstufung": "Politikwissenschaftler Markus Linden: rechtspopulistisches Agitationsformat mit journalistischem Anstrich. Medienethiker Luis Paulitsch: rechtskonservatives Alternativmedium. Keine Verfassungsschutz-Beobachtung in der Quelle genannt.",
+      "quelle": "https://de.wikipedia.org/wiki/Nius",
+      "pruefen": "Die Wikipedia-Zitate sind Fremdeinordnungen; als solche kennzeichnen."
+    },
+    {
+      "name": "Blog und Archiv AfD Bodenseekreis",
+      "website": "https://www.afd-archiv-bodenseekreis.de/",
+      "feed": "https://www.afd-archiv-bodenseekreis.de/feed/",
+      "category": "partei",
+      "bundesland": "BW",
+      "typ": "Seite einer AfD-Gliederung (Kreisverband), kein Umfeld-Medium und kein kritisches Archiv",
+      "einstufung": null,
+      "quelle": "https://www.afd-archiv-bodenseekreis.de/",
+      "pruefen": "Betreiber laut Seite: AfD Kreisverband Bodenseekreis (Impressum gegenpruefen)."
+    },
+    {
+      "name": "Psiram",
+      "website": "https://www.psiram.com/de/",
+      "feed": null,
+      "monitor": false,
+      "category": null,
+      "typ": "Referenzquelle (Wiki zu Pseudowissenschaft, Esoterik, Verschwoerungsglaube), kein AfD-Umfeld-Medium",
+      "einstufung": null,
+      "quelle": "https://de.wikipedia.org/wiki/Psiram",
+      "pruefen": "Nicht als Kanal beobachten. Hoechstens als Gegenrecherche-Quelle fuer Faktenchecks nutzen; Betreiber sind anonym, Belege daher einzeln pruefen."
+    }
+  ]
+}

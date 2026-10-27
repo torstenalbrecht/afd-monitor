@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Kandidaten{% endblock %}
+{% block content %}
+  <h1>Vorgeschlagene Quellen</h1>
+  <p class="meta">Freigeben aktiviert den Kanal sofort im naechsten Collector-Lauf.</p>
+  {% if not candidates %}
+    <p class="empty">Keine offenen Vorschlaege.</p>
+  {% else %}
+    <ul class="program-list">
+      {% for c in candidates %}
+        <li>
+          <div class="program-header">
+            <span class="source-tag">{{ c.kind }}</span>
+            <a href="{{ (c.url) | safe_href }}" target="_blank" rel="noopener noreferrer">{{ c.url }}</a>
+          </div>
+          <p class="change-summary">{{ c.reason }}</p>
+          <p class="meta">{{ c.created_at.strftime("%d.%m.%Y %H:%M") }} UTC</p>
+          <form method="post" action="/candidates/{{ c.id }}/review" class="review-form">
+            <select name="bundesland" class="bl-select">
+              <option value="">Bundesland (optional)</option>
+              <option>BB</option><option>BE</option><option>BW</option><option>BY</option>
+              <option>HB</option><option>HE</option><option>HH</option><option>MV</option>
+              <option>NI</option><option>NW</option><option>RP</option><option>SH</option>
+              <option>SL</option><option>SN</option><option>ST</option><option>TH</option>
+            </select>
+            <input type="text" name="note" placeholder="Notiz (optional)" class="note-input">
+            <div class="review-actions">
+              <button type="submit" name="decision" value="approved">&#10003; Freigeben &amp; aktivieren</button>
+              <button type="submit" name="decision" value="rejected">Verwerfen</button>
+            </div>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

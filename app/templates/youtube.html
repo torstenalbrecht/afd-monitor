@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}YouTube — AfD-Monitor{% endblock %}
+{% block content %}
+<h1>YouTube-Videos</h1>
+<p class="meta">{{ channels|length }} beobachtete Kanäle</p>
+
+{% if not videos %}
+  <p class="empty">Noch keine Videos gesammelt. YouTube-API-Key in .env eintragen und Kanäle hinzufügen.</p>
+{% else %}
+  <ul class="program-list">
+    {% for v in videos %}
+      <li>
+        <div class="program-header">
+          <span class="source-tag">YouTube</span>
+          <span class="channel">{{ v.channel_name }}</span>
+          <a href="https://youtube.com/watch?v={{ v.video_id }}" target="_blank" rel="noopener">
+            {{ v.title }}
+          </a>
+          <span class="meta" style="margin-left:auto;">
+            {% if v.published_at %}{{ v.published_at.strftime("%d.%m.%Y") }}{% endif %}
+          </span>
+        </div>
+        <div class="reaction-bar">
+          {% if v.view_count %}<span class="reaction-pill">▶ {{ "{:,}".format(v.view_count).replace(",", ".") }}</span>{% endif %}
+          {% if v.like_count %}<span class="reaction-pill">♥ {{ "{:,}".format(v.like_count).replace(",", ".") }}</span>{% endif %}
+          {% if v.comment_count %}<span class="reaction-pill">💬 {{ v.comment_count }}</span>{% endif %}
+        </div>
+        {% if v.llm_summary %}<p class="change-summary">{{ v.llm_summary }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

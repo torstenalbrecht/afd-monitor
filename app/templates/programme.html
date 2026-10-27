@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Programme{% endblock %}
+{% block content %}
+  <h1>Beobachtete Programme</h1>
+  {% if not overview %}
+    <p class="empty">Noch keine Dokumente. Quellen in <code>app/program_sources.py</code> eintragen.</p>
+  {% else %}
+    <ul class="program-list">
+      {% for entry in overview %}
+        <li>
+          <div class="program-header">
+            <span class="source-tag">{{ entry.document.level }}</span>
+            <a href="{{ (entry.document.url) | safe_href }}" target="_blank" rel="noopener noreferrer">{{ entry.document.title }}</a>
+          </div>
+          {% if entry.latest_version %}
+            <p class="meta">{{ entry.latest_version.fetched_at.strftime("%d.%m.%Y %H:%M") }} UTC</p>
+            {% if entry.latest_version.change_summary %}<p class="change-summary">{{ entry.latest_version.change_summary }}</p>{% endif %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

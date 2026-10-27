@@ -1,0 +1,41 @@
+# Geheimnisse — niemals committen
+.env
+deploy.env
+.env.db-secret
+ReADME_EINSPIELEN.md
+
+# Telegram-Session (aktive Login-Credentials)
+data/
+*.session
+*.session-journal
+deploy/nitter/sessions.jsonl
+deploy/nitter/nitter.conf
+deploy/tor/keys/
+*.dump
+*.age
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Docker
+*.log

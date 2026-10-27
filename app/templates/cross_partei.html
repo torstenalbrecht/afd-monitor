@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Cross-Partei-Vergleich — AfD-Monitor{% endblock %}
+{% block description %}Vergleich parlamentarischer Aktivitäten: AfD vs. andere Fraktionen im Bundestag{% endblock %}
+
+{% block content %}
+<h1>Cross-Partei-Vergleich</h1>
+<p class="meta">
+  Vergleich Kleiner Anfragen aller Bundestagsfraktionen
+  der letzten {{ analyse.zeitraum_tage }} Tage ·
+  {{ analyse.gesamt_drucksachen }} Drucksachen gesamt
+</p>
+
+{% if analyse.fehler %}
+  <p class="empty">{{ analyse.fehler }}</p>
+{% else %}
+
+  {# Anfragen pro Fraktion #}
+  <h2>Anfragen nach Fraktion</h2>
+  <div class="themen-grid">
+    {% set max_count = analyse.fraktion_count.values()|max %}
+    {% for fraktion, count in analyse.fraktion_count.items() %}
+      <div class="thema-card {{ 'thema-card-afd' if fraktion == 'AfD' else '' }}">
+        <div class="thema-count">{{ count }}</div>
+        <div class="thema-label">{{ fraktion }}</div>
+        <div class="thema-bar">
+          <div class="thema-bar-fill"
+               style="width:{{ (count / max_count * 100)|int }}%;
+                      background:{{ '#8b1a1a' if fraktion == 'AfD' else 'var(--accent)' }}">
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {# Themen pro Fraktion #}
+  <h2>Themenverteilung nach Fraktion</h2>
+  <div style="overflow-x:auto;">
+    <table class="vergleich-tabelle">
+      <thead>
+        <tr>
+          <th>Thema</th>
+          {% for fraktion in analyse.fraktion_count.keys() %}
+            <th>{{ fraktion }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% set alle_themen = [] %}
+        {% for f, themen in analyse.fraktion_themen.items() %}
+          {% for thema in themen.keys() %}
+            {% if thema not in alle_themen %}{% set _ = alle_themen.append(thema) %}{% endif %}
+          {% endfor %}
+        {% endfor %}
+        {% for thema in alle_themen %}
+          <tr>
+            <td>{{ thema }}</td>
+            {% for fraktion in analyse.fraktion_count.keys() %}
+              <td class="{{ 'cell-afd' if fraktion == 'AfD' else '' }}">
+                {{ analyse.fraktion_themen.get(fraktion, {}).get(thema, '–') }}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# AfD-exklusive Themen #}
+  {% if analyse.afd_exklusiv_themen %}
+  <h2>AfD-exklusive Themen</h2>
+  <p class="meta">Diese Themen werden nur von der AfD angefragt, nicht von anderen Fraktionen:</p>
+  <div class="begriffe-cloud">
+    {% for thema in analyse.afd_exklusiv_themen %}
+      <span class="begriff tag-afd-exklusiv">
+        {{ thema }}
+      </span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# Gemeinsame Themen #}
+  {% if analyse.gemeinsame_themen %}
+  <h2>Gemeinsame Themen (≥ 3 Fraktionen)</h2>
+  <ul class="program-list">
+    {% for thema, fraktionen in analyse.gemeinsame_themen.items() %}
+      <li>
+        <div class="program-header">
+          <strong>{{ thema }}</strong>
+        </div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem;">
+          {% for f, count in fraktionen.items() %}
+            <span class="badge {{ 'badge-red' if f == 'AfD' else '' }}">
+              {{ f }}: {{ count }}
+            </span>
+          {% endfor %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {# Top-Anfragen pro Fraktion #}
+  <h2>Aktuelle Anfragen nach Fraktion</h2>
+  <div class="vergleich-grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));">
+    {% for fraktion, docs in analyse.fraktion_top.items() %}
+      <div class="vergleich-col">
+        <div class="vergleich-header {{ 'plenar-header' if fraktion == 'AfD' else 'social-header' }}"
+             style="{{ 'background:#8b1a1a' if fraktion == 'AfD' else '' }}">
+          <h3 style="margin:0;font-size:.9rem;color:#fff;">{{ fraktion }}</h3>
+        </div>
+        <ul class="vergleich-list">
+          {% for doc in docs %}
+            <li class="vergleich-item">
+              <div class="vergleich-meta">
+                <span class="published">{{ doc.datum }}</span>
+                {% if doc.url %}
+                  <a href="{{ (doc.url) | safe_href }}" target="_blank" rel="noopener"
+                     class="vergleich-link">PDF ↗</a>
+                {% endif %}
+              </div>
+              <p class="vergleich-text">{{ doc.titel }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </div>
+
+  <p class="meta" style="margin-top:1.5rem;">
+    Letzte Aktualisierung: {{ analyse.erstellt_am[:10] }}
+
+  </p>
+{% endif %}
+{% endblock %}

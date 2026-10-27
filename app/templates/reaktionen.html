@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Reaktionen — AfD-Monitor{% endblock %}
+{% block description %}Welche AfD-Beiträge die meiste Resonanz bekommen: Likes, Reposts, Antworten und Viral-Alarme.{% endblock %}
+{% macro n(x) %}{{ "{:,}".format(x or 0).replace(",", ".") }}{% endmacro %}
+{% macro pills(r) %}
+  <div class="reaction-bar">
+    {% if r.like_count is not none %}<span class="reaction-pill">&#9829; {{ n(r.like_count) }}</span>{% endif %}
+    {% if r.retweet_count is not none %}<span class="reaction-pill">&#8635; {{ n(r.retweet_count) }}</span>{% endif %}
+    {% if r.reply_count is not none %}<span class="reaction-pill">&#128172; {{ n(r.reply_count) }}</span>{% endif %}
+    {% if r.sentiment %}<span class="sentiment-badge sentiment-{{ r.sentiment }}">{{ r.sentiment }}</span>{% endif %}
+  </div>
+{% endmacro %}
+{% block content %}
+<div class="section-header">
+  <h1>Reaktionen</h1>
+  <div>{% for t in (1, 7, 30) %}<a href="/reaktionen?tage={{ t }}" class="{{ 'active-filter' if d.tage == t else '' }}" style="margin-left:.75rem;">{{ t }} {{ 'Tag' if t == 1 else 'Tage' }}</a>{% endfor %}</div>
+</div>
+<p class="meta">Welche AfD-Beiträge der letzten {{ d.tage }} {{ 'Tag' if d.tage == 1 else 'Tage' }} die meiste Resonanz bekommen haben.
+  Gemessen werden öffentlich sichtbare Zahlen (Likes, Reposts, Antworten), wo die Plattform sie liefert, vor allem bei X. Reposts zählen doppelt.</p>
+
+<div class="tiles tiles-inline">
+  <div class="tile"><p class="tile-h">Gemessene Beiträge</p><p class="tile-big">{{ n(d.summe.posts) }}</p></div>
+  <div class="tile"><p class="tile-h">Likes</p><p class="tile-big">{{ n(d.summe.likes) }}</p></div>
+  <div class="tile"><p class="tile-h">Reposts / Antworten</p><p class="tile-big">{{ n(d.summe.reposts) }} <span>/ {{ n(d.summe.antworten) }}</span></p></div>
+</div>
+
+{% if d.viral %}
+<h2>&#128680; Viral-Alarme</h2>
+<p class="meta">Beiträge, die eine der Schwellen für ungewöhnliche Resonanz überschritten haben.</p>
+<ul class="program-list">
+  {% for post, r in d.viral %}
+  <li class="coordination-alert">
+    <div class="program-header"><span class="source-tag">{{ post.source }}</span><span class="channel">{{ post.channel_or_account }}</span>
+      <span class="meta" style="margin-left:auto;">{{ post.published_at.strftime("%d.%m. %H:%M") }}</span></div>
+    <p class="change-summary">{{ post.text[:280] }}{% if post.text|length > 280 %}…{% endif %}</p>
+    {{ pills(r) }}
+    {% if r.alert_reason %}<p class="alert-reason">&#9888; {{ r.alert_reason }}</p>{% endif %}
+    {% if http_url(post.url) %}<p class="meta"><a href="{{ (post.url) | safe_href }}" rel="noopener noreferrer" target="_blank">Original ansehen</a></p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if not d.top %}
+  <p class="empty">Für diesen Zeitraum liegen noch keine Reaktionszahlen vor.</p>
+{% else %}
+<div class="two-col">
+  <section>
+    <h2>Meiste Resonanz</h2>
+    <ul class="program-list">
+      {% for post, r in d.top[:20] %}
+      <li>
+        <div class="program-header"><span class="source-tag">{{ post.source }}</span><span class="channel">{{ post.channel_or_account }}</span>
+          <span class="meta" style="margin-left:auto;">{{ post.published_at.strftime("%d.%m. %H:%M") }}</span></div>
+        <p class="change-summary">{{ post.text[:220] }}{% if post.text|length > 220 %}…{% endif %}</p>
+        {{ pills(r) }}
+        {% if http_url(post.url) %}<p class="meta"><a href="{{ (post.url) | safe_href }}" rel="noopener noreferrer" target="_blank">Original ansehen</a></p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section>
+    <h2>Kanäle mit der meisten Resonanz</h2>
+    <table class="vergleich-tabelle">
+      <thead><tr><th>Kanal</th><th>Beiträge</th><th>Resonanz</th></tr></thead>
+      <tbody>{% for ch, cnt, sc in d.kanaele %}<tr><td>{{ ch }}</td><td>{{ cnt }}</td><td>{{ n(sc) }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Changelog (Admin){% endblock %}
+{% block content %}
+<h1>Changelog verwalten</h1>
+
+<div class="admin-card">
+  <h2>Eintrag hinzufügen</h2>
+  <form method="post" action="/admin/changelog/add" class="add-form">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Version</label>
+        <input type="text" name="version" class="form-input" placeholder="1.0.0" required>
+      </div>
+      <div class="form-group">
+        <label>Datum</label>
+        <input type="date" name="release_date" class="form-input" required value="{{ today }}">
+      </div>
+      <div class="form-group">
+        <label>Kategorie</label>
+        <select name="category" class="bl-select">
+          <option value="neu">✨ Neu</option>
+          <option value="verbesserung">⚡ Verbesserung</option>
+          <option value="fix">🔧 Fix</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Titel</label>
+      <input type="text" name="title" class="form-input" required placeholder="Kurze Beschreibung">
+    </div>
+    <div class="form-group">
+      <label>Beschreibung</label>
+      <textarea name="description" class="form-input" rows="3" required
+                placeholder="Detailliertere Erklärung der Änderung..."></textarea>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">+ Eintrag hinzufügen</button>
+    </div>
+  </form>
+</div>
+
+<ul class="program-list">
+  {% for e in entries %}
+    <li>
+      <div class="program-header">
+        <span class="source-tag">v{{ e.version }}</span>
+        <span class="changelog-badge badge-{{ e.category }}">{{ e.category }}</span>
+        <strong>{{ e.title }}</strong>
+        <span class="meta" style="margin-left:auto;">{{ e.release_date.strftime("%d.%m.%Y") }}</span>
+      </div>
+      <p class="meta">{{ e.description }}</p>
+      <div class="review-actions">
+        <form method="post" action="/admin/changelog/{{ e.id }}/delete"
+              onsubmit="return confirm('Löschen?')">
+          <button type="submit" class="toggle-btn btn-deactivate">Löschen</button>
+        </form>
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

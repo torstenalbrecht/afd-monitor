@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}YouTube (Admin){% endblock %}
+{% block content %}
+<h1>YouTube-Kanäle</h1>
+
+<div class="admin-card">
+  <h2>Kanal hinzufügen</h2>
+  <p class="form-hint">Channel-ID findest du in der YouTube-URL: youtube.com/channel/<strong>UCxxxxxxx</strong></p>
+  <form method="post" action="/admin/youtube/add" class="add-form">
+    <div class="form-row">
+      <div class="form-group" style="flex:1;">
+        <label>Channel-ID</label>
+        <input type="text" name="channel_id" class="form-input" placeholder="UCxxxxxxxxxx" required>
+      </div>
+      <div class="form-group" style="flex:2;">
+        <label>Name</label>
+        <input type="text" name="channel_name" class="form-input" placeholder="Alice Weidel" required>
+      </div>
+      <div class="form-group">
+        <label>Bundesland</label>
+        <select name="bundesland" class="bl-select">
+          <option value="">— Bund —</option>
+          {% for bl in ['BB','BE','BW','BY','HB','HE','HH','MV','NI','NW','RP','SH','SL','SN','ST','TH'] %}
+            <option value="{{ bl }}">{{ bl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notiz</label>
+      <input type="text" name="note" class="form-input" placeholder="z.B. AfD-Bundesvorsitzende">
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">+ Kanal hinzufügen</button>
+    </div>
+  </form>
+</div>
+
+<ul class="channel-list">
+  {% for ch in channels %}
+    <li class="{{ 'inactive' if not ch.active else '' }}">
+      <div class="channel-main">
+        <span class="source-tag">YT</span>
+        <a href="https://youtube.com/channel/{{ ch.channel_id }}" target="_blank" rel="noopener">
+          {{ ch.channel_name }}
+        </a>
+        {% if ch.bundesland %}<span class="source-tag">{{ ch.bundesland }}</span>{% endif %}
+        {% if ch.note %}<span class="meta">{{ ch.note }}</span>{% endif %}
+      </div>
+      <div class="channel-actions">
+        <form method="post" action="/admin/youtube/{{ ch.id }}/toggle">
+          <button type="submit" class="toggle-btn {{ 'btn-deactivate' if ch.active else 'btn-activate' }}">
+            {{ 'Deaktivieren' if ch.active else 'Aktivieren' }}
+          </button>
+        </form>
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,12 @@
+[Unit]
+Description=afd-monitor: verschluesseltes Backup nach pCloud (age/rclone)
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+OnFailure=afd-monitor-failure@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/data/sites/afd-monitor/deploy/backup-pcloud.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Abstimmungen der AfD — AfD-Monitor{% endblock %}
+{% block description %}Wie AfD-Abgeordnete in Bundestag und Landtagen namentlich abstimmen, und welche Nebeneinkünfte sie melden. Daten: abgeordnetenwatch.de (CC0).{% endblock %}
+{% block content %}
+<h1>Abstimmungen &amp; Nebeneinkünfte</h1>
+<p class="meta">Namentliche Abstimmungen, an denen AfD-Abgeordnete teilgenommen haben, mit dem Stimmverhalten der Fraktion.
+  Quelle: <a href="https://www.abgeordnetenwatch.de" rel="noopener" target="_blank">abgeordnetenwatch.de</a> (Daten unter CC0), täglich aktualisiert.</p>
+
+{% if data.parliaments|length > 1 %}
+<form class="filter-row" method="get">
+  <label>Parlament
+    <select name="parlament" onchange="this.form.submit()">
+      <option value="">alle</option>
+      {% for p in data.parliaments %}<option {% if p == data.parlament %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit">Filtern</button></noscript>
+</form>
+{% endif %}
+
+<h2>Abstimmungen</h2>
+{% if not data.rows %}
+  <p class="empty">Noch keine Abstimmungen erfasst. Der erste Lauf holt die letzten zwölf Monate nach und braucht wegen des Rate-Limits ein paar Nächte.</p>
+{% else %}
+<ul class="program-list vote-list">
+  {% for r in data.rows %}{% set p = r.poll %}
+  <li>
+    <div class="program-header">
+      <span class="source-tag">{{ p.parliament }}</span>
+      {% if http_url(p.aw_url) %}<a href="{{ (p.aw_url) | safe_href }}" rel="noopener" target="_blank">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}
+    </div>
+    <p class="meta">{{ p.poll_date.strftime("%d.%m.%Y") if p.poll_date else "Datum unbekannt" }}
+      · {% if p.accepted is none %}Ergebnis unbekannt{% elif p.accepted %}angenommen{% else %}abgelehnt{% endif %}
+      {% if r.line %}· AfD-Fraktion mehrheitlich: <strong>{{ r.line }}</strong>{% endif %}</p>
+    {% set total = r.counts.values()|sum %}
+    {% if total %}
+    <div class="vote-bar" role="img" aria-label="Ja {{ r.counts.yes }}, Nein {{ r.counts.no }}, Enthaltung {{ r.counts.abstain }}, nicht abgestimmt {{ r.counts.no_show }}">
+      {% for k in ("yes", "no", "abstain", "no_show") %}{% if r.counts[k] %}<span class="vb-{{ k }}" style="flex:{{ r.counts[k] }}"></span>{% endif %}{% endfor %}
+    </div>
+    <p class="vote-legend">
+      <span class="vl-yes">Ja {{ r.counts.yes }}</span> <span class="vl-no">Nein {{ r.counts.no }}</span>
+      <span class="vl-abstain">Enthaltung {{ r.counts.abstain }}</span> <span class="vl-no_show">nicht abgestimmt {{ r.counts.no_show }}</span>
+    </p>
+    {% endif %}
+    {% if r.dissent %}<p class="meta">Anders als die Fraktion: {{ r.dissent|join(", ") }}</p>{% endif %}
+    {% if p.intro %}<details><summary>Worum es ging</summary><p>{{ p.intro }}</p></details>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<h2 id="nebeneinkuenfte">Nebeneinkünfte (Bundestag)</h2>
+<p class="meta">Angaben der Bundestagsverwaltung in Einkommensstufen, nicht als genaue Beträge.
+  {{ jobs.total }} gemeldete Tätigkeiten von AfD-Abgeordneten.</p>
+{% if jobs.jobs %}
+<div class="table-wrap">
+<table class="vergleich-tabelle">
+  <thead><tr><th>Abgeordnete/r</th><th>Tätigkeit</th><th>Organisation</th><th>Stufe</th><th>Zahlung</th></tr></thead>
+  <tbody>
+  {% for x in jobs.jobs %}
+    <tr><td>{{ x.j.name }}</td><td>{{ x.j.label }}</td><td>{{ x.j.organization or "" }}</td>
+        <td style="white-space:nowrap">{{ x.level }}</td><td>{{ x.interval }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+  <p class="empty">Noch keine Nebeneinkünfte erfasst (wird einmal pro Woche abgefragt).</p>
+{% endif %}
+{% endblock %}

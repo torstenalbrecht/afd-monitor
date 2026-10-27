@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Programme (Admin){% endblock %}
+{% block content %}
+
+<h1>Programme &amp; Positionspapiere</h1>
+
+<div class="admin-card">
+  <h2>Dokument hinzufuegen</h2>
+  <form method="post" action="/admin/programmes/add" class="add-form">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="level">Ebene</label>
+        <select id="level" name="level" class="bl-select" style="width:100%;">
+          <option value="Bund">Bund</option>
+          <option value="BW">BW</option><option value="BY">BY</option>
+          <option value="BE">BE</option><option value="BB">BB</option>
+          <option value="HB">HB</option><option value="HH">HH</option>
+          <option value="HE">HE</option><option value="MV">MV</option>
+          <option value="NI">NI</option><option value="NW">NW</option>
+          <option value="RP">RP</option><option value="SH">SH</option>
+          <option value="SL">SL</option><option value="SN">SN</option>
+          <option value="ST">ST</option><option value="TH">TH</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex:2;">
+        <label for="title">Titel</label>
+        <input type="text" id="title" name="title" required
+               placeholder="z.B. Wahlprogramm Landtagswahl 2024"
+               class="form-input">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="url">URL (PDF oder HTML)</label>
+      <input type="url" id="url" name="url" required
+             placeholder="https://..."
+             class="form-input" autofocus>
+      <span class="form-hint">Direkte PDF-URL oder Programm-Seite. Beim naechsten taeglichen Lauf wird der Inhalt automatisch abgerufen.</span>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">+ Dokument hinzufuegen</button>
+    </div>
+  </form>
+</div>
+
+{% if not overview %}
+  <p class="empty">Noch keine Dokumente. Oben eintragen.</p>
+{% else %}
+  <ul class="program-list">
+    {% for entry in overview %}
+      <li>
+        <div class="program-header">
+          <span class="source-tag">{{ entry.document.level }}</span>
+          <a href="{{ (entry.document.url) | safe_href }}" target="_blank" rel="noopener noreferrer">
+            {{ entry.document.title }}
+          </a>
+          <span class="meta" style="margin-left:auto;">
+            {{ entry.version_count }} Version{% if entry.version_count != 1 %}en{% endif %}
+          </span>
+        </div>
+
+        {% if entry.latest_version %}
+          <p class="meta">
+            Letzte Fassung: {{ entry.latest_version.fetched_at.strftime("%d.%m.%Y %H:%M") }} UTC
+            &middot; Hash: <code>{{ entry.latest_version.content_hash[:8] }}...</code>
+          </p>
+          {% if entry.latest_version.change_summary %}
+            <p class="change-summary">{{ entry.latest_version.change_summary }}</p>
+          {% else %}
+            <p class="meta">Erstfassung, noch keine Aenderung erkannt.</p>
+          {% endif %}
+        {% else %}
+          <p class="meta">Noch nicht abgerufen &mdash; wird beim naechsten taeglichen Lauf erfasst.</p>
+        {% endif %}
+
+        <div class="review-actions" style="margin-top:.5rem;">
+          <form method="post" action="/admin/programmes/{{ entry.document.id }}/check" style="display:inline;">
+            <button type="submit" class="toggle-btn">Jetzt pruefen</button>
+          </form>
+          <form method="post" action="/admin/programmes/{{ entry.document.id }}/delete"
+                onsubmit="return confirm('Dokument und alle Versionen loeschen?')">
+            <button type="submit" class="toggle-btn btn-deactivate">Loeschen</button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+{% endblock %}

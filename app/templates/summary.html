@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} · {{ summary.bundesland }}{% endif %} — AfD-Monitor{% endblock %}
+{% block description %}AfD-Monitor Presseschau vom {{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} für {{ summary.bundesland }}{% endif %}{% endblock %}
+
+{% block content %}
+<a href="/" class="back">&larr; Übersicht</a>
+<h1>Presseschau {{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} · {{ summary.bundesland }}{% endif %}</h1>
+<p class="meta">{{ summary.post_count }} ausgewertete Beiträge</p>
+
+<div class="summary-text">{{ summary_html }}</div>
+
+<div class="ki-hinweis">
+  <strong>KI-generierter Inhalt:</strong> Diese Zusammenfassung wurde automatisch
+  mit Anthropic Claude (Haiku) aus öffentlichen Social-Media-Beiträgen erstellt.
+  Sie wurde nicht redaktionell geprüft und gibt nicht die Meinung der Redaktion wieder.
+  Gemäß EU AI Act Art. 50 als KI-generiert gekennzeichnet.
+</div>
+
+{% if posts %}
+<h2>Quelltexte ({{ posts | length }})</h2>
+<ul class="post-list">
+  {% for post in posts %}
+    <li>
+      <span class="source-tag">{{ post.source }}</span>
+      {% if post.category == 'umfeld' %}<span class="source-tag umfeld">Umfeld-Medium</span>{% endif %}
+      <span class="channel">{{ post.channel_or_account }}</span>
+      <span class="published">{{ post.published_at.strftime("%d.%m. %H:%M") }}</span>
+      {% if post.url %}<a href="{{ (post.url) | safe_href }}" target="_blank" rel="noopener noreferrer">&#8599;</a>{% endif %}
+    </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Social Media Entwurf — Admin{% endblock %}
+
+{% block content %}
+<h1>Social Media Entwurf</h1>
+
+{% if results %}
+  <div class="admin-card" style="margin-bottom:1.5rem;">
+    {% for r in results %}
+      <p style="margin:.3rem 0;font-size:.95rem;">{{ r }}</p>
+    {% endfor %}
+    <a href="/admin/social-draft" class="btn-secondary"
+       style="margin-top:.75rem;display:inline-block;">Neuen Entwurf erstellen</a>
+  </div>
+{% endif %}
+
+{% if not results %}
+  {% if dates %}
+    <div class="land-filter" style="margin-bottom:1.5rem;">
+      {% for d in dates %}
+        <a href="/admin/social-draft?datum={{ d.isoformat() }}"
+           class="{{ 'active' if target and target == d else '' }}">
+          {{ d.strftime("%d.%m.") }}
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not summary %}
+    <p class="empty">Keine Zusammenfassung für dieses Datum gefunden.</p>
+  {% else %}
+    <form method="post" action="/admin/social-draft/post">
+
+      <div class="admin-card">
+        <div class="draft-header">
+          <h2>🐘 Mastodon</h2>
+          <span id="masto-count" class="meta">0 / 480</span>
+        </div>
+        <textarea name="mastodon_text" id="mastodon_text" class="form-input draft-ta"
+          rows="10" maxlength="480"
+          oninput="recount('mastodon_text','masto-count',480)">{{ mastodon_text }}</textarea>
+        <div class="draft-actions">
+          <label class="draft-check">
+            <input type="checkbox" name="post_mastodon" value="1" checked>
+            Auf Mastodon posten
+          </label>
+          <button type="button" class="btn-secondary btn-sm"
+                  onclick="copyText('mastodon_text')">Kopieren</button>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="draft-header">
+          <h2>🦋 Bluesky</h2>
+          <span id="bsky-count" class="meta">0 / 295</span>
+        </div>
+        <textarea name="bluesky_text" id="bluesky_text" class="form-input draft-ta"
+          rows="7" maxlength="295"
+          oninput="recount('bluesky_text','bsky-count',295)">{{ bluesky_text }}</textarea>
+        <div class="draft-actions">
+          <label class="draft-check">
+            <input type="checkbox" name="post_bluesky" value="1" checked>
+            Auf Bluesky posten
+          </label>
+          <button type="button" class="btn-secondary btn-sm"
+                  onclick="copyText('bluesky_text')">Kopieren</button>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="draft-header">
+          <h2>𝕏 X / Twitter</h2>
+          <span id="x-count" class="meta">0 / 280</span>
+        </div>
+        <p class="form-hint" style="margin-bottom:.6rem;">
+          X API-Posting kostet $100/Monat — Text kopieren und auf
+          <a href="https://x.com" target="_blank" rel="noopener">x.com</a> einfügen.
+        </p>
+        <textarea id="x_text" class="form-input draft-ta" rows="5" readonly
+          oninput="recount('x_text','x-count',280)">{{ x_text }}</textarea>
+        <div class="draft-actions">
+          <span class="meta">Kein automatisches Posting</span>
+          <button type="button" class="btn-secondary btn-sm"
+                  onclick="copyText('x_text')">Kopieren</button>
+          <a href="https://x.com/intent/tweet?text={{ x_text | urlencode }}"
+             target="_blank" rel="noopener" class="btn-secondary btn-sm">
+            Auf X öffnen ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="draft-header">
+          <h2>📸 Instagram</h2>
+          <span id="ig-count" class="meta">0 / 2200</span>
+        </div>
+        <p class="form-hint" style="margin-bottom:.6rem;">
+          Instagram-Posting erfordert Business-Account-Verifizierung. Text in der App einfügen.
+        </p>
+        <textarea id="ig_text" class="form-input draft-ta" rows="8"
+          oninput="recount('ig_text','ig-count',2200)">{{ ig_text }}</textarea>
+        <div class="draft-actions">
+          <span class="meta">Kein automatisches Posting</span>
+          <button type="button" class="btn-secondary btn-sm"
+                  onclick="copyText('ig_text')">Kopieren</button>
+        </div>
+      </div>
+
+      <div class="form-actions" style="margin-top:1.5rem;">
+        <button type="submit" class="btn-primary">Mastodon &amp; Bluesky absenden</button>
+        <a href="/admin/social-draft?datum={{ target.isoformat() if target else '' }}"
+           class="btn-secondary">Zurücksetzen</a>
+      </div>
+    </form>
+  {% endif %}
+{% endif %}
+
+<script>
+function recount(id, counterId, max) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const ct = document.getElementById(counterId);
+  if (!ct) return;
+  const n = el.value.length;
+  ct.textContent = n + " / " + max;
+  ct.style.color = n > max * 0.9 ? "#b91c1c" : "";
+}
+function copyText(id) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.value).then(() => {
+    el.closest(".admin-card").querySelectorAll(".btn-sm").forEach(btn => {
+      if (btn.textContent.trim() === "Kopieren") {
+        btn.textContent = "✓ Kopiert";
+        setTimeout(() => btn.textContent = "Kopieren", 2000);
+      }
+    });
+  });
+}
+document.addEventListener("DOMContentLoaded", () => {
+  recount("mastodon_text", "masto-count", 480);
+  recount("bluesky_text",  "bsky-count",  295);
+  recount("x_text",        "x-count",     280);
+  recount("ig_text",       "ig-count",   2200);
+});
+</script>
+{% endblock %}

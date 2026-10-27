@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Suche{% if q %} — {{ q }}{% endif %} — AfD-Monitor{% endblock %}
+{% block description %}Volltextsuche in {{ total }} gesammelten Posts{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+<h1>Volltext-Suche</h1>
+
+<form method="get" action="/search" class="search-form">
+  <div class="search-row">
+    <input type="search" name="q" value="{{ q }}" placeholder="Suchbegriff eingeben…"
+           class="search-input" autofocus>
+    <button type="submit" class="btn-primary">Suchen</button>
+  </div>
+  <p class="form-hint">
+    Mehrere Begriffe werden mit AND verknüpft. Mindestens 2 Zeichen.
+  </p>
+</form>
+
+{% if q %}
+  {% if total == 0 %}
+    <p class="empty">Keine Ergebnisse für <strong>{{ q }}</strong>.</p>
+  {% else %}
+    <p class="meta">
+      {{ total }} Ergebnis{% if total != 1 %}se{% endif %} für
+      <strong>{{ q }}</strong>
+      {% if total_pages > 1 %}
+        — Seite {{ page }} von {{ total_pages }}
+      {% endif %}
+    </p>
+
+    <ul class="search-results">
+      {% for r in results %}
+        <li class="search-result">
+          <div class="result-meta">
+            <span class="source-tag">{{ r.source }}</span>
+            {% if r.category == 'umfeld' %}<span class="source-tag umfeld">Umfeld-Medium</span>{% endif %}
+            <span class="channel">{{ r.channel_or_account }}</span>
+            {% if r.bundesland %}
+              <span class="source-tag" style="border-color:#666;color:#666;">
+                {{ r.bundesland }}
+              </span>
+            {% endif %}
+            <span class="published">
+              {{ r.published_at.strftime("%d.%m.%Y %H:%M") }}
+            </span>
+            {% if r.url %}
+              <a href="{{ (r.url) | safe_href }}" target="_blank" rel="noopener noreferrer"
+                 class="result-link">&#8599;</a>
+            {% endif %}
+          </div>
+          <div class="result-headline">
+            {{ r.headline | headline }}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if total_pages > 1 %}
+      <nav class="pagination">
+        {% if page > 1 %}
+          <a href="/search?q={{ q }}&page={{ page - 1 }}" class="page-btn">&larr; Zurück</a>
+        {% endif %}
+        <span class="page-info">{{ page }} / {{ total_pages }}</span>
+        {% if page < total_pages %}
+          <a href="/search?q={{ q }}&page={{ page + 1 }}" class="page-btn">Weiter &rarr;</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+{% endif %}
+{% endblock %}

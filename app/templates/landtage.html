@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Landtage{% if land_name %} – {{ land_name }}{% endif %} — AfD-Monitor{% endblock %}
+{% block description %}Drucksachen, Anfragen und Mitteilungen aus den Landesparlamenten mit AfD-Bezug{% endblock %}
+
+{% block content %}
+<h1>Landtage{% if land_name %} · {{ land_name }}{% endif %}</h1>
+<p class="meta">
+  Öffentliche Parlamentsdokumente und Mitteilungen aus den Landesparlamenten, aus deren
+  offiziellen RSS-Feeds. Nur Einträge mit AfD-Bezug (bzw. aus AfD-spezifischen Feeds).
+</p>
+
+<div class="status-tabs">
+  <a href="/landtage" class="{{ 'active' if not land else '' }}">Alle</a>
+  {% for l in laender %}
+    <a href="/landtage?land={{ l.code }}" class="{{ 'active' if land == l.code else '' }}"
+       {% if not l.feed %}title="Für dieses Land ist noch kein RSS-Feed angebunden"{% endif %}
+       style="{{ 'opacity:.5;' if not l.feed and not l.count else '' }}">
+      {{ l.name }}{% if l.count %} ({{ l.count }}){% endif %}
+    </a>
+  {% endfor %}
+</div>
+
+{% if land %}
+  {% set cur = laender|selectattr("code", "equalto", land)|first %}
+  {% if not cur.feed %}
+    <p class="meta" style="margin-top:.8rem;">Für {{ land_name }} ist derzeit kein RSS-Feed angebunden
+      (der Landtag bietet nach unserer Recherche keinen an oder die Adresse fehlt noch).</p>
+  {% endif %}
+{% endif %}
+
+{% if not posts %}
+  <p class="empty" style="margin-top:1rem;">Noch keine Einträge gesammelt.</p>
+{% else %}
+  <ul class="program-list" style="margin-top:1rem;">
+    {% for post in posts %}
+      <li>
+        <div class="program-header">
+          <span class="source-tag">{{ post.bundesland }}</span>
+          <strong>{{ post.channel_or_account }}</strong>
+          <span class="meta" style="margin-left:auto;">{{ post.published_at.strftime("%d.%m.%Y") }}</span>
+          {% if post.url %}
+            <a href="{{ (post.url) | safe_href }}" target="_blank" rel="noopener nofollow"
+               class="btn-secondary" style="font-size:.8rem;padding:.2rem .5rem;">Quelle ↗</a>
+          {% endif %}
+        </div>
+        <p class="change-summary" style="margin:.4rem 0 0;white-space:pre-line;">{% set t = post.text|plain %}{{ t[:400] }}{% if t|length > 400 %}…{% endif %}</p>
+        {% for label, href in post.text|feedlinks %}{% if href != post.url %}
+          <a href="{{ (href) | safe_href }}" target="_blank" rel="noopener nofollow" class="btn-secondary"
+             style="font-size:.8rem;padding:.2rem .5rem;display:inline-block;margin-top:.3rem;">{{ label }} ↗</a>
+        {% endif %}{% endfor %}
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if total > per_page %}
+    <nav class="pagination">
+      {% if page > 1 %}
+        <a href="/landtage?page={{ page - 1 }}{% if land %}&land={{ land }}{% endif %}" class="page-btn">&larr; Zurück</a>
+      {% endif %}
+      <span class="page-info">{{ page }} / {{ ((total - 1) // per_page) + 1 }}</span>
+      {% if page * per_page < total %}
+        <a href="/landtage?page={{ page + 1 }}{% if land %}&land={{ land }}{% endif %}" class="page-btn">Weiter &rarr;</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endif %}
+
+<div class="ki-hinweis" style="margin-top:2rem;">
+  Die Texte stammen unverändert aus den offiziellen Feeds der Landesparlamente und unterliegen keiner KI-Verarbeitung.
+</div>
+{% endblock %}

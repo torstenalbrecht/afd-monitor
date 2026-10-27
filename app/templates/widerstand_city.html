@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Demonstrationen gegen die AfD in {{ city }} – Termine{% endblock %}
+{% block description %}Kommende Demonstrationen und Kundgebungen gegen die AfD in {{ city }}: Termine, Treffpunkte und Veranstalter{% if upcoming %} ({{ upcoming|length }} Termin{{ 'e' if upcoming|length != 1 else '' }}){% endif %}.{% endblock %}
+{% block og_title %}Demos gegen die AfD in {{ city }}{% endblock %}
+{% block twitter_title %}Demos gegen die AfD in {{ city }}{% endblock %}
+{% block robots %}{{ 'noindex, follow' if noindex else 'index, follow' }}{% endblock %}
+{% block content %}
+<p class="meta"><a href="/widerstand">&larr; Alle Termine</a></p>
+<h1>Demonstrationen in {{ city }}</h1>
+<p class="meta">Kundgebungen und Demonstrationen gegen die AfD in {{ city }}.
+  <a href="/widerstand/{{ slug }}.ics">Kalender abonnieren (.ics)</a></p>
+
+{% if upcoming %}
+  <h2>Kommende Termine</h2>
+  {% for e in upcoming %}
+  <div class="w-ev">
+    <div class="when"><time datetime="{{ e.iso }}">{{ e.date }} · {{ e.time }} Uhr</time></div>
+    <div>{{ e.title }}</div>
+    <div class="where">{{ [e.meeting_point, e.organizer]|select|join(' · ') }}</div>
+    {% if e.description %}<div class="where">{{ e.description }}</div>{% endif %}
+    {% if e.url %}<a href="{{ (e.url) | safe_href }}" rel="noopener noreferrer nofollow" target="_blank">Mehr Infos →</a>{% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  <p class="empty">Für {{ city }} ist aktuell kein Termin eingetragen.
+    Weißt du von einem? <a href="/widerstand#einreichen">Trag ihn ein.</a></p>
+{% endif %}
+
+{% if past %}
+  <h2>Zuletzt</h2>
+  {% for e in past %}
+  <div class="w-ev" style="opacity:.7;">
+    <div class="when">{{ e.date }} · {{ e.time }} Uhr</div>
+    <div>{{ e.title }}</div>
+    <div class="where">{{ [e.meeting_point, e.organizer]|select|join(' · ') }}</div>
+  </div>
+  {% endfor %}
+{% endif %}
+
+{% if others %}
+  <h2>Weitere Städte</h2>
+  <p>{% for c, sl in others %}<a href="/widerstand/{{ sl }}">{{ c }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
+{% endif %}
+
+{% if upcoming %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endif %}
+<style>
+.w-ev{border:1px solid var(--border);border-radius:10px;padding:.7rem .9rem;margin-bottom:.6rem;}
+.w-ev .when{font-weight:700;font-variant-numeric:tabular-nums;}
+.w-ev .where{color:var(--muted);font-size:.85rem;}
+</style>
+{% endblock %}

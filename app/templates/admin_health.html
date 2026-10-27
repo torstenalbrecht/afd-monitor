@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Quellen-Gesundheit — Admin{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<h1>Quellen-Gesundheit</h1>
+<p class="meta">Stand {{ now.astimezone().strftime("%d.%m.%Y %H:%M") }}. Die Pipeline-Stufen zeigen, ob die Sammlung läuft;
+darunter stehen einzelne Kanäle, die verstummt sind. Schwellen: <code>app/health.py</code>.
+Meldung aufs Handy: <code>python -m app.health</code> per Timer (siehe README).</p>
+
+<style>
+.hs{display:inline-block;min-width:4.5rem;text-align:center;padding:.1rem .5rem;border-radius:999px;font-size:.78rem;font-weight:600;}
+.hs-ok{background:#dcfce7;color:#166534}.hs-warn{background:#fef3c7;color:#92400e}
+.hs-stale{background:#fee2e2;color:#991b1b}.hs-unknown{background:#e5e7eb;color:#374151}
+</style>
+
+<h2>Pipeline</h2>
+<table class="admin-table">
+  <thead><tr><th>Status</th><th>Stufe</th><th>Zuletzt neue Daten</th></tr></thead>
+  <tbody>
+  {% for s in rep.stages %}
+    <tr><td><span class="hs hs-{{ s.status }}">{{ {'ok':'OK','warn':'verzögert','stale':'Ausfall','unknown':'unbekannt'}[s.status] }}</span></td>
+        <td>{{ s.label }}</td><td>{{ s.detail }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Kanäle</h2>
+<p class="meta">{{ rep.channels|length }} geprüft, {{ ok_channels }} in Ordnung, {{ bad_channels|length }} auffällig.
+  Stille wird am eigenen Rhythmus des Kanals gemessen (mindestens 7 Tage, sonst das Fünffache des üblichen Abstands).</p>
+{% if bad_channels %}
+<table class="admin-table">
+  <thead><tr><th>Status</th><th>Art</th><th>Kanal</th><th>Letzter Post</th><th>Hinweis</th></tr></thead>
+  <tbody>
+  {% for c in bad_channels %}
+    <tr><td><span class="hs hs-{{ c.status }}">{{ 'still' if c.status == 'warn' else 'verstummt' }}</span></td>
+        <td>{{ c.kind }}</td><td>{{ c.handle }}</td><td>{{ c.detail }}</td>
+        <td>{% if c.cause == 'pipeline' %}Quelle insgesamt ausgefallen (siehe oben){% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="empty">Alle geprüften Kanäle liefern.</p>{% endif %}
+{% if rep.unchecked %}
+<p class="meta">Nicht zuordenbar (Kanalname im Post weicht vom Eintrag ab):
+  {% for k, n in rep.unchecked.items() %}{{ k }}: {{ n }}{{ ', ' if not loop.last }}{% endfor %}.
+  Für diese Arten zählt nur die Pipeline-Stufe oben.</p>
+{% endif %}
+{% endblock %}

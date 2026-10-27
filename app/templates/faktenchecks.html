@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Faktenchecks — AfD-Monitor{% endblock %}
+{% block description %}Faktenchecks zu AfD-Aussagen von Correctiv, Tagesschau und weiteren Quellen{% endblock %}
+
+{% block content %}
+<h1>Faktenchecks</h1>
+<p class="meta">
+  Automatisch gesammelte Faktenchecks von
+  <a href="https://correctiv.org/faktencheck/" target="_blank" rel="noopener">Correctiv</a>,
+  <a href="https://www.tagesschau.de/faktenfinder/" target="_blank" rel="noopener">Tagesschau Faktenfinder</a>,
+  <a href="https://www.belltower.news" target="_blank" rel="noopener">Belltower.News</a>,
+  <a href="https://www.mimikama.org" target="_blank" rel="noopener">Mimikama</a>,
+  dpa- und AFP-Faktencheck, BR24 #Faktenfuchs, ZDFheute, Deutsche Welle, GADMO und
+  <a href="https://www.volksverpetzer.de" target="_blank" rel="noopener">Volksverpetzer</a>
+  — verknüpft mit gesammelten AfD-Posts.
+</p>
+<p class="meta">Volksverpetzer und Belltower.News verstehen sich als Projekte gegen Rechtsextremismus,
+  nicht als neutrale Faktenprüfer; ihre Beiträge sind entsprechend gekennzeichnet.</p>
+
+<div class="status-tabs">
+  <a href="/faktenchecks" class="{{ 'active' if not quelle else '' }}">Alle</a>
+  {% for q in quellen %}
+    <a href="/faktenchecks?quelle={{ q }}"
+       class="{{ 'active' if quelle == q else '' }}">{{ q }}</a>
+  {% endfor %}
+</div>
+
+{% if not checks %}
+  <p class="empty" style="margin-top:1rem;">
+    Noch keine Faktenchecks gesammelt.
+    <code>docker compose run --rm app python3 scripts/run_faktencheck.py</code>
+  </p>
+{% else %}
+  <ul class="program-list" style="margin-top:1rem;">
+    {% for fc in checks %}
+      <li>
+        <div class="program-header">
+          {% if fc.bewertung %}
+            <span class="badge {{
+              'badge-red' if 'falsch' in fc.bewertung else
+              'badge-green' if 'richtig' in fc.bewertung else ''
+            }}">{{ fc.bewertung }}</span>
+          {% endif %}
+          <span class="source-tag">{{ fc.quelle }}</span>{% if fc.quelle in ("volksverpetzer", "belltower") %} <span class="meta">(Einordnung, kein neutraler Faktencheck)</span>{% endif %}
+          <a href="{{ (fc.url) | safe_href }}" target="_blank" rel="noopener"
+             class="person-name" style="font-weight:500;">
+            {{ fc.titel[:100] }}
+          </a>
+          <span class="meta" style="margin-left:auto;">
+            {% if fc.published_at %}{{ fc.published_at.strftime("%d.%m.%Y") }}{% endif %}
+          </span>
+        </div>
+        {% if fc.summary %}
+          <p class="change-summary">
+            {{ fc.summary[:250] }}{% if fc.summary|length > 250 %}…{% endif %}
+          </p>
+        {% endif %}
+        {% if fc.matched_posts %}
+          <div style="margin-top:.4rem;font-size:.82rem;color:var(--muted);">
+            🔗 {{ fc.matched_posts }} verknüpfte Post(s) gefunden
+          </div>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if total > per_page %}
+    <nav class="pagination">
+      {% if page > 1 %}
+        <a href="/faktenchecks?page={{ page-1 }}{% if quelle %}&quelle={{ quelle }}{% endif %}"
+           class="page-btn">&larr;</a>
+      {% endif %}
+      <span class="page-info">{{ page }} / {{ (total // per_page) + 1 }}</span>
+      {% if page * per_page < total %}
+        <a href="/faktenchecks?page={{ page+1 }}{% if quelle %}&quelle={{ quelle }}{% endif %}"
+           class="page-btn">&rarr;</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endif %}
+
+<div class="ki-hinweis" style="margin-top:2rem;">
+  🤖 Die Verknüpfung von Faktenchecks mit AfD-Posts erfolgt automatisch per Keyword-Matching.
+  Treffer können falsch-positiv sein und ersetzen keine redaktionelle Prüfung.
+</div>
+{% endblock %}

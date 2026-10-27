@@ -1,0 +1,135 @@
+# OParl-Schnittstellen von Ratsinformationssystemen: eine System-URL pro Zeile, optional | Bundesland.
+# Quelle: Endpunkt-Verzeichnis der OParl-Initiative, https://github.com/OParl/resources/blob/master/endpoints.yml
+# Stand: 127 Adressen (Duplikate entfernt), uebernommen am 19.10.2026. NICHT einzeln geprueft --
+# einige Systeme sind vermutlich abgeschaltet oder umgezogen. Pruefen auf dem Server:
+#   docker compose exec app python -m app.collectors.oparl --check
+# Tote Zeilen mit # auskommentieren. Bundesland nur eingetragen, wo es eindeutig ist; der Rest ist leer.
+# Bei http:// statt https:// bietet die Kommune kein TLS an; das ist so im Verzeichnis eingetragen.
+
+https://rim.ekom21.de/aarbergen/webservice/oparl/v1.1/system               | HE  # Aarbergen
+https://www.itzstedt.sitzung-online.de/bi/oparl/1.0/system.asp                   # Amt Itzstedt
+https://www.sitzungsdienst-lichtenberg.de/oi/oparl/1.0/system.asp          | BE  # Berlin Lichtenberg
+https://www.sitzungsdienst-marzahn-hellersdorf.de/oi/oparl/1.1/system.asp  | BE  # Berlin Marzahn-Hellersdorf
+https://www.sitzungsdienst-pankow.de/oi/oparl/1.0/system.asp               | BE  # Berlin Pankow
+https://www.sitzungsdienst-reinickendorf.de/oi/oparl/1.0/system.asp        | BE  # Berlin Reinickendorf
+https://www.sitzungsdienst-steglitz-zehlendorf.de/oi/oparl/1.0/system.asp  | BE  # Berlin Steglitz-Zehlendorf
+https://www.sitzungsdienst-treptow-koepenick.de/oi/oparl/1.0/system.asp    | BE  # Berlin Treptow-Köpenick
+https://rim.ekom21.de/coelbe/webservice/oparl/v1.1/system                  | HE  # Cölbe
+https://edenkoben.gremien.info/oparl/system                                      # Edenkoben
+https://rim.ekom21.de/ehringshausen/webservice/oparl/v1.1/system           | HE  # Ehringshausen
+https://emmelshausen.gremien.info/oparl/system                                   # Emmelshausen
+https://enkenbach-alsenborn.gremien.info/oparl/system                            # Enkenbach-Alsenborn
+https://rim.ekom21.de/eschwege/webservice/oparl/v1.1/system                | HE  # Eschwege
+https://rim.ekom21.de/fernwald/webservice/oparl/v1.1/system                | HE  # Fernwald
+https://ratsinfo.aldenhoven.de/webservice/oparl/v1.1/system                      # Gemeinde Aldenhoven
+https://www.trave.sitzung-online.de/bi/oparl/1.0/system.asp                      # Gemeinde Glasau
+https://rim.ekom21.de/glashuetten/webservice/oparl/v1.1/system             | HE  # Gemeinde Glashütten
+http://www.harsum.sitzung-online.de/bi/oparl/1.0/system.asp                      # Gemeinde Harsum
+https://www.harsum.sitzung-online.de/bi/oparl/1.0/system.asp                     # Gemeinde Harsum
+https://hiddenhausen.ratsinfomanagement.net/webservice/oparl/v1.1/system         # Gemeinde Hiddenhausen
+https://sdnetrim.kdvz-frechen.de/rim4220/webservice/oparl/v1.1/system      | NW  # Gemeinde Hürtgenwald
+https://sdnetrim.kdvz-frechen.de/rim4230/webservice/oparl/v1.1/system      | NW  # Gemeinde Inden
+https://sdnetrim.kdvz-frechen.de/rim4550/webservice/oparl/v1.1/system      | NW  # Gemeinde Kall
+https://kirchlengern.ratsinfomanagement.net/webservice/oparl/v1.1/system         # Gemeinde Kirchlengern
+https://sdnetrim.kdvz-frechen.de/rim4250/webservice/oparl/v1.1/system      | NW  # Gemeinde Kreuzau
+https://ladbergen.ratsinfomanagement.net/webservice/oparl/v1.1/system            # Gemeinde Ladbergen
+https://sdnetrim.kdvz-frechen.de/rim4883/webservice/oparl/v1.1/system      | NW  # Gemeinde Langenberg
+https://ratsinfo.langenberg.de/webservice/oparl/v1.0/system                      # Gemeinde Langenberg
+https://sdnetrim.kdvz-frechen.de/rim4260/webservice/oparl/v1.1/system      | NW  # Gemeinde Langerwehe
+https://lohfelden.ratsinfomanagement.net/webservice/oparl/v1.1/system            # Gemeinde Lohfelden
+https://sdnetrim.kdvz-frechen.de/rim4280/webservice/oparl/v1.1/system      | NW  # Gemeinde Merzenich
+https://sdnetrim.kdvz-frechen.de/rim4580/webservice/oparl/v1.1/system      | NW  # Gemeinde Nettersheim
+https://sdnetrim.kdvz-frechen.de/rim4160/webservice/oparl/v1.1/system      | NW  # Gemeinde Nörvenich
+https://roedinghausen.ratsinfomanagement.net/webservice/oparl/v1.1/system        # Gemeinde Rödinghausen
+https://schiffdorf.ratsinfomanagement.net/webservice/oparl/v1.1/system           # Gemeinde Schiffdorf
+https://ris.schwalmtal.de/webservice/oparl/v1.1/system                           # Gemeinde Schwalmtal
+https://ratsinfo.steinhagen.de/webservice/oparl/v1.1/system                      # Gemeinde Steinhagen
+https://stemwede.ratsinfomanagement.net/webservice/oparl/v1.1/system             # Gemeinde Stemwede
+https://sdnetrim.kdvz-frechen.de/rim4170/webservice/oparl/v1.1/system      | NW  # Gemeinde Titz
+https://sdnetrim.kdvz-frechen.de/rim4180/webservice/oparl/v1.1/system      | NW  # Gemeinde Vettweiß
+https://ris.wachtendonk.de/webservice/oparl/v1.1/system                          # Gemeinde Wachtendonk
+https://rim.ekom21.de/waldbrunn/webservice/oparl/v1.1/system               | HE  # Gemeinde Waldbrunn im Westerwald
+https://wallenhorst.ratsinfomanagement.net/webservice/oparl/v1.1/system          # Gemeinde Wallenhorst
+https://sdnetrim.kdvz-frechen.de/rim4510/webservice/oparl/v1.1/system      | NW  # Gemeinde Weilerswist
+https://rim.ekom21.de/grossalmerode/webservice/oparl/v1.1/system           | HE  # Großalmerode
+https://rim.ekom21.de/guxhagen/webservice/oparl/v1.1/system                | HE  # Guxhagen
+https://herxheim.gremien.info/oparl/system                                       # Herxheim
+https://rim.ekom21.de/hessisch-lichtenau/webservice/oparl/v1.1/system      | HE  # Hessisch Lichtenau
+https://rim.ekom21.de/homberg-ohm/webservice/oparl/v1.1/system             | HE  # Homberg (Ohm)
+https://sdnetrim.kdvz-frechen.de/rim4957/webservice/oparl/v1.1/system      | NW  # Klingenstadt Solingen
+https://sdnetrim.kdvz-frechen.de/rim4770/webservice/oparl/v1.0/system      | NW  # Kolpingstadt Kerpen
+https://ratsinfo.stadt-kerpen.de/webservice/oparl/v1.0/system                    # Kolpingstadt Kerpen
+https://sdnetrim.kdvz-frechen.de/rim4890/webservice/oparl/v1.1/system      | NW  # Kreis Gütersloh
+https://kis.kreis-viersen.de/webservice/oparl/v1.0/system                        # Kreis Viersen
+https://rim.ekom21.de/homberg-efze/webservice/oparl/v1.1/system            | HE  # Kreisstadt Homberg (Efze)
+https://sdnetrim.kdvz-frechen.de/rim4520/webservice/oparl/v1.1/system      | NW  # Kreisverwaltung Euskirchen
+https://kronberg.ratsinfomanagement.net/webservice/oparl/v1.1/system             # Kronberg im Taunus
+https://ris-oparl.itk-rheinland.de/Oparl/system                            | NW  # Landeshauptstadt Dusseldorf
+https://www.lwl-pch.sitzung-online.de/bi/oparl/1.0/system.asp              | MV  # Landkreis Ludwigslust-Parchim
+https://ratsinfo-online.net/landkreis-mol-bi/oparl/1.0/system.asp          | BB  # Landkreis Markisch-Oderland
+https://leopoldshoehe.ratsinfomanagement.net/webservice/oparl/v1.1/system        # Leopoldshohe
+https://montabaur.gremien.info/oparl/system                                      # Montabaur
+https://www.muenchen-transparent.de/oparl/v1.0                             | BY  # München Transparent
+# https://mirror.oparl.org/system   # OParl Mirror: Spiegel anderer Systeme, wuerde Vorlagen doppelt liefern
+https://rim.ekom21.de/ortenberg/webservice/oparl/v1.1/system               | HE  # Ortenberg
+# https://oparl.politik-bei-uns.de/system   # Politik bei Uns - Aufbereitete Daten: Spiegel anderer Systeme, wuerde Vorlagen doppelt liefern
+http://rahden.ratsinfomanagement.net/webservice/oparl/v1.1/system                # Rahden
+https://rvr-online.gremien.info/oparl                                            # Regionalverband Ruhr
+https://www.rosbach.sitzung-online.de/bi/oparl/1.0/system.asp                    # Rosbach v. d. Höhe
+https://salzatal.gremien.info/oparl/system                                 | ST  # Salzatal
+http://soegel.ratsinfomanagement.net/webservice/oparl/v1.1/system                # Samtgemeinde Sögel
+https://rim.ekom21.de/schmitten/webservice/oparl/v1.1/system               | HE  # Schmitten
+https://rim.ekom21.de/schwarzenborn/webservice/oparl/v1.1/system           | HE  # Schwarzenborn
+https://ratsinfo.aachen.de/bi/oparl/1.0/system.asp                         | NW  # Stadt Aachen
+https://bad-kreuznach-stadt.gremien.info/oparl/system                            # Stadt Bad Kreuznach
+https://sdnetrim.kdvz-frechen.de/rim4500/webservice/oparl/v1.1/system      | NW  # Stadt Bad Munstereifel
+https://ratsinfo.bad-muenstereifel.de/webservice/oparl/v1.1/system               # Stadt Bad Münstereifel
+https://badpyrmont.ratsinfomanagement.net/webservice/oparl/v1.1/system           # Stadt Bad Pyrmont
+https://sdnetrim.kdvz-frechen.de/rim4780/webservice/oparl/v1.1/system      | NW  # Stadt Bedburg
+https://sdnetrim.kdvz-frechen.de/rim4800/webservice/oparl/v1.1/system      | NW  # Stadt Bergheim
+https://sdnetrim.kdvz-frechen.de/rim4800/webservice/oparl/v1.0/system      | NW  # Stadt Bergheim
+http://www.bleckede.sitzung-online.de/bi/oparl/1.0/system.asp                    # Stadt Bleckede
+https://www.bonn.sitzung-online.de/public/oparl/system                     | NW  # Stadt Bonn
+http://www.boppard.sitzung-online.de/bi/oparl/1.0/system.asp                     # Stadt Boppard
+https://ratsinfo.braunschweig.de/bi/oparl/1.0/system.asp                         # Stadt Braunschweig
+https://sdnetrim.kdvz-frechen.de/rim4410/webservice/oparl/v1.0/system      | NW  # Stadt Bruhl
+https://ratsinfo.bruehl.de/webservice/oparl/v1.1/system                          # Stadt Brühl
+https://castroprauxel.gremien.info/oparl                                         # Stadt Castrop-Rauxel
+https://oparl.dresden.de/system                                            | SN  # Stadt Dresden
+https://emsdetten.ratsinfomanagement.net/webservice/oparl/v1.1/system            # Stadt Emsdetten
+https://enger.ratsinfomanagement.net/webservice/oparl/v1.1/system                # Stadt Enger
+https://sdnetrim.kdvz-frechen.de/rim4490/webservice/oparl/v1.1/system      | NW  # Stadt Erftstadt
+https://ratsinfo.erkelenz.de/bi/oparl/1.0/system.asp                             # Stadt Erkelenz
+https://ris.freiburg.de/oparl                                                    # Stadt Freiburg
+https://ris.goch.de/webservice/oparl/v1.1/system                                 # Stadt Goch
+https://gronau.ratsinfomanagement.net/webservice/oparl/v1.1/system               # Stadt Gronau
+https://www.hagen.de/buergerinfo/oparl/1.0/system.asp                            # Stadt Hagen
+https://herford.ratsinfomanagement.net/webservice/oparl/v1.1/system              # Stadt Herford
+https://sdnetrim.kdvz-frechen.de/rim4240/webservice/oparl/v1.1/system      | NW  # Stadt Jülich
+https://ris.krefeld.de/webservice/oparl/v1.1/system                        | NW  # Stadt Krefeld
+https://buergerinfo.stadt-koeln.de/oparl/system                            | NW  # Stadt Köln
+https://lahr.ratsinfomanagement.net/webservice/oparl/v1.1/system                 # Stadt Lahr/Schwarzwald
+https://ratsinformation.leipzig.de/allris_leipzig_public/oparl/system      | SN  # Stadt Leipzig
+https://sdnetrim.kdvz-frechen.de/rim4270/webservice/oparl/v1.1/system      | NW  # Stadt Linnich
+https://oparl.stadt-muenster.de/system                                     | NW  # Stadt Münster
+https://sitzungsdienst.kdz-ws.net/gkz330/webservice/oparl/v1.1/system            # Stadt Olpe
+http://www.parchim.sitzung-online.de/bi/oparl/1.0/system.asp               | MV  # Stadt Parchim
+https://oparl.stadt-pirmasens.de/oparl/system                                    # Stadt Pirmasens
+https://sdnetrim.kdvz-frechen.de/rim4350/webservice/oparl/v1.1/system      | NW  # Stadt Pulheim
+https://sessionnet-oparl.krz.de/oparl/bodies/5205                                # Stadt Rees
+https://ratsinfo.rheda-wiedenbrueck.de/webservice/oparl/v1.1/system              # Stadt Rheda-Wiedenbrück
+http://www.rosbach.sitzung-online.de/bi/oparl/1.0/system.asp                     # Stadt Rosbach
+https://spenge.ratsinfomanagement.net/webservice/oparl/v1.1/system               # Stadt Spenge
+https://buergerinfo.ulm.de/oparl/system                                          # Stadt Ulm
+https://vlotho.ratsinfomanagement.net/webservice/oparl/v1.1/system               # Stadt Vlotho
+https://sdnetrim.kdvz-frechen.de/rim4420/webservice/oparl/v1.1/system      | NW  # Stadt Wesseling
+https://ratsinfo.wesseling.de/webservice/oparl/v1.1/system                       # Stadt Wesseling
+https://ris.stadt-willich.de/webservice/oparl/v1.1/system                        # Stadt Willich
+https://oparl.wuppertal.de/oparl/system                                    | NW  # Stadt Wuppertal
+https://uplengen.ratsinfomanagement.net/webservice/oparl/v1.1/system             # Uplengen
+https://velen.ratsinfomanagement.net/webservice/oparl/v1.1/system                # Velen
+https://www.hagenbach.sitzung-online.de/bi/oparl/1.0/system.asp                  # Verbandsgemeinde Hagenbach
+https://weida-land.gremien.info/oparl/system                               | ST  # Verbandsgemeinde Weida-Land
+http://www.hagenbach.sitzung-online.de/bi/oparl/1.0/system.asp                   # VG Hagenbach
+https://westerburg.gremien.info/oparl/system                                     # Westerburg
+https://rim.ekom21.de/willingen/webservice/oparl/v1.1/system               | HE  # Willingen

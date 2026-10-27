@@ -1,0 +1,10 @@
+[Unit]
+Description=AfD-Monitor: Quellen-Gesundheit alle 30 Minuten
+
+[Timer]
+OnCalendar=*:0/30
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

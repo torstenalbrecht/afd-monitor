@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Werbeanzeigen der AfD — AfD-Monitor{% endblock %}
+{% block description %}Anzeigen von AfD-Seiten auf Facebook und Instagram: Reichweite, Zielregionen, Zahler. Daten: Meta-Werbebibliothek.{% endblock %}
+{% macro n(x) %}{{ "{:,}".format(x or 0).replace(",", ".") }}{% endmacro %}
+{% block content %}
+<h1>Werbeanzeigen auf Facebook &amp; Instagram</h1>
+<p class="meta">Anzeigen von AfD-Seiten der letzten {{ d.tage }} Tage laut
+  <a href="https://www.facebook.com/ads/library/" rel="noopener" target="_blank">Meta-Werbebibliothek</a>.</p>
+<p class="meta">Seit Oktober 2025 lässt Meta in der EU keine politischen Anzeigen mehr zu. Jede Anzeige einer AfD-Seite,
+  die hier auftaucht, lief also als nicht-politische Werbung. Für solche Anzeigen nennt Meta keine Ausgaben, wohl aber die
+  Reichweite in der EU, die Zielregionen und wer bezahlt.</p>
+
+<div class="tiles tiles-inline">
+  <div class="tile"><p class="tile-h">Anzeigen</p><p class="tile-big">{{ n(d.anzahl) }}</p></div>
+  {% if d.has_spend %}
+  <div class="tile"><p class="tile-h">Ausgaben</p>
+    <p class="tile-big">{{ n(d.spend_min) }}–{{ n(d.spend_max) }} <span>{{ d.currency }}</span></p></div>
+  {% else %}
+  <div class="tile"><p class="tile-h">Reichweite (EU)</p><p class="tile-big">{{ n(d.reach) }} <span>Personen</span></p></div>
+  {% endif %}
+  <div class="tile"><p class="tile-h">Seiten</p><p class="tile-big">{{ d.seiten|length }}</p></div>
+</div>
+
+{% if not d.anzahl %}
+  <p class="empty">Keine Anzeigen von AfD-Seiten im Zeitraum. Der Abruf braucht ein Zugangs-Token für die Meta Ad Library API.</p>
+{% else %}
+<div class="two-col">
+  <section>
+    <h2>Welche Seiten werben?</h2>
+    <table class="vergleich-tabelle">
+      <thead><tr><th>Seite</th><th>Anzeigen</th><th>{% if d.has_spend %}Ausgaben ({{ d.currency }}){% else %}Reichweite (EU){% endif %}</th></tr></thead>
+      <tbody>{% for name, p in d.seiten %}
+        <tr><td>{{ name }}</td><td>{{ p.n }}</td>
+          <td style="white-space:nowrap">{% if d.has_spend %}{{ n(p.min) }}–{{ n(p.max) }}{% else %}{{ n(p.reach) }}{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </section>
+  {% if d.regionen %}
+  <section>
+    <h2>Wohin zielen die Anzeigen?</h2>
+    <p class="meta">Zielregionen, gewichtet nach {% if d.has_spend %}Ausgaben{% else %}Reichweite{% endif %} (größte = 100).</p>
+    <ul class="bar-list">{% for region, v in d.regionen %}
+      <li><span class="bl-label">{{ region }}</span><span class="bl-bar"><span style="width:{{ v }}%"></span></span></li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
+
+<h2>Neueste Anzeigen</h2>
+<ul class="program-list">
+  {% for x in d.anzeigen %}{% set a = x.ad %}
+  <li>
+    <div class="program-header"><span class="source-tag">{{ a.page_name }}</span>
+      <a href="{{ (x.url) | safe_href }}" rel="noopener" target="_blank">in der Werbebibliothek ansehen</a></div>
+    <p class="meta">{{ a.start_at.strftime("%d.%m.%Y") if a.start_at }}{% if a.stop_at %} – {{ a.stop_at.strftime("%d.%m.%Y") }}{% endif %}
+      {% if a.spend_min is not none %}· {{ n(a.spend_min) }}–{{ n(a.spend_max) if a.spend_max is not none else "?" }} {{ a.currency or "" }}{% endif %}
+      {% if a.impressions_min is not none %}· {% if a.spend_min is none %}Reichweite {{ n(a.impressions_min) }}{% else %}{{ n(a.impressions_min) }}–{{ n(a.impressions_max) }} Impressionen{% endif %}{% endif %}
+      {% if a.bylines %}· bezahlt von {{ a.bylines }}{% endif %}</p>
+    {% if a.body %}<p class="ad-body">{{ a.body|truncate(600) }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

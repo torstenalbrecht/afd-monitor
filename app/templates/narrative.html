@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Narrativ-Radar — welche Erzählungen sich gerade verbreiten{% endblock %}
+{% block description %}Ähnliche Aussagen aus mehreren Kanälen aus dem AfD-Umfeld, automatisch gruppiert – mit den Original-Posts als Beleg und möglichen passenden Faktenchecks.{% endblock %}
+{% block content %}
+<div class="section-header">
+  <h1>Narrativ-Radar</h1>
+  <div>
+    {% for d, label in [(1,"24 Std."),(3,"3 Tage"),(7,"7 Tage"),(14,"14 Tage"),(30,"30 Tage")] %}
+      <a href="/narrative?tage={{ d }}" class="{{ 'active-filter' if d == tage else '' }}">{{ label }}</a>{{ ' ' if not loop.last }}
+    {% endfor %}
+  </div>
+</div>
+<p class="meta">
+  Posts aus <strong>mindestens zwei verschiedenen Kanälen</strong> (Parteikanäle und als <span class="source-tag umfeld">Umfeld-Medium</span> gekennzeichnete Medien), die dasselbe Thema mit ähnlichen Worten transportieren
+  (nicht nur identische Texte – dafür gibt es die <a href="/coordination">Koordinations-Erkennung</a>).
+  Grundlage: {{ data.analysed_posts }} Posts der letzten {{ tage }} Tage, Stand {{ data.generated_at|berlin("%d.%m.%Y %H:%M") }}.
+</p>
+<p class="meta">
+  <strong>So lesen:</strong> Die Gruppierung ist automatisch (Wortähnlichkeit, keine KI-Bewertung) und kann danebenliegen.
+  Entscheidend sind die Original-Posts darunter. „Zuerst gesehen“ heißt: zuerst in <em>unserem</em> Datenbestand –
+  nicht zwingend der Ursprung. Gleiche Themen in mehreren Kanälen sind nicht automatisch abgesprochen.
+</p>
+
+{% if not data.narratives %}
+  <p class="empty">In diesem Zeitraum wurden keine kanalübergreifenden Narrative erkannt.</p>
+{% else %}
+  <ul class="program-list">
+  {% for n in data.narratives %}
+    <li>
+      <div class="program-header">
+        {% if n.rising %}<span class="source-tag" style="border-color:#b45309;color:#b45309;">&#8599; steigend</span>{% endif %}
+        <span class="source-tag">{{ n.channel_count }} Kanäle</span>
+        <span class="source-tag">{{ n.post_count }} Posts</span>
+        <span class="source-tag">{{ n.last_24h }} in 24 Std.</span>
+        {% if n.umfeld_channels %}<span class="source-tag umfeld">inkl. {{ n.umfeld_channels }} Umfeld-Medium</span>{% endif %}
+        <span class="meta" style="margin-left:auto;">{{ n.first_seen|berlin }} – {{ n.last_seen|berlin }}</span>
+      </div>
+      <p class="change-summary"><strong>Stichworte:</strong> {{ n.terms|join(' · ') }}</p>
+      <p class="meta">Zuerst gesehen bei: {{ n.first_channel }}</p>
+
+      {% for c in n.checks %}
+        <p class="alert-reason">Möglicherweise passender Faktencheck:
+          <a href="{{ (c.url) | safe_href }}" rel="noopener noreferrer nofollow" target="_blank">{{ c.titel }}</a>
+          ({{ c.quelle }}{% if c.bewertung %}, Bewertung: {{ c.bewertung }}{% endif %})</p>
+      {% endfor %}
+
+      <details>
+        <summary>Belege ({{ n.samples|length }} Kanäle)</summary>
+        {% for s in n.samples %}
+          <blockquote style="margin:.5rem 0;padding-left:.75rem;border-left:3px solid var(--border);">
+            <div class="meta">{{ s.channel }}{% if s.umfeld %} <span class="source-tag umfeld">Umfeld-Medium</span>{% endif %} · {{ s.published_at|berlin }}
+              {% if s.url %}· <a href="{{ (s.url) | safe_href }}" rel="noopener noreferrer nofollow" target="_blank">Original</a>{% endif %}</div>
+            {{ s.text }}
+          </blockquote>
+        {% endfor %}
+      </details>
+    </li>
+  {% endfor %}
+  </ul>
+{% endif %}
+<p class="meta">Daten auch als <a href="/api/v1/narrative?tage={{ tage }}">JSON</a>.</p>
+{% endblock %}

@@ -1,0 +1,10 @@
+[Unit]
+Description=afd-monitor: taegliches pCloud-Backup
+
+[Timer]
+OnCalendar=*-*-* 03:20
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}AfD in Kommunalparlamenten — AfD-Monitor{% endblock %}
+{% block description %}Anträge und Anfragen von AfD-Fraktionen in Stadt- und Gemeinderäten, automatisch aus den Ratsinformationssystemen (OParl).{% endblock %}
+{% block content %}
+<h1>AfD in Kommunalparlamenten</h1>
+<p class="meta">Anträge, Anfragen und andere Vorlagen von AfD-Fraktionen aus den Ratsinformationssystemen der Kommunen
+  (OParl-Schnittstelle). Erfasst sind nur Kommunen, die OParl anbieten und hier eingetragen sind.</p>
+
+{% if d.bodies %}
+<form class="filter-row" method="get">
+  <label>Kommune
+    <select name="kommune" onchange="this.form.submit()">
+      <option value="">alle ({{ d.bodies|sum(attribute=1) }})</option>
+      {% for name, n in d.bodies %}<option value="{{ name }}" {% if name == d.kommune %}selected{% endif %}>{{ name }} ({{ n }})</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit">Filtern</button></noscript>
+</form>
+{% endif %}
+
+{% if not d.papers %}
+  <p class="empty">Noch keine Vorlagen erfasst.</p>
+{% else %}
+<ul class="program-list">
+  {% for p in d.papers %}
+  <li>
+    <div class="program-header">
+      <span class="source-tag">{{ p.body_name }}</span>
+      {% if http_url(p.web_url) %}<a href="{{ (p.web_url) | safe_href }}" rel="noopener" target="_blank">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}
+    </div>
+    <p class="meta">{{ p.paper_date.strftime("%d.%m.%Y") if p.paper_date else "ohne Datum" }}
+      {% if p.paper_type %} · {{ p.paper_type }}{% endif %}{% if p.reference %} · {{ p.reference }}{% endif %}
+      · {% if p.matched_by == "organization" %}eingebracht von {{ p.originator }}{% else %}AfD im Titel genannt{% endif %}
+      {% if http_url(p.file_url) %}· <a href="{{ (p.file_url) | safe_href }}" rel="noopener" target="_blank">Dokument</a>{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+<p class="meta">„AfD im Titel genannt“ heißt: Die Vorlage nennt die AfD, kann aber auch von einer anderen Fraktion stammen.</p>
+{% endif %}
+{% endblock %}

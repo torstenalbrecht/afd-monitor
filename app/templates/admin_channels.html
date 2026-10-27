@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Kanaele{% endblock %}
+{% block content %}
+  <div class="section-header">
+    <h1>Beobachtete Kanaele</h1>
+    <a href="/admin/channels/add" class="btn-primary">+ Kanal hinzufuegen</a>
+  </div>
+  <p class="meta">{{ channels|selectattr('active')|list|length }} aktiv von {{ channels|length }} gesamt</p>
+
+  {% set kinds = ['telegram', 'rss', 'tiktok'] %}
+  {% for kind in kinds %}
+    {% set kind_channels = channels|selectattr('kind', 'equalto', kind)|list %}
+    {% if kind_channels %}
+      <h2>{{ kind|capitalize }}</h2>
+      <ul class="channel-list">
+        {% for ch in kind_channels %}
+          {% set stat = stats.get(ch.id|string) %}
+          <li class="{{ 'inactive' if not ch.active else '' }}">
+            <div class="channel-main">
+              <span class="source-tag">{{ ch.bundesland or 'Bund' }}</span>
+              <span class="channel">
+                {% if kind == 'telegram' %}
+                  <a href="https://t.me/{{ ch.handle }}" target="_blank" rel="noopener noreferrer">@{{ ch.handle }}</a>
+                {% elif kind == 'rss' %}
+                  <a href="{{ (ch.handle) | safe_href }}" target="_blank" rel="noopener noreferrer">{{ ch.handle[:60] }}{% if ch.handle|length > 60 %}...{% endif %}</a>
+                {% else %}
+                  {{ ch.handle }}
+                {% endif %}
+              </span>
+              {% if ch.category == 'umfeld' %}<span class="source-tag umfeld">Umfeld-Medium</span>{% endif %}
+              {% if ch.note %}<span class="meta">{{ ch.note }}</span>{% endif %}
+            </div>
+
+            {% if stat %}
+              <div class="channel-stats">
+                <span class="subscriber-count">
+                  {{ "{:,}".format(stat.latest).replace(",", ".") }} Abonnenten
+                </span>
+                {% if stat.delta != 0 %}
+                  <span class="subscriber-delta {{ 'delta-up' if stat.delta > 0 else 'delta-down' }}">
+                    {{ '+' if stat.delta > 0 else '' }}{{ "{:,}".format(stat.delta).replace(",", ".") }} (7d)
+                  </span>
+                {% endif %}
+                <canvas class="sparkline" id="spark-{{ ch.id }}"
+                        data-values="{{ stat.history | join(',') }}"
+                        width="80" height="24"></canvas>
+              </div>
+            {% endif %}
+
+            <div class="channel-actions">
+              <a href="/admin/channels/{{ ch.id }}/chart" class="meta" style="font-size:.8rem;">Verlauf</a>
+              <a href="/admin/channels/{{ ch.id }}/edit" class="meta" style="font-size:.8rem;">Bearbeiten</a>
+              <form method="post" action="/admin/channels/{{ ch.id }}/toggle">
+                <button type="submit" class="toggle-btn {{ 'btn-deactivate' if ch.active else 'btn-activate' }}">
+                  {{ 'Deaktivieren' if ch.active else 'Aktivieren' }}
+                </button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endfor %}
+
+<script>
+document.querySelectorAll('.sparkline').forEach(canvas => {
+  const values = canvas.dataset.values.split(',').map(Number).filter(v => !isNaN(v));
+  if (!values.length) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const min = Math.min(...values), max = Math.max(...values);
+  const range = max - min || 1;
+  ctx.strokeStyle = '#4a2810';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  values.forEach((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = h - ((v - min) / range) * (h - 4) - 2;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+});
+</script>
+{% endblock %}

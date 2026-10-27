@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Kontakt{% endblock %}
+{% block content %}
+<article class="legal-page kontakt-page">
+  <h1>Kontakt</h1>
+  <p class="meta">Für alle, die einen Hinweis, eine Frage oder ein Anliegen haben.</p>
+
+  {% if leaks().on %}
+  <div class="leak-box">
+    <h2>Anonymer Hinweis (GlobaLeaks)</h2>
+    <p>Für Insider-Informationen und Dokumente: Unser Briefkasten braucht weder Namen noch E-Mail-Adresse und ist auch über Tor erreichbar.</p>
+    <a class="leak-btn" href="/hinweis">&#128274; Zum anonymen Briefkasten</a>
+  </div>
+  {% endif %}
+
+  {% if signal_link %}
+  <h2>Signal (empfohlen)</h2>
+  <p>
+    Nachrichten über Signal sind Ende-zu-Ende-verschlüsselt. Du brauchst dafür weder
+    unsere Telefonnummer noch musst du deine eigene preisgeben: Kontakt läuft über einen Benutzernamen.
+  </p>
+  <p>
+    <a class="kontakt-btn" href="{{ (signal_link) | safe_href }}" target="_blank" rel="noopener noreferrer">
+      Signal-Chat öffnen{% if signal_username %} ({{ signal_username }}){% endif %}
+    </a>
+  </p>
+  {% if signal_username %}
+  <p>Benutzername: <strong>{{ signal_username }}</strong> (in Signal unter „Suchen“ eingeben)</p>
+  {% endif %}
+  {% endif %}
+
+  <h2>E-Mail</h2>
+  <p>
+    <a href="mailto:{{ contact_email }}">{{ contact_email }}</a><br>
+    E-Mails sind in der Regel nicht Ende-zu-Ende-verschlüsselt. Für vertrauliche Hinweise ist
+    {% if signal_link %}Signal{% else %}ein verschlüsselter Kanal{% endif %} besser geeignet.
+  </p>
+
+  {% if pgp_available %}
+  <h2>Verschlüsselte E-Mail (PGP)</h2>
+  <p>
+    Für vertrauliche Hinweise per E-Mail kannst du unseren öffentlichen PGP-Schlüssel verwenden:
+    <a href="/pgp.asc" download="afd-monitor-pgp.asc">Schlüssel herunterladen</a>.
+  </p>
+  {% if pgp_fingerprint %}
+  <p>Fingerabdruck: <code style="word-break:break-all">{{ pgp_fingerprint }}</code><br>
+    Vergleiche ihn bitte über einen zweiten Weg (zum Beispiel unseren Signal-Kontakt), bevor du dich auf den Schlüssel verlässt.</p>
+  {% endif %}
+  <pre style="overflow-x:auto;padding:.6rem;background:rgba(127,127,127,.12);border-radius:6px;font-size:.85rem">curl -s https://afd-monitor.de/pgp.asc | gpg --import
+echo "dein Text" | gpg --armor --encrypt -r {{ contact_email }}</pre>
+  <p>PGP verschlüsselt den Inhalt, nicht aber Absender, Empfänger und Betreff.</p>
+  {% endif %}
+
+  <h2>Anonym erreichen</h2>
+  <p>
+    Die Seite ist auch über Tor erreichbar (siehe Link „Tor .onion“ im Seitenfuß). Wer anonym bleiben
+    möchte, sollte zusätzlich kein Konto nutzen, das auf den eigenen Namen läuft.
+  </p>
+
+  <h2>Hinweise</h2>
+  <ul>
+    <li>Eine vollständige Anonymität kann nicht garantiert werden. Auch bei Signal sind Metadaten
+        (Zeitpunkt, Gerät) technisch nicht vollständig auszuschließen.</li>
+    <li>Wir nutzen deine Nachricht und – falls angegeben – deine Kontaktdaten nur, um dein Anliegen zu bearbeiten
+        (siehe <a href="/datenschutz#kontakt">Datenschutz</a>).</li>
+    <li>Wir antworten nicht immer sofort; dies ist ein Projekt einer Einzelperson.</li>
+    <li>Bei akuten Gefahren wende dich bitte an den Notruf 110.</li>
+  </ul>
+</article>
+<style>
+  .kontakt-btn{display:inline-block;padding:.6rem 1rem;border-radius:6px;background:var(--accent);color:#fff !important;text-decoration:none;font-weight:600;}
+</style>
+{% endblock %}

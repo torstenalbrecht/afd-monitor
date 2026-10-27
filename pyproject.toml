@@ -1,0 +1,35 @@
+[project]
+name = "afd-monitor"
+version = "0.1.0"
+description = "Sammelt und fasst öffentliche Posts zur AfD und ihrem Umfeld täglich zusammen"
+requires-python = ">=3.11"
+# Abhängigkeiten werden tatsächlich aus requirements.txt installiert (siehe
+# Kommentar dort — pip install . scheitert an setuptools' Package-Erkennung
+# bei mehreren Top-Level-Ordnern). Diese Liste hier ist Dokumentation für
+# Tools, die pyproject.toml lesen (z.B. Dependabot) — bei Änderungen bitte
+# requirements.txt mitziehen.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "redis>=5.0",
+    "telethon>=1.36",
+    "feedparser>=6.0",
+    "httpx>=0.27",
+    "pydantic-settings>=2.4",
+    "anthropic>=0.40",
+    "typer>=0.12",
+    "jinja2>=3.1",
+    "markdown>=3.6",
+    "trafilatura>=1.12",
+    "pypdf>=5.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 100

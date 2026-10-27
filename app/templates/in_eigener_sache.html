@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}In eigener Sache — AfD-Monitor{% endblock %}
+{% block description %}Warum der AfD-Monitor die bei einem Hackerangriff erbeuteten AfD-Mails und -Dokumente nicht auswertet.{% endblock %}
+{% block content %}
+<article class="legal-page statement-page">
+  <h1>In eigener Sache</h1>
+  <p class="meta">Stellungnahmen zur Arbeitsweise des AfD-Monitors</p>
+
+  <section id="afd-mail-leak">
+    <h2>Warum wir die gehackten AfD-Mails nicht auswerten</h2>
+    <p class="meta">22. Oktober 2026</p>
+
+    <p>Seit einigen Tagen kursieren im Netz rund 280 Gigabyte Daten, die nach einem Angriff auf einen Hosting-Anbieter
+      der AfD im September kopiert wurden: nach Medienberichten mehr als 420.000 E-Mails, dazu Zehntausende Dokumente,
+      Mitgliederdaten, Kontoauszüge und Sprachnachrichten. Viele fragen uns, ob der AfD-Monitor dieses Material auswertet.
+      Unsere Antwort ist nein. Hier ist, warum.</p>
+
+    <h3>Wir arbeiten nur mit dem, was die AfD öffentlich sagt</h3>
+    <p>Der AfD-Monitor dokumentiert öffentliche Kanäle, Reden, Anträge und Abstimmungen. Das ist unsere Grundlage und der
+      Grund, warum man uns glauben kann: Jeder Eintrag lässt sich an der Quelle nachprüfen. Gestohlene Postfächer passen
+      nicht in dieses Modell, egal wie aufschlussreich sie sein mögen.</p>
+
+    <h3>In den Daten stecken Menschen, die mit der AfD nichts zu tun haben</h3>
+    <p>Das Material enthält nach allem, was bekannt ist, auch Nachrichten von Bürgerinnen und Bürgern, Bewerbungen,
+      Rechnungen, Ausweiskopien und Kontaktdaten Unbeteiligter. Wer den Datensatz automatisiert durchsucht, verarbeitet
+      deren persönliche Daten ohne Rechtsgrundlage und ohne ihr Wissen. Das tun wir nicht, auch nicht, um der AfD zu schaden.</p>
+
+    <h3>Echtheit lässt sich nicht pauschal belegen</h3>
+    <p>Einzelne Mails konnten Redaktionen bestätigen. Das macht aber nicht jedes Dokument echt. Eine gültige digitale
+      Signatur belegt nur, dass eine Mail unverändert ist, nicht, dass ihr Inhalt stimmt oder wer ihn wirklich verfasst hat.
+      Ein Leak dieser Größe ist ein ideales Versteck für Fälschungen. Gerade ein Projekt, das mit KI-Unterstützung arbeitet,
+      würde Fehler und verzerrte Zusammenfassungen massenhaft weitertragen.</p>
+
+    <h3>Das ist Arbeit für Redaktionen, nicht für uns</h3>
+    <p>Die journalistische Auswertung rechtswidrig erlangter Informationen kann bei erheblichem öffentlichem Interesse
+      gerechtfertigt sein. Sie braucht aber Prüfung im Einzelfall, juristische Begleitung und redaktionelle Verantwortung.
+      Genau das leisten gerade Recherche-Teams wie ZDF frontal gemeinsam mit dem Recherchenetzwerk OCCRP. Was dort geprüft
+      und veröffentlicht wird, nehmen wir auf, mit Quelle und Link.</p>
+
+    <h3>Wir messen uns an dem Maßstab, den wir von anderen verlangen</h3>
+    <p>Wir kritisieren die AfD dafür, dass sie Rechtsstaat und Grundrechte verächtlich macht. Glaubwürdig ist diese Kritik
+      nur, wenn wir selbst sauber arbeiten. Ein Datendiebstahl wird nicht dadurch legitim, dass er die Richtigen trifft.</p>
+
+    <h3>Was wir stattdessen tun</h3>
+    <ul>
+      <li>Wir verlinken weder den Datensatz noch Seiten, die ihn verbreiten.</li>
+      <li>Wir berichten über verifizierte Erkenntnisse seriöser Redaktionen.</li>
+      <li>Wer als Insiderin oder Insider aus eigenem Wissen etwas zur AfD mitteilen möchte, kann uns weiterhin vertraulich
+        erreichen{% if leaks().on %}, auch <a href="/hinweis">anonym über unseren Briefkasten</a>{% else %} über die <a href="/kontakt">Kontaktseite</a>{% endif %}.
+        Solche Hinweise prüfen wir einzeln, bevor wir etwas daraus machen.</li>
+    </ul>
+
+    <h3>Wenn du selbst betroffen sein könntest</h3>
+    <p>Etwa weil du der AfD einmal geschrieben oder dich dort beworben hast: Gib deine Zugangsdaten nicht in dubiose
+      „Leak-Checks“ ein. Wende dich an den Datenschutzbeauftragten der Partei oder an die zuständige Datenschutz-Aufsichtsbehörde.</p>
+
+    <p class="statement-claim"><strong>Demokratie braucht Transparenz – aber keine gestohlenen Postfächer.</strong></p>
+
+    <p class="meta">Zum Weiterlesen:
+      <a href="https://www.zdfheute.de/politik/afd-mails-leak-was-wir-wissen-was-nicht-100.html" rel="noopener" target="_blank">ZDFheute: AfD-Mails-Leak – was wir wissen, was nicht</a> ·
+      <a href="https://www.mimikama.org/afd-datenleck-faq-fragen-antworten-mails-datenschutz/" rel="noopener" target="_blank">Mimikama: FAQ zum AfD-Datenleck</a></p>
+  </section>
+</article>
+{% endblock %}

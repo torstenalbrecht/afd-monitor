@@ -1,0 +1,23 @@
+[Server]
+address = "0.0.0.0"
+port = 8080
+https = true
+hostname = "xitter.example.org"   # oeffentlicher Name, erscheint in den RSS-Links
+
+[Cache]
+listMinutes = 240
+rssMinutes = 10
+redisHost = "nitter-redis"
+redisPort = 6379
+redisPassword = ""
+redisConnections = 20
+redisMaxConnections = 30
+
+[Config]
+hmacKey = "AENDERN-zufaelliger-String"
+base64Media = false
+enableRSS = true
+enableDebug = false
+proxy = ""
+proxyAuth = ""
+tokenCount = 10

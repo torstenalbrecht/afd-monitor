@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AfD-Monitor{% endblock %}</title>
+  <meta name="description" content="{% block description %}Tagesaktuelle KI-gestuetzte Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
+  <meta name="author" content="Toddi Albrecht">
+  {% if social().creator %}<meta name="fediverse:creator" content="{{ social().creator }}">{% endif %}
+  <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}https://afd-monitor.de{{ request.url.path }}{% endblock %}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AfD-Monitor">
+  <meta property="og:title" content="{% block og_title %}AfD-Monitor{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Tagesaktuelle Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
+  <meta property="og:url" content="https://afd-monitor.de{{ request.url.path }}">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:image" content="https://afd-monitor.de/static/og-image.svg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}AfD-Monitor{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}Tagesaktuelle Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
+  <meta name="twitter:image" content="https://afd-monitor.de/static/og-image.svg">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"AfD-Monitor",
+   "url":"https://afd-monitor.de","inLanguage":"de",
+   "author":{"@type":"Person","name":"Toddi Albrecht","url":"https://torstenalbrecht.com"}}
+  </script>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
+  <script>
+    function getCsrfToken(){
+      return document.cookie.split("; ").find(r=>r.startsWith("csrf_token="))?.split("=")[1]||"";
+    }
+    document.addEventListener("DOMContentLoaded",()=>{
+      document.querySelectorAll("form[method=post]").forEach(f=>{
+        if(f.action&&f.action.includes("/admin")){
+          const i=document.createElement("input");
+          i.type="hidden";i.name="csrf_token";i.value=getCsrfToken();f.prepend(i);
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+
+  {# ── Header mit Regenbogen-Streifen (auf JEDER Seite) ────────────────── #}
+  <header>
+    <div class="header-rainbow"></div>
+    <div class="header-inner">
+      <a href="/" class="brand">
+        <svg viewBox="0 0 32 32" width="20" height="20" fill="none"
+             stroke="currentColor" stroke-width="2.8" stroke-linecap="round"
+             style="margin-right:.35rem;flex-shrink:0;">
+          <circle cx="13" cy="13" r="8"/>
+          <line x1="19" y1="19" x2="29" y2="29"/>
+        </svg>AfD-Monitor
+      </a>
+      {# ── Hauptnavigation: fuenf Bereiche (reines CSS, kein JS) ───────────── #}
+      {% set path = request.url.path %}
+      {% set nav_groups = [
+        {"label": "Lagebild", "match": ["/trends", "/archiv", "/summaries", "/search", "/reaktionen"], "items": [
+          ("/", "Karte"), ("/trends", "Trends"), ("/reaktionen", "Reaktionen"), ("/archiv", "Archiv")]},
+        {"label": "Akteure", "match": ["/persons", "/cross-partei", "/coordination", "/youtube", "/werbung"], "items": [
+          ("/persons", "Personen"), ("/cross-partei", "Parteien"),
+          ("/coordination", "Koordination"), ("/youtube", "YouTube"), ("/werbung", "Werbeanzeigen")]},
+        {"label": "Parlament", "match": ["/bundestag", "/landtage", "/anfragen", "/programme", "/abstimmungen", "/kommunen"], "items": [
+          ("/bundestag", "Bundestag"), ("/landtage", "Landtage"), ("/abstimmungen", "Abstimmungen"),
+          ("/kommunen", "Kommunen"), ("/anfragen", "Anfragen"), ("/programme", "Programme")]},
+        {"label": "Einordnung", "match": ["/faktenchecks", "/narrative"], "items": [
+          ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks")]},
+        {"label": "Widerstand", "match": ["/widerstand"], "cls": "nav-resist", "items": [
+          ("/widerstand", "Demo-Termine")]},
+      ] %}
+      <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menue">
+      <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+      <nav class="nav" aria-label="Hauptnavigation">
+        {% for g in nav_groups %}
+          {% set ns = namespace(active=(g.label == "Lagebild" and path == "/")) %}
+          {% for m in g.match %}{% if path == m or path.startswith(m ~ "/") %}{% set ns.active = true %}{% endif %}{% endfor %}
+          {% if g["items"]|length == 1 %}
+            <a href="{{ (g['items'][0][0]) | safe_href }}" class="nav-link {{ g.cls or '' }} {{ 'is-active' if ns.active else '' }}">{{ g.label }}</a>
+          {% else %}
+            <div class="nav-group {{ g.cls or '' }} {{ 'is-active' if ns.active else '' }}">
+              <button type="button" class="nav-link nav-btn" aria-haspopup="true">{{ g.label }} <span class="caret">&#9662;</span></button>
+              <div class="nav-menu">
+                {% for url, label in g["items"] %}
+                  <a href="{{ (url) | safe_href }}" {% if path == url %}aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </nav>
+      <form class="nav-search" action="/search" method="get" role="search">
+        <input type="search" name="q" placeholder="Suche" aria-label="Suche" minlength="2">
+      </form>
+      {% if leaks().on %}<a href="/hinweis" class="leak-btn header-leak" title="Anonym Hinweise und Dokumente schicken (GlobaLeaks)">&#128274; Hinweis geben</a>{% endif %}
+      <a href="https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit"
+       target="_blank" rel="noopener noreferrer" class="donate-btn header-donate">
+      &#9829; Unterstuetzen
+      </a>
+    </div>
+  </header>
+
+  {# ── Admin-Nav ────────────────────────────────────────────────────────── #}
+  {% if request.url.path.startswith('/admin') %}
+  <nav class="admin-nav">
+    <a href="/admin/channels">Kanaele</a>
+    <a href="/admin/candidates">Kandidaten</a>
+    <a href="/admin/programmes">Programme</a>
+    <a href="/admin/viral-alerts">&#128680; Viral-Alerts</a>
+    <a href="/admin/antworten">&#128172; Antworten</a>
+    <a href="/admin/persons">Personen</a>
+    <a href="/admin/youtube">YouTube</a>
+    <a href="/admin/widerstand">Widerstand</a>
+    <a href="/admin/health">&#129658; Gesundheit</a>
+    <a href="/admin/statistik">&#128202; Statistik</a>
+    <a href="/admin/changelog">Changelog</a>
+    <a href="/admin/social-draft">&#128247; Social Draft</a>
+  </nav>
+  {% endif %}
+
+  {# ── Hero-Block: nur index.html setzt ihn (außerhalb von main) ────────── #}
+  {% block hero %}{% endblock %}
+
+  {# ── Hauptinhalt: überschreibbar für Seiten ohne main-Wrapper ─────────── #}
+  {% block main_wrap %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  {% endblock %}
+
+  <footer>
+    <div class="footer-links">
+      <a href="/kontakt">Kontakt</a>
+      {% if leaks().on %}<a href="/hinweis">&#128274; Anonymer Hinweis</a>{% endif %}
+      <a href="/methodik">Methodik</a>
+      <a href="/in-eigener-sache">In eigener Sache</a>
+      {% if source_repo_url() %}<a href="{{ (source_repo_url()) | safe_href }}" rel="noopener">Quellcode</a>{% endif %}
+      <a href="/impressum">Impressum</a>
+      <a href="/datenschutz">Datenschutz</a>
+      <a href="/changelog">Changelog</a>
+      {% if social().mastodon or social().bluesky %}<span class="footer-follow">Folge uns:
+        {% if social().mastodon %}<a href="{{ (social().mastodon) | safe_href }}" rel="me noopener" target="_blank">Mastodon</a>{% endif %}
+        {% if social().bluesky %}<a href="{{ (social().bluesky) | safe_href }}" rel="me noopener" target="_blank">Bluesky</a>{% endif %}
+      </span>{% endif %}
+      <a href="/search">Suche</a>
+      <a href="https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit"
+         target="_blank" rel="noopener noreferrer">&#9829; Unterstuetzen</a>
+      <a href="http://yvb2z5oaettxvlrcash37fehweneelluyvxoix2occ45mqkwj62zguyd.onion" target="_blank" rel="noopener noreferrer"
+         title="Tor Hidden Service — anonym erreichbar">
+        &#129869; Tor .onion
+      </a>
+    </div>
+    <p class="footer-ki">
+      🤖 Teile dieser Website werden mit KI-Unterstützung erstellt (Anthropic Claude, Ollama/Llama).
+      KI-generierte Inhalte sind entsprechend gekennzeichnet.
+      <a href="/datenschutz#ki">Mehr erfahren</a>
+    </p>
+  </footer>
+
+</body>
+</html>

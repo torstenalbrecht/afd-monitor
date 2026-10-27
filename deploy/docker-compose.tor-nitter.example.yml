@@ -1,0 +1,32 @@
+# Ergaenzung fuer die bestehende docker-compose.yml (Dienste in "services:" einfuegen).
+# Nichts davon veroeffentlicht Ports nach aussen.
+services:
+  tor:
+    build: ./deploy/tor
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      TOR_TARGET_HOST: app       # Compose-Dienst der Web-App
+      TOR_TARGET_PORT: "8000"    # Port, auf dem die App im Container lauscht
+    volumes:
+      - tor-keys:/var/lib/tor/hidden_service
+
+  nitter:
+    image: zedeus/nitter:latest        # besser auf einen festen Tag/Digest pinnen
+    restart: unless-stopped
+    depends_on: [nitter-redis]
+    volumes:
+      - ./deploy/nitter/nitter.conf:/src/nitter.conf:ro
+      - ./deploy/nitter/sessions.jsonl:/src/sessions.jsonl:ro
+    # kein "ports:" -- erreichbar nur im Compose-Netz als http://nitter:8080
+
+  nitter-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - nitter-redis:/data
+
+volumes:
+  tor-keys:
+  nitter-redis:

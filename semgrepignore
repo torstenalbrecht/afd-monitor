@@ -1,0 +1,19 @@
+# Semgrep-eigene Defaults (node_modules, .git, venv, dist, build ...) gelten automatisch.
+# Zusätzliche projekt-typische Ausschlüsse:
+
+# Python (VetCover / VetCover Light)
+**/alembic/versions/*_test_data.py
+**/.venv/**
+**/__pycache__/**
+
+# Node (RatNGX Coach)
+**/public/vendor/**
+**/coverage/**
+
+# Secrets/Fixtures für Tests, keine echten Credentials
+**/tests/fixtures/**
+**/*.fixture.json
+
+# git-crypt/age-verschlüsselte Dotfiles-Reste, falls im Repo verlinkt
+**/*.age
+**/*.gpg

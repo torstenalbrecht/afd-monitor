@@ -1,0 +1,426 @@
+{% extends "base.html" %}
+{% block title %}AfD-Monitor — Karte{% endblock %}
+
+{% block main_wrap %}
+
+{# ── Hero-Banner ──────────────────────────────────────────────────────────── #}
+<div style="
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1.5rem;
+  padding:.9rem 1.5rem;
+  border-bottom:1px solid var(--border);
+  flex-wrap:wrap;
+  background:var(--bg);
+">
+  <div style="display:flex;align-items:center;gap:.85rem;">
+    <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" width="40" height="40"
+         style="color:#3b1a08;flex-shrink:0;opacity:.85;">
+      <circle cx="18" cy="18" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/>
+      <line x1="26" y1="26" x2="38" y2="38" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="18" cy="18" r="5" fill="rgba(59,26,8,.2)"/>
+    </svg>
+    <div>
+      <div style="font-size:1.3rem;font-weight:700;color:var(--text);line-height:1.2;letter-spacing:-.01em;">
+        AfD-Monitor
+      </div>
+      <div style="font-size:.8rem;color:var(--muted);margin-top:.1rem;">
+        Öffentliche AfD-Kanäle · täglich · KI-gestützt ·
+        <a href="/datenschutz#ki"
+           style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted);">
+          KI-generiert
+        </a>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:2rem;flex-shrink:0;">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:.1rem;">
+      <span id="hs-posts" style="font-size:1.35rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;">—</span>
+      <span style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Posts gesamt</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:.1rem;">
+      <span style="font-size:1.35rem;font-weight:700;color:var(--text);line-height:1;">50+</span>
+      <span style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Quellen</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:.1rem;">
+      <span style="font-size:1.35rem;font-weight:700;color:var(--text);line-height:1;">16</span>
+      <span style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Bundesländer</span>
+    </div>
+  </div>
+</div>
+
+{# ── GlobaLeaks-Aufruf ─────────────────────────────────────────────────────── #}
+{% if leaks().on %}
+<aside class="leak-banner" aria-label="Anonymer Hinweis">
+  <div class="leak-banner-text">
+    <strong>Du hast Insider-Wissen über die AfD?</strong>
+    Schick uns Dokumente und Hinweise anonym. Ohne Konto, verschlüsselt, auf Wunsch über Tor.
+  </div>
+  <a class="leak-btn" href="/hinweis">&#128274; Anonym Hinweis geben</a>
+</aside>
+{% endif %}
+
+{# ── Home Grid ────────────────────────────────────────────────────────────── #}
+<div class="home-grid">
+
+  <div class="home-map-col">
+    <div id="map-wrap">
+      <div id="rainbow-bg"></div>
+      <div id="map-inner">
+        <div class="mode-switch" role="group" aria-label="Kartenansicht">
+          <button type="button" id="mode-monitor" aria-pressed="true">Monitor</button>
+          <button type="button" id="mode-resist" aria-pressed="false">Widerstand</button>
+        </div>
+        <div class="map-header">
+          <h1 id="map-title">Posts nach Bundesland</h1>
+          <p class="map-sub" id="map-sub">Klick zum Hervorheben &mdash; Hover fuer Details</p>
+        </div>
+        <div id="svg-wrap">
+          <svg id="map" viewBox="0 0 460 540" xmlns="http://www.w3.org/2000/svg">
+            <g id="states"></g><g id="cities"></g>
+          </svg>
+        </div>
+        <div id="legend">
+          <span style="font-size:11px;color:#1a1a1a;">wenig</span>
+          <div id="legend-gradient"></div>
+          <span style="font-size:11px;color:#1a1a1a;">viele Posts</span>
+        </div>
+        <div id="map-status">Lade Daten...</div>
+      </div>
+      <div class="map-tooltip" id="tip"></div>
+    </div>
+
+    {# ── Bundesland-Detail-Panel ──────────────────────────────────────────── #}
+    <div id="bl-panel" style="display:none;margin-top:1rem;background:var(--card,#fff);
+      border:1px solid var(--border,#e5e7eb);border-radius:.75rem;padding:1rem 1.25rem;
+      box-shadow:0 2px 8px rgba(0,0,0,.06);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;">
+        <h3 id="bl-title" style="margin:0;font-size:1rem;font-weight:700;color:var(--text);">—</h3>
+        <button id="bl-close" onclick="clearSelection()"
+          style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:var(--muted,#6b7280);line-height:1;padding:.1rem .3rem;"
+          title="Auswahl aufheben">✕</button>
+      </div>
+      <div id="bl-total" style="font-size:.8rem;color:var(--muted,#6b7280);margin-bottom:.75rem;"></div>
+      <div id="bl-channels" style="display:flex;flex-direction:column;gap:.35rem;"></div>
+      <div id="bl-loading" style="font-size:.85rem;color:var(--muted);padding:.5rem 0;">Lade...</div>
+      <a id="bl-link" href="#" style="display:none;font-size:.8rem;color:var(--accent,#3b1a08);
+        text-decoration:none;border-bottom:1px dotted var(--accent,#3b1a08);margin-top:.6rem;
+        display:inline-block;">Alle Posts für dieses Bundesland →</a>
+    </div>
+  </div>
+
+  <div class="home-sidebar">
+    <div id="side-monitor">
+    <div class="sidebar-header">
+      <h2>Tagesauswertungen</h2>
+    </div>
+
+    {% if available_lands %}
+    <div class="land-filter">
+      <a href="/" class="{{ 'active' if not current_bundesland else '' }}">Alle</a>
+      {% for land in available_lands %}
+        <a href="/?bundesland={{ land }}"
+           class="{{ 'active' if current_bundesland == land else '' }}">{{ land }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not summaries %}
+      <p class="empty">Noch keine Zusammenfassungen.<br>Laeuft die Pipeline schon?</p>
+    {% else %}
+      <ul class="summary-list sidebar-list">
+        {% for s in summaries %}
+          <li>
+            <a href="/summaries/{{ s.summary_date.isoformat() }}{% if current_bundesland %}?bundesland={{ current_bundesland }}{% endif %}">
+              <span class="date">{{ s.summary_date.strftime("%d.%m.%Y") }}</span>
+              <span class="count">{{ s.post_count }} Beitraege</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+    <div id="side-resist" hidden>
+      <div class="sidebar-header" style="display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;">
+        <h2 id="resist-title">Kommende Demos</h2>
+        <button type="button" id="resist-reset" class="btn-secondary btn-sm" hidden>Alle</button>
+      </div>
+      <div id="resist-list"></div>
+      <a class="tile-more" href="/widerstand" style="display:inline-block;margin-top:.75rem;">Alle Termine &amp; eintragen &rarr;</a>
+    </div>
+  </div>
+
+</div>
+
+{# ── Kacheln: das Wichtigste von heute ───────────────────────────────────── #}
+<section class="tiles" aria-label="Heute im Ueberblick">
+  <article class="tile">
+    <h2 class="tile-h">Tagesauswertung</h2>
+    {% if tiles.summary %}
+      <p class="tile-text">{{ tiles.summary.text }}</p>
+      <a class="tile-more" href="/summaries/{{ tiles.summary.date.isoformat() }}">
+        {{ tiles.summary.date.strftime("%d.%m.%Y") }} &middot; {{ tiles.summary.count }} Beitraege &rarr;</a>
+    {% else %}<p class="tile-empty">Noch keine Auswertung.</p>{% endif %}
+  </article>
+
+  <article class="tile">
+    <h2 class="tile-h">Heute im Monitor</h2>
+    {% if tiles.today %}
+      <p class="tile-big">{{ "{:,}".format(tiles.today.posts).replace(",", ".") }}<span> Posts in 24 h</span></p>
+      {% if tiles.today.keywords %}
+      <ul class="tile-chips">
+        {% for k in tiles.today.keywords %}<li><a href="/search?q={{ k.kw|urlencode }}">{{ k.kw }} <b>{{ k.n }}</b></a></li>{% endfor %}
+      </ul>
+      {% endif %}
+      <a class="tile-more" href="/trends">Trends &rarr;</a>
+    {% else %}<p class="tile-empty">Keine Daten.</p>{% endif %}
+  </article>
+
+  <article class="tile">
+    <h2 class="tile-h">Faktenchecks</h2>
+    {% if tiles.checks %}
+      <ul class="tile-list">
+        {% for c in tiles.checks %}
+          <li><a href="{{ (c.url or '/faktenchecks') | safe_href }}" {% if c.url %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ c.titel }}</a>
+            <span>{{ c.quelle }}{% if c.bewertung %} &middot; {{ c.bewertung }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      <a class="tile-more" href="/faktenchecks">Alle Faktenchecks &rarr;</a>
+    {% else %}<p class="tile-empty">Noch keine Faktenchecks.</p>{% endif %}
+  </article>
+
+  <article class="tile tile-resist">
+    <h2 class="tile-h">Naechste Demos</h2>
+    {% if tiles.demos %}
+      <ul class="tile-list">
+        {% for d in tiles.demos %}
+          <li><strong>{{ d.when }}</strong> {{ d.city }}<span>{{ d.title }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="tile-empty">Noch keine Termine eingetragen.</p>{% endif %}
+    <a class="tile-more" href="/widerstand">Alle Termine &amp; eintragen &rarr;</a>
+  </article>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const BL_CODES = {
+  "Baden-Württemberg":"BW","Bayern":"BY","Berlin":"BE","Brandenburg":"BB",
+  "Bremen":"HB","Hamburg":"HH","Hessen":"HE","Mecklenburg-Vorpommern":"MV",
+  "Niedersachsen":"NI","Nordrhein-Westfalen":"NW","Rheinland-Pfalz":"RP",
+  "Saarland":"SL","Sachsen":"SN","Sachsen-Anhalt":"ST",
+  "Schleswig-Holstein":"SH","Thüringen":"TH"
+};
+const BL_NAMES = Object.fromEntries(Object.entries(BL_CODES).map(([k,v])=>[v,k]));
+const RESIST = "#c0392b";
+
+const svg  = d3.select("#map");
+const W = 460, H = 540;
+const proj = d3.geoMercator().center([10.45,51.16]).scale(3000).translate([W/2,H/2]);
+const path = d3.geoPath().projection(proj);
+const tip  = document.getElementById("tip");
+const stat = document.getElementById("map-status");
+const colorScale = d3.scaleSequential().interpolator(d3.interpolateRgb("#f5ede0","#3b1a08"));
+
+let mode = "monitor";          // "monitor" | "resist"
+let selectedCode = null;       // Bundesland-Code
+let selCity = null;            // nur im Widerstand-Modus
+let globalCounts = {}, monitorTotal = 0, monitorUnassigned = 0;
+let demos = null, demoCounts = {};   // demos: null = noch nicht geladen
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+const $ = id => document.getElementById(id);
+
+function buildLegend(){
+  $("legend-gradient").style.cssText="background:linear-gradient(to right,#f5ede0,#8b4513,#3b1a08);"+
+    "width:120px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15);";
+}
+
+/* ── Darstellung der Laender ─────────────────────────────────────────────── */
+function codeOf(d){ return BL_CODES[d.properties.name||""]||""; }
+
+function fillFor(code){
+  if(mode==="resist"){
+    if(selectedCode===code) return "#f5d9c8";
+    return (demoCounts[code]||0)>0 ? "#f1e4d3" : "#f7f3ec";
+  }
+  const c=globalCounts[code]||0;
+  return c===0 ? "rgba(255,255,255,0.82)" : colorScale(Math.sqrt(c));
+}
+
+function updateStates(){
+  const accent = mode==="resist" ? RESIST : "#3b1a08";
+  svg.select("#states").selectAll("path")
+    .style("fill", d=>fillFor(codeOf(d)))
+    .style("fill-opacity", d=>(selectedCode && selectedCode!==codeOf(d)) ? 0.45 : 1)
+    .style("stroke", d=>selectedCode===codeOf(d) ? accent : "rgba(255,255,255,0.95)")
+    .style("stroke-width", d=>selectedCode===codeOf(d) ? "2.8" : "1.8")
+    .style("filter", d=>selectedCode===codeOf(d) ? "drop-shadow(0 0 4px "+accent+"88)" : "none");
+}
+
+function showTip(e,name,code){
+  const r=$("map-wrap").getBoundingClientRect();
+  tip.style.display="block";
+  const n = mode==="resist" ? (demoCounts[code]||0) : (globalCounts[code]||0);
+  tip.textContent = "";
+  const s=document.createElement("strong"); s.textContent=name;
+  tip.append(s, " ("+code+")", document.createElement("br"),
+    mode==="resist" ? n+(n===1?" Termin":" Termine") : n+" Posts");
+  tip.style.left=Math.min(e.clientX-r.left+12,r.width-180)+"px";
+  tip.style.top=(e.clientY-r.top-10)+"px";
+}
+
+/* ── Monitor-Modus: Top-Kanaele des Bundeslandes ─────────────────────────── */
+async function showPanel(code){
+  const panel=$("bl-panel"), chEl=$("bl-channels"), loadEl=$("bl-loading"), linkEl=$("bl-link");
+  panel.style.display="block";
+  $("bl-title").textContent=BL_NAMES[code]||code;
+  $("bl-total").textContent="";
+  chEl.replaceChildren();
+  loadEl.textContent="Lade..."; loadEl.style.display="block";
+  linkEl.href="/?bundesland="+encodeURIComponent(BL_NAMES[code]||code);
+  linkEl.style.display="inline-block";
+  try{
+    const d=await(await fetch("/api/stats/bundesland/"+code+"/top_channels")).json();
+    if(selectedCode!==code || mode!=="monitor") return;   // Auswahl hat sich inzwischen geaendert
+    loadEl.style.display="none";
+    $("bl-total").textContent=(d.total||0).toLocaleString("de-DE")+" Posts in diesem Bundesland";
+    if(!d.channels||!d.channels.length){ chEl.appendChild(el("span","",  "Keine Kanaele gefunden.")); return; }
+    const max=d.channels[0].count||1;
+    d.channels.forEach(ch=>{
+      const row=el("div"); row.style.cssText="display:flex;flex-direction:column;gap:.15rem;";
+      const top=el("div"); top.style.cssText="display:flex;justify-content:space-between;align-items:baseline;";
+      const nm=el("span","",ch.name); nm.title=ch.name;
+      nm.style.cssText="font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:75%;";
+      const cn=el("span","",ch.count.toLocaleString("de-DE")); cn.style.cssText="font-size:.78rem;color:var(--muted);margin-left:.5rem;";
+      top.append(nm,cn);
+      const bar=el("div"); bar.style.cssText="background:var(--border,#e5e7eb);border-radius:2px;height:4px;overflow:hidden;";
+      const fill=el("div"); fill.style.cssText="background:#3b1a08;height:100%;border-radius:2px;width:"+Math.max(4,Math.round(ch.count/max*100))+"%;";
+      bar.appendChild(fill); row.append(top,bar); chEl.appendChild(row);
+    });
+  }catch(e){ loadEl.textContent="Fehler beim Laden."; }
+}
+
+/* ── Widerstand-Modus: Staedte-Punkte + Terminliste in der Sidebar ───────── */
+async function loadDemos(){
+  if(demos!==null) return;
+  try{
+    demos=(await(await fetch("/api/widerstand")).json()).events||[];
+  }catch(e){ demos=[]; }
+  demoCounts={};
+  demos.forEach(e=>{ if(e.bundesland) demoCounts[e.bundesland]=(demoCounts[e.bundesland]||0)+1; });
+}
+
+function visibleDemos(){ return (demos||[]).filter(e=>(!selectedCode||e.bundesland===selectedCode)&&(!selCity||e.city===selCity)); }
+
+function renderCities(){
+  const g=svg.select("#cities");
+  if(mode!=="resist"){ g.selectAll("circle").remove(); return; }
+  const by={};
+  (demos||[]).filter(e=>e.lat!=null&&(!selectedCode||e.bundesland===selectedCode)).forEach(e=>{
+    (by[e.city]=by[e.city]||{city:e.city,lat:e.lat,lon:e.lon,n:0}).n++; });
+  g.selectAll("circle").data(Object.values(by),d=>d.city).join("circle")
+    .attr("cx",d=>proj([d.lon,d.lat])[0]).attr("cy",d=>proj([d.lon,d.lat])[1])
+    .attr("r",d=>5+Math.sqrt(d.n)*3).attr("fill",RESIST).attr("fill-opacity",.88)
+    .attr("stroke",d=>selCity===d.city?"#000":"#fff").attr("stroke-width",d=>selCity===d.city?2.5:1.5)
+    .style("cursor","pointer")
+    .on("click",(ev,d)=>{ ev.stopPropagation(); selCity=selCity===d.city?null:d.city; refresh(); })
+    .selectAll("title").data(d=>[d]).join("title").text(d=>d.city+": "+d.n+(d.n===1?" Termin":" Termine"));
+}
+
+function renderDemoList(){
+  const list=$("resist-list"); list.replaceChildren();
+  const ev=visibleDemos();
+  $("resist-title").textContent = selCity ? "Demos in "+selCity : selectedCode ? "Demos in "+BL_NAMES[selectedCode] : "Kommende Demos";
+  $("resist-reset").hidden = !(selectedCode||selCity);
+  if(!ev.length){ list.appendChild(el("p","empty","Keine Termine gefunden.")); return; }
+  ev.slice(0,12).forEach(e=>{
+    const box=el("div","w-ev");
+    box.appendChild(el("div","when",e.date+" · "+e.time+" Uhr"));
+    box.appendChild(el("div","",e.title));
+    box.appendChild(el("div","where",[e.city,e.meeting_point].filter(Boolean).join(" · ")));
+    if(e.url){ const a=el("a","","Mehr Infos →"); a.href=e.url; a.target="_blank"; a.rel="noopener noreferrer nofollow"; box.appendChild(a); }
+    list.appendChild(box);
+  });
+  if(ev.length>12) list.appendChild(el("p","meta","… und "+(ev.length-12)+" weitere"));
+}
+
+/* ── Modus, Auswahl, Aktualisierung ──────────────────────────────────────── */
+function refresh(){
+  updateStates();
+  renderCities();
+  if(mode==="resist"){ renderDemoList(); }
+}
+
+function setMode(m, pushHash=true){
+  mode=m; selectedCode=null; selCity=null;
+  const r = m==="resist";
+  $("mode-monitor").setAttribute("aria-pressed", String(!r));
+  $("mode-resist").setAttribute("aria-pressed", String(r));
+  $("map-title").textContent = r ? "Demos gegen die AfD" : "Posts nach Bundesland";
+  $("map-sub").textContent   = r ? "Punkte = Staedte mit Terminen — Klick zeigt die Termine" : "Klick zum Hervorheben — Hover fuer Details";
+  $("legend").style.display  = r ? "none" : "";
+  $("bl-panel").style.display="none";
+  $("side-monitor").hidden = r; $("side-resist").hidden = !r;
+  $("map-wrap").classList.toggle("is-resist", r);
+  if(pushHash) history.replaceState(null,"", r ? "#widerstand" : location.pathname+location.search);
+  if(r){
+    stat.textContent="Lade Termine…";
+    loadDemos().then(()=>{ if(mode!=="resist") return;
+      stat.textContent=(demos.length)+" kommende Termine"; refresh(); });
+  }else{
+    stat.textContent = monitorTotal>0
+      ? monitorTotal.toLocaleString("de-DE")+" Posts gesamt"+(monitorUnassigned?" ("+monitorUnassigned+" ohne BL)":"")
+      : "Noch keine Posts";
+  }
+  refresh();
+}
+
+function selectState(code){
+  if(!code) return;
+  selCity=null;
+  if(selectedCode===code){ selectedCode=null; $("bl-panel").style.display="none"; }
+  else{
+    selectedCode=code;
+    if(mode==="monitor") showPanel(code);
+  }
+  refresh();
+}
+function clearSelection(){ selectedCode=null; selCity=null; $("bl-panel").style.display="none"; refresh(); }
+
+$("mode-monitor").onclick=()=>setMode("monitor");
+$("mode-resist").onclick =()=>setMode("resist");
+$("resist-reset").onclick=clearSelection;
+
+async function render(){
+  try{
+    const d=await(await fetch("/api/stats/bundesland")).json();
+    globalCounts=d.counts||{}; monitorTotal=d.total||0; monitorUnassigned=d.unassigned||0;
+    const hs=$("hs-posts"); if(hs&&monitorTotal>0) hs.textContent=monitorTotal.toLocaleString("de-DE");
+  }catch(e){ stat.textContent="API nicht erreichbar"; }
+  const vals=Object.values(globalCounts);
+  colorScale.domain([0,Math.sqrt(vals.length?Math.max(...vals):1)]);
+  buildLegend();
+  try{
+    const topo=await d3.json("/static/germany.geojson");
+    const feat=topojson.feature(topo,topo.objects[Object.keys(topo.objects)[0]]).features;
+    svg.select("#states").selectAll("path").data(feat).join("path")
+      .attr("d",path).attr("class","land")
+      .style("stroke","rgba(255,255,255,0.95)").style("stroke-width","1.8").style("cursor","pointer")
+      .on("mousemove",(e,d)=>showTip(e,d.properties.name||"",codeOf(d)||"?"))
+      .on("mouseleave",()=>{ tip.style.display="none"; })
+      .on("click",(e,d)=>{ tip.style.display="none"; selectState(codeOf(d)); })
+      .on("touchstart",(e,d)=>{ e.preventDefault(); selectState(codeOf(d)); });
+    stat.textContent=monitorTotal>0
+      ?monitorTotal.toLocaleString("de-DE")+" Posts gesamt"+(monitorUnassigned?" ("+monitorUnassigned+" ohne BL)":"")
+      :"Noch keine Posts";
+  }catch(e){ stat.textContent="Karte konnte nicht geladen werden"; }
+  refresh();
+  if(location.hash==="#widerstand") setMode("resist", false);
+}
+window.addEventListener("hashchange",()=>{ const r=location.hash==="#widerstand"; if(r!==(mode==="resist")) setMode(r?"resist":"monitor", false); });
+render();
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+# Ergaenzung fuer die docker-compose.yml des Monitors.
+# Blog-Checkout auf dem Server:  git clone <gitlab-url-des-blogs> /data/sites/blog && mkdir -p /data/sites/blog/site
+services:
+  blog:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - /data/sites/blog:/srv/blog:ro                       # nur lesen
+      - ./deploy/blog/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:3010:80"       # Cloudflare Tunnel: blog.torstenalbrecht.com -> http://127.0.0.1:3010
+
+  app:
+    # in den bestehenden app-Dienst einfuegen:
+    volumes:
+      - /data/sites/blog:/blog                              # der Agent schreibt posts/ und tauscht site/ aus

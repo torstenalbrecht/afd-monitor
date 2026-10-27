@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Anonym Hinweis geben{% endblock %}
+{% block content %}
+{% set L = leaks() %}
+<article class="legal-page hinweis-page">
+  <h1>Anonym einen Hinweis geben</h1>
+  <p class="meta">Du weißt etwas über die AfD, das die Öffentlichkeit wissen sollte? Interne Chats, Dokumente,
+    Absprachen, Verbindungen in die rechtsextreme Szene? Schick es uns, ohne deinen Namen zu nennen.</p>
+
+  <div class="leak-actions">
+    {% if on_onion and L.onion %}
+      <a class="leak-btn leak-btn-big" href="{{ (L.onion) | safe_href }}" rel="noopener noreferrer">&#128274; Zum anonymen Briefkasten (.onion)</a>
+    {% else %}
+      {% if L.onion %}<a class="leak-btn leak-btn-big" href="{{ (L.onion) | safe_href }}" rel="noopener noreferrer">&#129765; Über Tor öffnen (empfohlen)</a>{% endif %}
+      {% if L.url %}<a class="leak-btn {{ 'leak-btn-ghost' if L.onion else 'leak-btn-big' }}" href="{{ (L.url) | safe_href }}" rel="noopener noreferrer">&#128274; Im normalen Browser öffnen</a>{% endif %}
+    {% endif %}
+  </div>
+  {% if L.onion %}<p class="leak-onion">Onion-Adresse: <code>{{ L.onion }}</code></p>{% endif %}
+
+  <h2>Wie das funktioniert</h2>
+  <p>Der Briefkasten läuft mit <a href="https://www.globaleaks.org" rel="noopener noreferrer" target="_blank">GlobaLeaks</a>,
+    freier Software, die auch Redaktionen und Antikorruptionsstellen nutzen. Du brauchst kein Konto und keine E-Mail-Adresse.
+    Nach dem Absenden bekommst du einen <strong>Empfangscode</strong>. Mit ihm kannst du später nachsehen,
+    ob wir Rückfragen haben, und antworten, ohne dass wir wissen, wer du bist.</p>
+  <p>Wir prüfen jeden Hinweis, bevor wir etwas daraus machen. Was sich nicht belegen lässt, veröffentlichen wir nicht.</p>
+
+  <h2>So schützt du dich</h2>
+  <ul>
+    <li><strong>Nutze den <a href="https://www.torproject.org/de/download/" rel="noopener noreferrer" target="_blank">Tor Browser</a></strong> und die Onion-Adresse. Dann sieht weder dein Internetanbieter noch wir, von wo du kommst.</li>
+    <li><strong>Nicht vom Dienstgerät oder aus dem Firmen- oder Fraktionsnetz.</strong> Dort wird oft protokolliert.</li>
+    <li><strong>Metadaten entfernen:</strong> Fotos und Office-Dokumente verraten Gerät, Autor und Ort. Screenshots sind sicherer als Originaldateien.</li>
+    <li><strong>Denk an den Kreis der Mitwissenden.</strong> Wenn nur drei Leute ein Dokument kennen, fällt der Verdacht schnell auf dich. Schreib dazu, was wir vorsichtig behandeln sollen.</li>
+    <li><strong>Empfangscode sicher aufbewahren</strong> und nicht auf dem gleichen Gerät speichern.</li>
+  </ul>
+
+  <h2>Lieber direkt sprechen?</h2>
+  <p>Für Fragen, Korrekturen und alles, was nicht anonym sein muss, findest du weitere Wege auf der
+    <a href="/kontakt">Kontaktseite</a> (Signal, PGP-verschlüsselte E-Mail).</p>
+</article>
+{% endblock %}

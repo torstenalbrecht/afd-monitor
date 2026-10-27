@@ -1,0 +1,67 @@
+# ================================================================
+# .dockerignore
+# ================================================================
+
+# Secrets
+.env*
+!.env.example
+
+# Git & CI
+.git/
+.gitignore
+.github/
+
+# Python Caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Mac & Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+logs/
+
+# Fine-Tuning
+vetcover-finetune/
+
+# GGUF-Modelle
+models/
+*.gguf
+*.safetensors
+*.jsonl
+
+# Docker-Konfig
+docker-compose*.yml
+.dockerignore
+
+# Deploy-Skripte
+deploy.sh
+Makefile
+
+# Docs
+*.md
+!README.md
+
+# ================================================================
+# WICHTIG
+# ================================================================
+!alembic.ini
+!migrations/
+!migrations/**
+
+# ================================================================
+# common/breed_health_data.json wird als Volume gemountet
+# (underwriting + intake) – kann trotzdem im Image bleiben
+# als Fallback falls kein Volume gemountet ist
+# ================================================================

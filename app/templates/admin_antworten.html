@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Antworten{% endblock %}
+{% block content %}
+  <h1>&#128172; Antworten unter Posts</h1>
+  <p class="meta">
+    Geschätzte Anteile je Post, ermittelt von einem Sprachmodell an einer <strong>Stichprobe</strong> (die zuerst angezeigten Antworten, höchstens {{ max_sample }}; mindestens {{ min_sample }}).
+    Gespeichert werden nur Zähler. Weder Antworttexte noch Konten werden festgehalten. Das ist eine Schätzung und kein Befund über einzelne Personen: Ironie und Gegenrede werden manchmal falsch eingeordnet.
+  </p>
+
+  {% if not items %}
+    <p class="empty">Noch keine Auswertungen. Voraussetzung: <code>NITTER_BASE_URL</code> gesetzt und der Job <code>reply_analysis</code> aktiv.</p>
+  {% else %}
+    <ul class="program-list">
+      {% for item in items %}
+        <li>
+          <div class="program-header">
+            <span class="source-tag">{{ item.post.source }}</span>
+            <span class="channel">{{ item.post.channel_or_account }}</span>
+            <span class="meta" style="margin-left:auto;">{{ item.post.published_at.strftime("%d.%m.%Y %H:%M") }}</span>
+          </div>
+          <p class="change-summary">{{ item.post.text[:240] }}{% if item.post.text|length > 240 %}...{% endif %}</p>
+          <div class="reaction-bar">
+            <span class="reaction-pill">Stichprobe: {{ item.analysis.sample_size }}{% if item.analysis.reply_count_at_analysis %} von {{ item.analysis.reply_count_at_analysis }} Antworten{% endif %}</span>
+            <span class="reaction-pill">fremdenfeindlich ca. {{ item.shares.fremdenfeindlich }} %</span>
+            <span class="reaction-pill">extrem ca. {{ item.shares.extrem }} %</span>
+            <span class="reaction-pill">sonstige {{ item.shares.sonstige }} %</span>
+            <span class="reaction-pill">unklar {{ item.shares.unklar }} %</span>
+          </div>
+          {% if item.post.url %}
+          <div class="review-actions">
+            <a href="{{ (item.post.url) | safe_href }}" target="_blank" rel="noopener noreferrer" class="btn-secondary">Original &#8599;</a>
+          </div>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

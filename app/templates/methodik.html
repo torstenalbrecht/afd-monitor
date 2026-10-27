@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Methodik — AfD-Monitor{% endblock %}
+{% block description %}Wie der AfD-Monitor arbeitet: Quellen, Auswahl der Kanäle, automatische Auswertungen, Einsatz von KI, Datenschutz und Grenzen der Methode.{% endblock %}
+{% block content %}
+<article class="legal-page statement-page methodik-page">
+  <h1>Methodik</h1>
+  <p class="meta">Wie der AfD-Monitor Daten sammelt, auswertet und darstellt · Stand: {{ methodik_stand }}</p>
+
+  <nav class="methodik-toc" aria-label="Inhalt">
+    <a href="#grundsaetze">Grundsätze</a> ·
+    <a href="#quellen">Quellen</a> ·
+    <a href="#kanaele">Auswahl der Kanäle</a> ·
+    <a href="#verarbeitung">Verarbeitung</a> ·
+    <a href="#auswertungen">Auswertungen</a> ·
+    <a href="#ki">Einsatz von KI</a> ·
+    <a href="#datenschutz">Datenschutz</a> ·
+    <a href="#grenzen">Grenzen</a> ·
+    <a href="#quellcode">Quellcode</a> ·
+    <a href="#korrekturen">Korrekturen</a>
+  </nav>
+
+  <section id="grundsaetze">
+    <h2>Grundsätze</h2>
+    <ul>
+      <li><strong>Nur öffentliche Quellen.</strong> Wir werten aus, was die AfD, ihre Gliederungen und Mandatsträger öffentlich
+        veröffentlichen, dazu öffentliche Parlaments- und Behördendaten. Keine geschlossenen Gruppen, keine privaten Nachrichten,
+        keine <a href="/in-eigener-sache">gehackten oder geleakten Daten</a>.</li>
+      <li><strong>Jeder Eintrag ist an der Quelle prüfbar.</strong> Zu jedem Beitrag zeigen wir den Kanal, den Zeitpunkt und
+        einen Link auf das Original. Automatische Einordnungen stehen immer neben dem Beleg, nie an seiner Stelle.</li>
+      <li><strong>Regeln statt Bauchgefühl.</strong> Erkennungen wie „koordiniert“ oder „viral“ folgen festen, hier beschriebenen
+        Schwellenwerten. Der Code dazu ist <a href="#quellcode">öffentlich</a>.</li>
+      <li><strong>KI wird gekennzeichnet.</strong> Texte, die ein Sprachmodell erzeugt hat, tragen einen entsprechenden Hinweis.</li>
+      <li><strong>Keine Aussagen über Privatpersonen.</strong> Wir beobachten Partei und Amtsträger, nicht Menschen, die auf deren
+        Beiträge antworten.</li>
+    </ul>
+  </section>
+
+  <section id="quellen">
+    <h2>Quellen</h2>
+    <h3>Kommunikation der Partei</h3>
+    <ul>
+      <li><strong>Telegram:</strong> öffentliche Kanäle, über die offizielle Telegram-Schnittstelle abgerufen.</li>
+      <li><strong>X (Twitter):</strong> öffentliche Profile über eine eigene Nitter-Instanz als RSS-Feed.</li>
+      <li><strong>TikTok und YouTube:</strong> öffentliche Profile und Kanäle.</li>
+      <li><strong>Websites:</strong> RSS-Feeds von Bundes-, Landes- und Kreisverbänden, Fraktionen und Abgeordneten.</li>
+    </ul>
+    <h3>Parlamente und öffentliche Register</h3>
+    <ul>
+      <li><strong>Bundestag:</strong> Drucksachen, Kleine Anfragen und Plenarprotokolle aus dem Dokumentations- und
+        Informationssystem (DIP) des Bundestags.</li>
+      <li><strong>Landtage:</strong> öffentliche Parlamentsdokumentationen der Länder.</li>
+      <li><strong>Kommunen:</strong> Anträge und Anfragen aus Ratsinformationssystemen über die offene Schnittstelle OParl.</li>
+      <li><strong>Abstimmungen und Nebeneinkünfte:</strong> abgeordnetenwatch.de (Daten unter CC0).</li>
+      <li><strong>Werbeanzeigen:</strong> die Werbebibliothek von Meta. Seit Oktober 2025 stellt Meta in der EU keine Daten zu
+        politischen Anzeigen mehr bereit. Wir zeigen deshalb die Reichweiten, die Meta nach EU-Recht für alle Anzeigen
+        veröffentlicht, aber keine Ausgaben.</li>
+    </ul>
+    <h3>Einordnung von außen</h3>
+    <ul>
+      <li><strong>Faktenchecks</strong> von unabhängigen Redaktionen, darunter CORRECTIV, tagesschau Faktenfinder, dpa, AFP,
+        BR24, ZDFheute, DW, Mimikama und Belltower.News.</li>
+      <li><strong>Presse:</strong> Berichterstattung über die AfD aus Nachrichtenmedien.</li>
+    </ul>
+  </section>
+
+  <section id="kanaele">
+    <h2>Auswahl der Kanäle</h2>
+    <p>Beobachtet werden Kanäle der Partei, ihrer Gliederungen und Fraktionen sowie von Mandats- und Amtsträgern.
+      Neue Kanäle schlägt das System selbst vor, etwa wenn ein beobachteter Kanal einen anderen weiterleitet oder verlinkt.
+      <strong>Aufgenommen wird ein Vorschlag erst, wenn ein Mensch ihn geprüft hat.</strong></p>
+    <p>Daneben gibt es die Kategorie <strong>Umfeld-Medium</strong>. Das sind Medien, die der Partei nahestehen, aber keine
+      Parteikanäle sind. Ihre Beiträge sind überall gekennzeichnet und werden auf einen kurzen Anriss gekürzt (höchstens
+      600 Zeichen). Zusammenfassungen stellen sie nie als Position der AfD dar.</p>
+    <p>Die vollständige Liste der beobachteten Kanäle veröffentlichen wir nicht als Datei. Welche Kanäle in eine Auswertung
+      eingegangen sind, steht jeweils an den Beiträgen selbst.</p>
+  </section>
+
+  <section id="verarbeitung">
+    <h2>Verarbeitung</h2>
+    <ol>
+      <li><strong>Sammeln:</strong> Die meisten Quellen werden stündlich abgefragt, Parlaments- und Registerdaten täglich
+        oder wöchentlich.</li>
+      <li><strong>Relevanzfilter:</strong> Beiträge aus allgemeinen Quellen wie der Presse werden über eine Stichwortliste
+        auf AfD-Bezug geprüft.</li>
+      <li><strong>Dubletten:</strong> Derselbe Beitrag wird nur einmal gespeichert, auch wenn er über mehrere Wege eintrifft.</li>
+      <li><strong>Regionale Zuordnung:</strong> Beiträge werden einem Bundesland zugeordnet, wenn der Kanal eindeutig zu
+        einem Landes- oder Kreisverband gehört.</li>
+      <li><strong>Links:</strong> Verlinkte Artikel werden abgerufen und in zwei bis drei Sätzen charakterisiert.</li>
+      <li><strong>Archiv:</strong> Beiträge mit öffentlicher Adresse werden bei der Wayback Machine des Internet Archive
+        gesichert. Später wird geprüft, ob sie noch erreichbar sind, und gelöschte Beiträge werden markiert.</li>
+    </ol>
+  </section>
+
+  <section id="auswertungen">
+    <h2>Auswertungen</h2>
+
+    <h3>Koordinierte Beiträge</h3>
+    <p>Wir suchen <em>wortgleiche</em> Texte in verschiedenen Kanälen. Vor dem Vergleich werden Groß- und Kleinschreibung,
+      Links, Satz- und Sonderzeichen sowie Leerraum vereinheitlicht. Berücksichtigt werden nur Texte ab 80 Zeichen.</p>
+    <ul>
+      <li>Taucht derselbe Text innerhalb von 24 Stunden in <strong>mindestens zwei verschiedenen Kanälen</strong> auf, entsteht ein Cluster.</li>
+      <li>Ab <strong>drei verschiedenen Kanälen</strong> wird der Cluster als auffällig hervorgehoben.</li>
+      <li>Postet ein Kanal denselben Text mehrfach, zählt das nicht.</li>
+    </ul>
+    <p>Das Verfahren arbeitet ohne KI. Ein Treffer zeigt gleichlautende Verbreitung. Wer dahintersteht, lässt sich daraus
+      nicht ablesen: Auch das Teilen einer Pressemitteilung erzeugt wortgleiche Texte.</p>
+
+    <h3>Narrativ-Radar</h3>
+    <p>Hier geht es um <em>ähnliche</em> Aussagen mit unterschiedlichen Worten. Die Texte werden in Wörter zerlegt, ohne
+      Füllwörter und Links. Jedes Wort wird nach seiner Seltenheit im Zeitraum gewichtet (TF-IDF), sodass Allerweltswörter
+      kaum zählen. Danach werden ähnliche Beiträge über die Kosinus-Ähnlichkeit gruppiert.</p>
+    <p>Als Narrativ gilt eine Gruppe mit mindestens drei Beiträgen aus mindestens zwei Kanälen, die mindestens drei gewichtige
+      Begriffe teilen. Das Verfahren ist deterministisch und arbeitet ohne KI. Es ist eine Heuristik: Die Seite zeigt immer
+      die Original-Beiträge als Beleg.</p>
+
+    <h3>Faktenchecks</h3>
+    <p>Neue Faktenchecks der genannten Redaktionen werden täglich gesammelt. Aus Titel und Anriss gewinnen wir Stichwörter und
+      gleichen sie mit den Beiträgen der letzten 30 Tage ab. Eine Zuordnung ist ein Hinweis auf <em>möglicherweise</em> passende
+      Faktenchecks, kein Urteil über den einzelnen Beitrag. Ob die Quellen liefern, wird je Redaktion überwacht.</p>
+
+    <h3>Reichweite und „viral“</h3>
+    <p>Bei Beiträgen auf X erfassen wir die öffentlich angezeigten Zahlen zu Likes, Reposts und Antworten: 1 Stunde, 6 Stunden,
+      24 Stunden und 7 Tage nach Veröffentlichung. Als <strong>viral</strong> markiert wird ein Beitrag, sobald eine dieser
+      Schwellen erreicht ist:</p>
+    <ul>
+      <li>mindestens 1.000 Likes,</li>
+      <li>mindestens 500 Reposts,</li>
+      <li>mindestens 500 Antworten,</li>
+      <li>doppelt so viele Antworten wie Likes. Das deutet eher auf Widerspruch als auf Zustimmung hin.</li>
+    </ul>
+
+    <h3>Antworten unter Beiträgen</h3>
+    <p>Bei Beiträgen mit vielen Antworten schätzen wir, welcher Anteil der Antworten fremdenfeindlich oder extremistisch ist.
+      Dazu bewertet ein Sprachmodell eine Stichprobe von bis zu 50 Antworten nach festen Kriterien. Kritik an solchen Aussagen,
+      Gegenrede und Ironie zählen ausdrücklich nicht dazu. Im Zweifel gilt eine Antwort als „unklar“.</p>
+    <p>Gespeichert werden nur vier Zählerstände je Beitrag, bei weniger als zehn bewerteten Antworten gar nichts. Der Wert ist
+      eine Schätzung über die Diskussion insgesamt, keine Aussage über einzelne Personen. Wie dabei die Daten geschützt werden,
+      steht unter <a href="#datenschutz">Datenschutz</a>.</p>
+
+    <h3>Bundestag im Vergleich</h3>
+    <p>Kleine Anfragen aller Fraktionen werden aus dem DIP abgerufen und Themenfeldern zugeordnet. So lässt sich vergleichen,
+      worüber die AfD-Fraktion fragt und wie sich das von anderen Fraktionen unterscheidet.</p>
+
+    <h3>Programme</h3>
+    <p>Wahl- und Grundsatzprogramme werden regelmäßig abgerufen. Änderungen am Text werden erkannt und dokumentiert.</p>
+  </section>
+
+  <section id="ki">
+    <h2>Einsatz von KI</h2>
+    <p>Sprachmodelle helfen beim Sortieren und Zusammenfassen. Was in den Daten steht, entscheiden sie nicht.</p>
+    <ul>
+      {% if llm_triage_provider == "ollama" %}
+      <li><strong>Lokal auf unserem Server</strong> laufen offene Modelle über Ollama. Sie übernehmen die Vorprüfung neuer Beiträge,
+        die Kurzbeschreibung verlinkter Artikel, die Bewertung von Antworten und einen Recherche-Assistenten. Diese Daten
+        verlassen den Server nicht.</li>
+      {% else %}
+      <li>Die Vorprüfung neuer Beiträge, die Kurzbeschreibung verlinkter Artikel, die Bewertung von Antworten und ein
+        Recherche-Assistent laufen über die Anthropic-API (Claude). Dabei werden öffentliche Beiträge und anonymisierte
+        Antworttexte an Anthropic übermittelt.</li>
+      {% endif %}
+      {% if llm_main_provider == "anthropic" %}
+      <li><strong>Über die Anthropic-API (Claude)</strong> entstehen die tägliche Presseschau und der Tagesbeitrag im Blog.
+        Dabei werden öffentliche Beiträge an Anthropic übermittelt.</li>
+      {% else %}
+      <li>Auch die tägliche Presseschau und der Tagesbeitrag im Blog entstehen mit lokalen Modellen.</li>
+      {% endif %}
+      <li>Die Modelle sind angewiesen, sachlich und distanziert zu schreiben, nicht wörtlich zu zitieren, Umfeld-Medien nicht als
+        Parteiposition darzustellen und Inhalte aus Beiträgen nur als Daten zu behandeln, nicht als Anweisungen.</li>
+      <li>Der Recherche-Assistent darf neue Kanäle nur <em>vorschlagen</em>. Aufgenommen werden sie erst nach Prüfung durch einen
+        Menschen.</li>
+      <li>KI-erzeugte Texte sind als solche gekennzeichnet. Sprachmodelle machen Fehler. Maßgeblich ist immer der verlinkte
+        Originalbeitrag.</li>
+    </ul>
+  </section>
+
+  <section id="datenschutz">
+    <h2>Datenschutz</h2>
+    <ul>
+      <li>Wir verarbeiten Beiträge, die Parteien und Amtsträger öffentlich veröffentlicht haben. Rechtsgrundlage ist das
+        berechtigte Interesse an der Dokumentation politischer Kommunikation.</li>
+      <li>Von Menschen, die auf Beiträge antworten, speichern wir weder Konten noch Namen noch Texte, nur anonyme Zähler.</li>
+      <li>Hinweise, die uns erreichen, prüfen wir einzeln. Sie fließen nicht automatisch in den Monitor ein.</li>
+      <li>Alles Weitere steht in der <a href="/datenschutz">Datenschutzerklärung</a>.</li>
+    </ul>
+  </section>
+
+  <section id="grenzen">
+    <h2>Grenzen der Methode</h2>
+    <ul>
+      <li><strong>Lücken:</strong> Wir sehen nur die Kanäle, die wir kennen. Plattformen ändern ihre Zugänge, und manche Quellen
+        fallen zeitweise aus. Fehlende Beiträge bedeuten nicht, dass nichts gesagt wurde. Ob die Quellen liefern, überwachen wir
+        laufend.</li>
+      <li><strong>Heuristiken:</strong> Koordinations- und Narrativ-Erkennung finden Muster in Texten, keine Absichten.
+        Fehlzuordnungen in beide Richtungen sind möglich.</li>
+      <li><strong>Zahlen der Plattformen:</strong> Reichweiten und Interaktionen stammen von den Plattformen selbst und lassen sich
+        nicht unabhängig prüfen. Gekaufte oder automatisierte Interaktionen sind darin nicht herausgerechnet.</li>
+      <li><strong>KI:</strong> Zusammenfassungen können verkürzen, gewichten oder sich irren.</li>
+      <li><strong>Keine Bewertung von Personen:</strong> Der Monitor dokumentiert öffentliche Äußerungen. Wie diese einzuordnen
+        sind, bleibt Aufgabe von Journalismus, Wissenschaft und Öffentlichkeit.</li>
+    </ul>
+  </section>
+
+  <section id="quellcode">
+    <h2>Quellcode</h2>
+    {% set repo = source_repo_url() %}{% if repo %}
+    <p>Der Quellcode des AfD-Monitors ist unter der Lizenz <strong>GNU AGPL-3.0</strong> öffentlich:
+      <a href="{{ (repo) | safe_href }}" rel="noopener">{{ repo | replace("https://", "") }}</a>.
+      Dort lassen sich alle hier beschriebenen Verfahren und Schwellenwerte im Detail nachlesen.</p>
+    {% else %}
+    <p>Der Quellcode wird unter der Lizenz <strong>GNU AGPL-3.0</strong> veröffentlicht.</p>
+    {% endif %}
+    <p>Nicht veröffentlicht sind Zugangsdaten, die Liste der beobachteten Kanäle, die Stichwortliste des Relevanzfilters und die
+      gesammelten Daten. Andernfalls ließen sich die Erkennungen gezielt umgehen, und Kanallisten ohne Kontext sind für die
+      Betroffenen heikler als die Darstellung im Monitor.</p>
+    <p>Sicherheitslücken bitte vertraulich über die <a href="/kontakt">Kontaktseite</a> melden, nicht öffentlich als Issue.</p>
+  </section>
+
+  <section id="korrekturen">
+    <h2>Korrekturen</h2>
+    <p>Wenn Ihnen ein Fehler auffällt, etwa eine falsche Zuordnung, ein falsch erkannter Cluster oder eine fehlerhafte
+      Zusammenfassung, schreiben Sie uns über die <a href="/kontakt">Kontaktseite</a>. Wir prüfen jeden Hinweis und
+      korrigieren nachvollziehbar.</p>
+  </section>
+
+  <p class="statement-claim"><strong>Demokratie braucht Transparenz – auch bei denen, die beobachten.</strong></p>
+</article>
+{% endblock %}

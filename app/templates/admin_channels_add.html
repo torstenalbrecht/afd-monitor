@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Kanal hinzufuegen{% endblock %}
+{% block content %}
+  <a href="/admin/channels" class="back">&larr; Kanaele</a>
+  <h1>Kanal / Feed hinzufuegen</h1>
+
+  {% if error %}
+    <div class="form-error">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/admin/channels/add" class="add-form">
+    <div class="form-group">
+      <label>Typ</label>
+      <div class="kind-tabs">
+        <label class="kind-tab">
+          <input type="radio" name="kind" value="telegram" checked>
+          <span>Telegram</span>
+        </label>
+        <label class="kind-tab">
+          <input type="radio" name="kind" value="rss">
+          <span>RSS-Feed</span>
+        </label>
+        <label class="kind-tab">
+          <input type="radio" name="kind" value="tiktok">
+          <span>TikTok</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="handle">Kanal / URL</label>
+      <input type="text" id="handle" name="handle" required
+             placeholder="z.B. afdkompakt  oder  https://t.me/afdkompakt  oder  https://example.de/feed"
+             class="form-input" autofocus>
+      <span class="form-hint">Telegram: Username oder t.me-Link (@ wird automatisch entfernt). RSS: volle URL.</span>
+    </div>
+
+    <div class="form-group">
+      <label for="bundesland">Bundesland (optional)</label>
+      <select id="bundesland" name="bundesland" class="bl-select">
+        <option value="">— Bund / bundesweit —</option>
+        <option>BB</option><option>BE</option><option>BW</option><option>BY</option>
+        <option>HB</option><option>HE</option><option>HH</option><option>MV</option>
+        <option>NI</option><option>NW</option><option>RP</option><option>SH</option>
+        <option>SL</option><option>SN</option><option>ST</option><option>TH</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="category">Art des Kanals</label>
+      <select id="category" name="category" class="bl-select">
+        <option value="partei" selected>Partei / Gliederung / Amtsträger</option>
+        <option value="umfeld">Umfeld-Medium (kein Parteikanal, z. B. Compact)</option>
+      </select>
+      <span class="form-hint">Umfeld-Medien werden gekennzeichnet, nur als Anriss gespeichert und in Auswertungen nicht als Aussage der Partei dargestellt. Bereits gespeicherte Beiträge des Mediums werden nachträglich gekennzeichnet.</span>
+    </div>
+
+    <div class="form-group">
+      <label for="note">Notiz (optional)</label>
+      <input type="text" id="note" name="note" placeholder="z.B. AfD-Fraktion Sachsen" class="form-input">
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">Hinzufuegen</button>
+      <a href="/admin/channels" class="btn-secondary">Abbrechen</a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Person bearbeiten — Admin{% endblock %}
+
+{% block content %}
+<a href="/admin/persons" class="back">&larr; Zurück</a>
+<h1>Person bearbeiten</h1>
+
+<form method="post" action="/admin/persons/{{ person.id }}/edit" class="add-form">
+
+  <div class="form-row">
+    <div class="form-group" style="flex:2;">
+      <label>Name *</label>
+      <input type="text" name="name" class="form-input"
+             value="{{ person.name }}" required>
+    </div>
+    <div class="form-group" style="flex:1;">
+      <label>Parteiebene</label>
+      <select name="party_level" class="form-input bl-select">
+        <option value="">—</option>
+        {% for lvl in ["Bund","Land","Kreis","Stadt"] %}
+          <option value="{{ lvl }}" {{ 'selected' if person.party_level == lvl else '' }}>
+            {{ lvl }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group" style="flex:2;">
+      <label>Rolle / Funktion</label>
+      <input type="text" name="role" class="form-input"
+             value="{{ person.role or '' }}"
+             placeholder="MdB, Landesvorsitzende, ...">
+    </div>
+    <div class="form-group" style="flex:1;">
+      <label>Bundesland</label>
+      <select name="bundesland" class="form-input bl-select">
+        <option value="">Bund</option>
+        {% for bl in ["BB","BE","BW","BY","HB","HE","HH","MV","NI","NW","RP","SH","SL","SN","ST","TH"] %}
+          <option value="{{ bl }}" {{ 'selected' if person.bundesland == bl else '' }}>
+            {{ bl }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Telegram-Handle</label>
+    <input type="text" name="telegram_handle" class="form-input"
+           value="{{ person.telegram_handle or '' }}"
+           placeholder="kanal_name (ohne @)">
+  </div>
+
+  <div class="form-group">
+    <label>Twitter/X-Handle</label>
+    <input type="text" name="twitter_handle" class="form-input"
+           value="{{ person.twitter_handle or '' }}"
+           placeholder="handle (ohne @)">
+  </div>
+
+  <div class="form-group">
+    <label>TikTok-Handle</label>
+    <input type="text" name="tiktok_handle" class="form-input"
+           value="{{ person.tiktok_handle or '' }}"
+           placeholder="alice.weidel.afd (ohne @)">
+    <span class="form-hint">RSS-Bridge-Feed wird automatisch angelegt wenn RSSBRIDGE_URL gesetzt.</span>
+  </div>
+
+  <div class="form-group">
+    <label>YouTube Channel-ID</label>
+    <input type="text" name="youtube_channel_id" class="form-input"
+           value="{{ person.youtube_channel_id or '' }}"
+           placeholder="UCxxxxxxxxxx">
+  </div>
+
+  <div class="form-group">
+    <label>Wikipedia-URL</label>
+    <input type="text" name="wikipedia_url" class="form-input"
+           value="{{ person.wikipedia_url or '' }}"
+           placeholder="https://de.wikipedia.org/wiki/...">
+  </div>
+
+  <div class="form-group">
+    <label>Bio / Kurzprofil</label>
+    <textarea name="bio_summary" class="form-input" rows="3"
+              placeholder="Kurze Beschreibung der Person">{{ person.bio_summary or '' }}</textarea>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn-primary">Speichern</button>
+    <a href="/admin/persons" class="btn-secondary">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

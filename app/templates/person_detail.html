@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} — AfD-Monitor{% endblock %}
+{% block content %}
+<a href="/persons" class="back">&larr; Personen</a>
+<h1>{{ person.name }}</h1>
+
+<div class="person-profile">
+  {% if person.role %}<p class="meta">{{ person.role }}{% if person.bundesland %} · {{ person.bundesland }}{% endif %}</p>{% endif %}
+  {% if person.party_level %}<p class="meta">{{ person.party_level }}</p>{% endif %}
+  {% if person.bio_summary %}<p>{{ person.bio_summary }}</p>{% endif %}
+
+  <div class="person-links">
+    {% if person.telegram_handle %}
+      <a href="https://t.me/{{ person.telegram_handle }}" target="_blank" rel="noopener" class="btn-secondary">Telegram</a>
+    {% endif %}
+    {% if person.twitter_handle %}
+      <a href="https://twitter.com/{{ person.twitter_handle }}" target="_blank" rel="noopener" class="btn-secondary">Twitter/X</a>
+    {% endif %}
+    {% if person.wikipedia_url %}
+      <a href="{{ (person.wikipedia_url) | safe_href }}" target="_blank" rel="noopener" class="btn-secondary">Wikipedia</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if videos %}
+  <h2>YouTube-Videos</h2>
+  <ul class="program-list">
+    {% for v in videos %}
+      <li>
+        <div class="program-header">
+          <a href="https://youtube.com/watch?v={{ v.video_id }}" target="_blank" rel="noopener">
+            {{ v.title }}
+          </a>
+          <span class="meta" style="margin-left:auto;">
+            {% if v.published_at %}{{ v.published_at.strftime("%d.%m.%Y") }}{% endif %}
+          </span>
+        </div>
+        {% if v.view_count %}<p class="meta">{{ "{:,}".format(v.view_count).replace(",", ".") }} Aufrufe</p>{% endif %}
+        {% if v.llm_summary %}<p class="change-summary">{{ v.llm_summary }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+{% if posts %}
+  <h2>Gesammelte Posts</h2>
+  <ul class="post-list">
+    {% for post in posts %}
+      <li>
+        <span class="source-tag">{{ post.source }}</span>
+        <span class="channel">{{ post.channel_or_account }}</span>
+        <span class="published">{{ post.published_at.strftime("%d.%m. %H:%M") }}</span>
+        {% if post.url %}<a href="{{ (post.url) | safe_href }}" target="_blank" rel="noopener">&#8599;</a>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

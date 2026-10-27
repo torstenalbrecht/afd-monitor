@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Parlamentarische Anfragen — AfD-Monitor{% endblock %}
+{% block description %}Automatische Analyse parlamentarischer Kleinen Anfragen der AfD — Themencluster, Trends und Muster{% endblock %}
+
+{% block content %}
+<h1>Parlamentarische Anfragen</h1>
+<p class="meta">
+  Automatische Themenanalyse der AfD-Anfragen im Bundestag
+  der letzten {{ analyse.zeitraum_tage }} Tage ·
+  {{ analyse.gesamt_anfragen }} Anfragen gesamt
+</p>
+
+{% if analyse.fehler %}
+  <p class="empty">{{ analyse.fehler }}</p>
+{% else %}
+
+  {# Themenverteilung #}
+  <h2>Themenverteilung</h2>
+  <div class="themen-grid">
+    {% for thema, count in analyse.top_themen %}
+      <div class="thema-card">
+        <div class="thema-count">{{ count }}</div>
+        <div class="thema-label">{{ thema }}</div>
+        <div class="thema-bar">
+          <div class="thema-bar-fill"
+               style="width:{{ (count / analyse.top_themen[0][1] * 100)|int }}%">
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {# Wochentrend #}
+  {% if analyse.wochentrend %}
+  <h2>Wochentrend</h2>
+  <div class="trend-chart" id="trend-chart">
+    {% set max_week = analyse.wochentrend.values()|max %}
+    <div class="week-bars">
+      {% for woche, count in analyse.wochentrend.items() %}
+        <div class="week-bar-wrap" title="{{ woche }}: {{ count }} Anfragen">
+          <div class="week-bar"
+               style="height:{{ (count / max_week * 80)|int }}px">
+          </div>
+          <div class="week-label">{{ woche[-2:] }}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="meta" style="margin-top:.5rem;">KW-Nummer · Anfragen pro Woche</div>
+  </div>
+  {% endif %}
+
+  {# Häufige Begriffe #}
+  {% if analyse.haeufige_begriffe %}
+  <h2>Häufige Begriffe</h2>
+  <div class="begriffe-cloud">
+    {% set max_freq = analyse.haeufige_begriffe[0][1] %}
+    {% for wort, freq in analyse.haeufige_begriffe %}
+      <span class="begriff"
+            style="font-size:{{ (0.8 + freq / max_freq * 0.8)|round(2) }}rem;
+                   opacity:{{ (0.5 + freq / max_freq * 0.5)|round(2) }}">
+        {{ wort }}
+      </span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# LLM-Analyse Top-Themen #}
+  {% if analyse.themen_analyse %}
+  <h2>KI-Analyse: Schwerpunktthemen</h2>
+  <div class="ki-hinweis" style="margin-bottom:1rem;">
+    🤖 Die folgenden Analysen wurden mit Ollama (qwen2.5:7b) erstellt
+    und geben nicht die Meinung der Redaktion wieder.
+  </div>
+  {% for thema, data in analyse.themen_analyse.items() %}
+    <div class="admin-card">
+      <div style="display:flex;align-items:baseline;gap:.75rem;margin-bottom:.5rem;">
+        <h3 style="margin:0;">{{ thema }}</h3>
+        <span class="badge">{{ data.count }} Anfragen</span>
+      </div>
+      {% if data.analyse %}
+        <p style="font-size:.9rem;color:var(--text);margin:.5rem 0;">
+          {{ data.analyse }}
+        </p>
+      {% endif %}
+      {% if data.posts %}
+        <details style="margin-top:.5rem;">
+          <summary class="meta" style="cursor:pointer;">
+            {{ data.posts|length }} Beispiele anzeigen
+          </summary>
+          <ul class="post-list" style="margin-top:.5rem;">
+            {% for p in data.posts %}
+              <li>
+                <span class="published">{{ p.date }}</span>
+                <span style="font-size:.87rem;">{{ p.text }}</span>
+                {% if p.url %}
+                  <a href="{{ (p.url) | safe_href }}" target="_blank" rel="noopener">PDF ↗</a>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% endif %}
+
+  <p class="meta" style="margin-top:1.5rem;">
+    Letzte Aktualisierung: {{ analyse.erstellt_am[:10] }}
+
+  </p>
+{% endif %}
+{% endblock %}

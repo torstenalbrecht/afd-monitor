@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Bundestag — AfD-Monitor{% endblock %}
+{% block description %}Plenarreden und Drucksachen der AfD-Fraktion im Deutschen Bundestag{% endblock %}
+
+{% block content %}
+<h1>Bundestag</h1>
+<p class="meta">
+  Plenarreden und Drucksachen der AfD-Fraktion —
+  direkt aus der
+  <a href="https://dip.bundestag.de" target="_blank" rel="noopener">DIP-API</a>
+  des Deutschen Bundestages.
+</p>
+
+<div class="status-tabs">
+  <a href="/bundestag" class="{{ 'active' if not typ else '' }}">Alle</a>
+  <a href="/bundestag?typ=rede" class="{{ 'active' if typ == 'rede' else '' }}">
+    🎤 Reden
+  </a>
+  <a href="/bundestag?typ=drucksache" class="{{ 'active' if typ == 'drucksache' else '' }}">
+    Drucksachen
+  </a>
+</div>
+
+{% if not posts %}
+  <p class="empty" style="margin-top:1rem;">
+    Noch keine Bundestag-Daten gesammelt.
+    {% if not dip_configured %}
+      DIP_API_KEY in .env eintragen und
+      <code>docker compose run --rm app python3 scripts/run_plenar.py</code>
+      ausführen.
+    {% endif %}
+  </p>
+{% else %}
+  <ul class="program-list" style="margin-top:1rem;">
+    {% for post in posts %}
+      <li>
+        <div class="program-header">
+          <span class="source-tag">
+            {% if 'Rede' in post.channel_or_account or post.channel_or_account == 'Rede' %}
+              🎤
+            {% else %}
+              📋
+            {% endif %}
+            {{ post.channel_or_account }}
+          </span>
+          {% if post.author_display_name %}
+            <strong>{{ post.author_display_name }}</strong>
+          {% endif %}
+          <span class="meta" style="margin-left:auto;">
+            {{ post.published_at.strftime("%d.%m.%Y") }}
+          </span>
+          {% if post.url %}
+            <a href="{{ (post.url) | safe_href }}" target="_blank" rel="noopener"
+               class="btn-secondary" style="font-size:.8rem;padding:.2rem .5rem;">
+              PDF ↗
+            </a>
+          {% endif %}
+        </div>
+        <p class="change-summary" style="margin:.4rem 0 0;">
+          {{ post.text[:400] }}{% if post.text|length > 400 %}…{% endif %}
+        </p>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if total > per_page %}
+    <nav class="pagination">
+      {% if page > 1 %}
+        <a href="/bundestag?page={{ page - 1 }}{% if typ %}&typ={{ typ }}{% endif %}"
+           class="page-btn">&larr; Zurück</a>
+      {% endif %}
+      <span class="page-info">{{ page }} / {{ (total // per_page) + 1 }}</span>
+      {% if page * per_page < total %}
+        <a href="/bundestag?page={{ page + 1 }}{% if typ %}&typ={{ typ }}{% endif %}"
+           class="page-btn">Weiter &rarr;</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endif %}
+
+<div class="ki-hinweis" style="margin-top:2rem;">
+  Die hier gezeigten Texte sind offizielle Parlamentsdokumente aus dem
+  <a href="https://dip.bundestag.de" target="_blank" rel="noopener">
+    Dokumentations- und Informationssystem (DIP)</a>
+  des Deutschen Bundestages und unterliegen keiner KI-Verarbeitung.
+  Abstracts und Metadaten werden unverändert übernommen.
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="rb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"    stop-color="#e40303"/>
+      <stop offset="16.6%" stop-color="#e40303"/>
+      <stop offset="16.6%" stop-color="#ff8c00"/>
+      <stop offset="33.3%" stop-color="#ff8c00"/>
+      <stop offset="33.3%" stop-color="#ffed00"/>
+      <stop offset="50%"   stop-color="#ffed00"/>
+      <stop offset="50%"   stop-color="#008026"/>
+      <stop offset="66.6%" stop-color="#008026"/>
+      <stop offset="66.6%" stop-color="#004dff"/>
+      <stop offset="83.3%" stop-color="#004dff"/>
+      <stop offset="83.3%" stop-color="#750787"/>
+      <stop offset="100%"  stop-color="#750787"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="6" fill="url(#rb)"/>
+  <!-- Lupe -->
+  <circle cx="13" cy="13" r="7" fill="none" stroke="white" stroke-width="2.5"/>
+  <line x1="18" y1="18" x2="26" y2="26" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Kleiner brauner Punkt = Treffer -->
+  <circle cx="13" cy="13" r="3" fill="#3b1a08" opacity="0.85"/>
+</svg>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Trends{% endblock %}
+{% block content %}
+  <h1>Themen-Trends</h1>
+  <p class="meta">Haeufigkeit gematchter Keywords pro Tag.</p>
+  <canvas id="trendChart" height="120"></canvas>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script>
+    const palette = ["#1d4ed8","#d85a30","#0f6e56","#993c1d","#7f77dd","#639922"];
+    new Chart(document.getElementById("trendChart"), {
+      type: "line",
+      data: {
+        labels: {{ labels | tojson }},
+        datasets: ({{ datasets | tojson }}).map((ds,i) => ({
+          label: ds.label, data: ds.data,
+          borderColor: palette[i%palette.length],
+          backgroundColor: palette[i%palette.length] + "22",
+          tension: 0.2, pointRadius: 2, fill: false,
+        })),
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: "bottom" } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      },
+    });
+  </script>
+{% endblock %}

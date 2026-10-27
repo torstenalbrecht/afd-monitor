@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Personen — AfD-Monitor{% endblock %}
+{% block content %}
+<h1>Personen</h1>
+
+{% if bundeslaender %}
+  <div class="land-filter">
+    <a href="/persons" class="{{ 'active' if not current_bundesland else '' }}">Alle</a>
+    {% for bl in bundeslaender %}
+      <a href="/persons?bundesland={{ bl }}"
+         class="{{ 'active' if current_bundesland == bl else '' }}">{{ bl }}</a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if not persons %}
+  <p class="empty">Noch keine Personen eingetragen.</p>
+{% else %}
+  <ul class="persons-list">
+    {% for p in persons %}
+      <li>
+        <a href="/persons/{{ p.slug }}" class="person-name">{{ p.name }}</a>
+        {% if p.bundesland %}
+          <span class="source-tag">{{ p.bundesland }}</span>
+        {% endif %}
+        {% if p.role %}
+          <span class="meta">{{ p.role }}</span>
+        {% endif %}
+        <div class="person-links">
+          {% if p.telegram_handle %}
+            <a href="https://t.me/{{ p.telegram_handle }}" target="_blank" rel="noopener">Telegram</a>
+          {% endif %}
+          {% if p.twitter_handle %}
+            <a href="https://twitter.com/{{ p.twitter_handle }}" target="_blank" rel="noopener">Twitter</a>
+          {% endif %}
+          {% if p.wikipedia_url %}
+            <a href="{{ (p.wikipedia_url) | safe_href }}" target="_blank" rel="noopener">Wikipedia</a>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

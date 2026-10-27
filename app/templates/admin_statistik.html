@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Statistik — Admin{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<div class="section-header">
+  <h1>Statistik</h1>
+  <div>
+    {% for d in [7,14,30,90,365] %}<a href="/admin/statistik?tage={{ d }}" class="{{ 'active-filter' if d == tage else '' }}">{{ d }} Tage</a>{{ ' ' if not loop.last }}{% endfor %}
+  </div>
+</div>
+<p class="meta">Eigene Messung ohne Cookies und ohne IP-Speicherung (<code>app/stats.py</code>). Besucher sind Näherungswerte
+  (Tages-Hash nur im Arbeitsspeicher). Gezählt werden nur HTML-Seiten; „Do Not Track“ wird respektiert; Crawler stehen separat.</p>
+
+<table class="admin-table" style="max-width:34rem;">
+  <tr><th>Aufrufe ({{ tage }} Tage)</th><td class="num">{{ r.total_views }}</td></tr>
+  <tr><th>Besucher (Summe der Tageswerte)</th><td class="num">{{ r.total_visitors }}</td></tr>
+  <tr><th>davon über Tor (.onion), nur Aufrufe</th><td class="num">{{ r.split.get('onion', 0) }}</td></tr>
+  <tr><th>Crawler-Aufrufe (separat)</th><td class="num">{{ r.split.get('bot', 0) }}</td></tr>
+  <tr><th>Aufrufe von Suchmaschinen (ca.)</th><td class="num">{{ r.search_views }}</td></tr>
+</table>
+
+<h2>Pro Tag{% if r.daily|length > 31 %} <span class="meta">(die letzten 31 Tage; Summen oben gelten für {{ tage }} Tage)</span>{% endif %}</h2>
+<table class="admin-table">
+  <thead><tr><th>Tag</th><th></th><th class="num">Aufrufe</th><th class="num">Besucher</th><th class="num">Crawler</th></tr></thead>
+  <tbody>
+  {% for d in (r.daily[-31:])|reverse %}
+    <tr><td>{{ d.day[8:10] }}.{{ d.day[5:7] }}.</td>
+        <td style="width:45%;"><span class="bar" style="width:{{ (d.views * 100 // r.max_views) }}%;"></span></td>
+        <td class="num">{{ d.views }}</td><td class="num">{{ d.visitors }}</td><td class="num">{{ d.bots }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;">
+  <div>
+    <h2>Meistgelesen</h2>
+    {% if r.pages %}
+    <table class="admin-table">
+      {% for p, v in r.pages %}
+      <tr><td>{{ p }}<br><span class="bar" style="width:{{ (v * 100 // r.max_page) }}%;"></span></td><td class="num">{{ v }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="empty">Noch keine Daten.</p>{% endif %}
+  </div>
+  <div>
+    <h2>Woher kommen Besucher?</h2>
+    {% if r.referrers %}
+    <table class="admin-table">
+      {% for d, v in r.referrers %}<tr><td>{{ d }}</td><td class="num">{{ v }}</td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="empty">Keine Verweise (direkte Aufrufe und Browser mit gekapptem Referrer tauchen hier nicht auf).</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

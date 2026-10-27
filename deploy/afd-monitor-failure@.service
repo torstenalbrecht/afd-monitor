@@ -1,0 +1,11 @@
+[Unit]
+Description=AfD-Monitor: Meldung bei Fehler von %i
+
+[Service]
+Type=oneshot
+# Meldet an alle in der .env eingerichteten Kanaele (ntfy, Telegram, Signal) ueber app/notify.py.
+# Laeuft der App-Container nicht (z. B. weil gerade gebaut wird), geht die Meldung wenigstens per ntfy raus.
+EnvironmentFile=-__PROJECT_DIR__/.env
+WorkingDirectory=__PROJECT_DIR__
+ExecStart=/bin/sh -c '__DOCKER__ compose run --rm -T -e PYTHONPATH=/app app python -m app.notify "AfD-Monitor: %i fehlgeschlagen" "Details: journalctl -u %i -n 50" \
+  || { [ -n "$NTFY_URL" ] && curl -fsS -m 20 -H "Title: AfD-Monitor: %i fehlgeschlagen" ${NTFY_TOKEN:+-H "Authorization: Bearer $NTFY_TOKEN"} -d "Details: journalctl -u %i -n 50" "$NTFY_URL"; } || true'
