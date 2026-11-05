@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} — AfD-Monitor{% endblock %}
+{% block description %}{{ intro }}{% endblock %}
+{% block content %}
+<section class="stats-page landing-page">
+  <h1>{{ heading }}</h1>
+  <p class="meta">{{ intro }}</p>
+  {% if items %}{% set top = items | map(attribute=2) | max %}
+  <ul class="bar-list landing-index">{% for slug, name, n in items %}
+    <li><span class="bl-label"><a href="{{ base }}/{{ slug }}">{{ name }}</a> <b>{{ n }}</b></span>
+        <span class="bl-bar"><span style="width:{{ ((n / top * 100) | round(0)) if top else 0 }}%"></span></span></li>
+  {% endfor %}</ul>
+  {% else %}<p class="empty">Noch keine Daten.</p>{% endif %}
+</section>
+{% endblock %}

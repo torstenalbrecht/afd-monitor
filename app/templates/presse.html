@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Presse — AfD-Monitor{% endblock %}
+{% block description %}Informationen für Redaktionen: was der AfD-Monitor ist, aktuelle Zahlen, Datenangebot, Zitierhinweis und Kontakt.{% endblock %}
+{% block content %}
+{% set o = s.overview %}
+<article class="legal-page statement-page presse-page">
+  <h1>Presse</h1>
+  <p class="meta">Informationen für Redaktionen, Forschung und Bündnisse</p>
+
+  <section>
+    <h2>Kurz gesagt</h2>
+    <p><strong>Der AfD-Monitor zeigt, was die AfD öffentlich sagt – belegt, durchsuchbar, offen.</strong></p>
+    <p>Er sammelt automatisch die öffentliche Kommunikation der AfD, ihrer Gliederungen und Mandatsträger: Telegram, X,
+      TikTok, YouTube, Websites, Bundestag, Landtage, Ratsinformationssysteme und Werbeanzeigen. Er erkennt wortgleiche
+      Kampagnen über mehrere Kanäle, verknüpft Beiträge mit unabhängigen Faktenchecks und macht alles durchsuchbar.
+      Jede Angabe ist mit der Originalquelle verlinkt; wie gezählt und ausgewertet wird, steht in der
+      <a href="/methodik">Methodik</a>.</p>
+    <p>Der AfD-Monitor ist ein <strong>unabhängiges, werbefreies Projekt</strong>. Er steht in keiner Verbindung zur AfD.
+      {% if source_repo_url() %}Der Quellcode ist <a href="{{ (source_repo_url()) | safe_href }}" rel="noopener">frei verfügbar</a> (AGPL-3.0).{% endif %}</p>
+  </section>
+
+  <section>
+    <h2>Zahlen</h2>
+    <div class="stats-tiles">
+      <article class="tile"><div class="tile-h">Erfasste Beiträge</div><div class="tile-big">{{ "{:,}".format(o.total).replace(",", ".") }}</div>
+        {% if o.first %}<p class="meta">seit {{ o.first.strftime("%d.%m.%Y") }}</p>{% endif %}</article>
+      <article class="tile"><div class="tile-h">Letzte 30 Tage</div><div class="tile-big">{{ "{:,}".format(o.last30).replace(",", ".") }}</div></article>
+      <article class="tile"><div class="tile-h">Beobachtete Kanäle</div><div class="tile-big">{{ o.channels or "–" }}</div></article>
+      <article class="tile"><div class="tile-h">Kommunen</div><div class="tile-big">{{ s.parlament.kommunen or "–" }}</div>
+        <p class="meta">Räte mit erfassten Vorlagen</p></article>
+    </div>
+    <p class="meta">Stand {{ s.generated_at.strftime("%d.%m.%Y %H:%M") }} UTC · ausführlich: <a href="/statistik">Statistik</a> ·
+      maschinenlesbar: <a href="/api/v1/statistik">/api/v1/statistik</a></p>
+  </section>
+
+  <section>
+    <h2>Datenangebot für Recherchen</h2>
+    <p>Wir werten auf Anfrage für eure Recherche aus, zum Beispiel:</p>
+    <ul>
+      <li>alle Beiträge eines Kanals, einer Person oder zu einem Thema in einem Zeitraum,</li>
+      <li>wortgleiche Kampagnen über mehrere Kanäle (Koordination) und wiederkehrende Narrative,</li>
+      <li>Anträge und Anfragen der AfD in einem Stadt- oder Gemeinderat,</li>
+      <li>Reichweite, Werbeanzeigen und Abstimmungsverhalten.</li>
+    </ul>
+    <p>Die Daten kommen als Tabelle (CSV) oder JSON, jeweils mit Links auf die Originalbeiträge. Wir liefern nur, was
+      öffentlich ist; Angaben über Privatpersonen gibt es nicht.</p>
+  </section>
+
+  <section>
+    <h2>Zitieren</h2>
+    <p class="presse-cite"><code>AfD-Monitor, afd-monitor.de, abgerufen am {{ today.strftime("%d.%m.%Y") }}</code></p>
+    <p>Bitte bei Zahlen den Zeitraum nennen und, wo möglich, auf die jeweilige Seite verlinken. Automatische Auswertungen
+      (Koordination, Narrative, Faktencheck-Zuordnung) sind Hinweise, keine Urteile – mehr dazu in der
+      <a href="/methodik#grenzen">Methodik</a>. KI-erzeugte Texte sind als solche gekennzeichnet.</p>
+  </section>
+
+  <section>
+    <h2>Bildmaterial</h2>
+    <p><img class="presse-img" src="/og/default.png" alt="Vorschaubild des AfD-Monitors" width="600" height="315" loading="lazy"></p>
+    <p class="meta">Frei verwendbar für Berichte über den AfD-Monitor: <a href="/og/default.png" download>Vorschaubild (PNG, 1200×630)</a> ·
+      <a href="/static/favicon.svg" download>Logo (SVG)</a> · Diagramme auf der <a href="/statistik">Statistik-Seite</a>
+      dürfen mit Quellenangabe übernommen werden.</p>
+  </section>
+
+  <section>
+    <h2>Kontakt</h2>
+    <p>Über die <a href="/kontakt">Kontaktseite</a>{% if contact_email %} oder per E-Mail an
+      <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}{% if pgp %} (gern verschlüsselt:
+      <a href="/pgp.asc">PGP-Schlüssel</a>){% endif %}.
+      {% if signal %}Vertraulich auch per <a href="{{ signal | safe_href }}" rel="noopener">Signal</a>.{% endif %}
+      {% if leaks().on %}Für anonyme Hinweise gibt es einen <a href="/hinweis">Briefkasten</a>.{% endif %}</p>
+  </section>
+</article>
+{% endblock %}

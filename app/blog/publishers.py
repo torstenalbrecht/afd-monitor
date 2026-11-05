@@ -19,8 +19,19 @@ from app.config import get_settings
 REQUIRED_TAG = "afd-monitor"
 
 
-def slug(day: date) -> str:
-    return f"{day.isoformat()}-afd-monitor-tagesbericht"
+KIND_LABEL = {"tagesbericht": "Tagesbericht", "wochenbericht": "Wochenbericht", "satire": "Satire"}
+
+
+def slug(day: date, kind: str = "tagesbericht") -> str:
+    return f"{day.isoformat()}-afd-monitor-{kind}"
+
+
+def _slug(post: dict) -> str:
+    return slug(post["day"], post.get("kind", "tagesbericht"))
+
+
+def _label(post: dict) -> str:
+    return KIND_LABEL.get(post.get("kind", "tagesbericht"), "Beitrag")
 
 
 def _line(text: str) -> str:
@@ -28,10 +39,13 @@ def _line(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[<>]", "", text)).strip()
 
 
-def tags() -> list:
+def tags(extra=()) -> list:
     out = [t.strip() for t in get_settings().blog_tags.split(",") if t.strip()]
     if REQUIRED_TAG not in [t.lower() for t in out]:
         out.insert(0, REQUIRED_TAG)
+    for t in extra:
+        if t.lower() not in [x.lower() for x in out]:
+            out.append(t)
     return out
 
 
@@ -40,7 +54,7 @@ def render_markdown(post: dict) -> str:
         "---\n"
         f"title: {_line(post['title'])}\n"
         f"date: {post['day'].isoformat()}\n"
-        f"tags: [{', '.join(tags())}]\n"
+        f"tags: [{', '.join(tags(post.get('extra_tags', ())))}]\n"
         f"excerpt: {_line(post['excerpt'])}\n"
         "---\n\n"
         f"{post['body_md'].strip()}\n"
@@ -51,7 +65,7 @@ def publish_file(post: dict, status: str) -> str:
     base = Path(get_settings().blog_output_dir)
     target = base if status == "published" else base / "_drafts"
     target.mkdir(parents=True, exist_ok=True)
-    path = target / f"{slug(post['day'])}.md"
+    path = target / f"{_slug(post)}.md"
     path.write_text(render_markdown(post), encoding="utf-8")
     return str(path)
 
@@ -85,11 +99,11 @@ def publish_local(post: dict, status: str) -> str:
     posts = repo / "posts"
     if status != "published":
         (posts / "_drafts").mkdir(parents=True, exist_ok=True)
-        path = posts / "_drafts" / f"{slug(post['day'])}.md"
+        path = posts / "_drafts" / f"{_slug(post)}.md"
         path.write_text(render_markdown(post), encoding="utf-8")
         return str(path)
     posts.mkdir(parents=True, exist_ok=True)
-    path = posts / f"{slug(post['day'])}.md"
+    path = posts / f"{_slug(post)}.md"
     previous = path.read_text(encoding="utf-8") if path.exists() else None
     path.write_text(render_markdown(post), encoding="utf-8")
     try:
@@ -101,7 +115,7 @@ def publish_local(post: dict, status: str) -> str:
             path.write_text(previous, encoding="utf-8")
         raise
     base = s.blog_url.rstrip("/")
-    return f"{base}/{slug(post['day'])}.html" if base else str(path)
+    return f"{base}/{_slug(post)}.html" if base else str(path)
 
 
 class GitLabError(RuntimeError):
@@ -148,19 +162,20 @@ def publish_gitlab(post: dict, status: str) -> str:
     s = get_settings()
     if not (s.blog_gitlab_project and s.blog_gitlab_token):
         raise ValueError("BLOG_GITLAB_PROJECT und BLOG_GITLAB_TOKEN setzen")
-    file_path = f"{s.blog_posts_path.strip('/')}/{slug(post['day'])}.md"
+    file_path = f"{s.blog_posts_path.strip('/')}/{_slug(post)}.md"
     content = render_markdown(post)
     title = _line(post["title"])
     if status == "published" and not s.blog_gitlab_via_mr:
-        c = _commit(s.blog_gitlab_branch, file_path, content, f"Tagesbericht {post['day']}: {title}")
+        c = _commit(s.blog_gitlab_branch, file_path, content, f"{_label(post)} {post['day']}: {title}")
         return c.get("web_url") or c["id"]
-    branch = f"afd-monitor/{post['day'].isoformat()}"
-    prefix = "Tagesbericht" if status == "published" else "Entwurf Tagesbericht"
+    kind = post.get("kind", "tagesbericht")
+    branch = f"afd-monitor/{post['day'].isoformat()}" + ("" if kind == "tagesbericht" else f"-{kind}")
+    prefix = _label(post) if status == "published" else f"Entwurf {_label(post)}"
     _commit(branch, file_path, content, f"{prefix} {post['day']}: {title}", start_branch=s.blog_gitlab_branch)
     project = quote(s.blog_gitlab_project, safe="")
     r = _gl("POST", f"/projects/{project}/merge_requests", json={
         "source_branch": branch, "target_branch": s.blog_gitlab_branch,
-        "title": f"Tagesbericht {post['day']}: {title}", "remove_source_branch": True,
+        "title": f"{_label(post)} {post['day']}: {title}", "remove_source_branch": True,
         "description": ("Der Beitrag ist auf dem eigenen Server schon live; dieser Merge Request haelt ihn im Repo fest. Mergen genuegt."
                         if status == "published" else
                         "Entwurf des Blog-Agenten. Pruefen, ggf. im Branch anpassen, dann mergen: "
@@ -172,7 +187,20 @@ def publish_gitlab(post: dict, status: str) -> str:
     return r.json()["web_url"]
 
 
-PUBLISHERS = {"local": publish_local, "file": publish_file, "gitlab": publish_gitlab}
+def publish_monitor(post: dict, status: str) -> str:
+    """Eigener Blog unter afd-monitor.de/blog (Tabelle blog_posts)."""
+    from app.blog.store import upsert
+    from app.db import SessionLocal
+    with SessionLocal() as db:
+        row = upsert(db, slug=_slug(post), title=_line(post["title"]), body_md=post["body_md"], day=post["day"],
+                     excerpt=_line(post.get("excerpt", "")), kind=post.get("kind", "tagesbericht"),
+                     tags=tags(post.get("extra_tags", ())), status=status)
+        slug_, final = row.slug, row.status
+    url = f"{get_settings().site_url.rstrip('/')}/blog/{slug_}"
+    return url if final == "published" else f"{url} (Entwurf, freigeben unter /admin/blog)"
+
+
+PUBLISHERS = {"monitor": publish_monitor, "local": publish_local, "file": publish_file, "gitlab": publish_gitlab}
 
 
 def publish_all(names: str, post: dict, status: str):

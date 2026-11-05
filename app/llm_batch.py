@@ -20,11 +20,26 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-_ANTHROPIC_MODELS = {
-    "default": "claude-haiku-4-5-20251001",
-    "triage":  "claude-haiku-4-5-20251001",
-    "agent":   "claude-haiku-4-5-20251001",
-}
+# Claude Haiku 5.5 (ab 10/2026): ca. ein Zehntel des Preises von Haiku 4.5. Ueberschreibbar mit ANTHROPIC_MODEL.
+# Haiku 5.5 denkt standardmaessig ("adaptive thinking"); Denk-Tokens zaehlen gegen max_tokens. Fuer unsere kurzen,
+# klar umrissenen Aufgaben schalten wir das Denken ab und setzen den Aufwand ("effort") je Aufgabe.
+# temperature/top_p/top_k und Assistant-Prefill werden von Haiku 5.5 nicht akzeptiert -- hier nirgends verwendet.
+DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5"
+_EFFORT = {"triage": "low", "agent": "low", "default": "medium"}
+
+
+def _anthropic_model() -> str:
+    import os
+    return os.environ.get("ANTHROPIC_MODEL", "").strip() or DEFAULT_ANTHROPIC_MODEL
+
+
+def _anthropic_extra(model_key: str, effort: Optional[str] = None) -> dict:
+    """Zusatzfelder fuer Haiku 5.5 (und neuere Modelle mit effort). Fuer aeltere Modelle (Haiku 4.5) nichts senden."""
+    model = _anthropic_model()
+    if "haiku-4" in model or "haiku-3" in model or "sonnet-4-5" in model:
+        return {}
+    return {"thinking": {"type": "disabled"},
+            "output_config": {"effort": effort or _EFFORT.get(model_key, "medium")}}
 
 
 def _provider_for(model_key: str) -> str:
@@ -47,7 +62,7 @@ def resolve_model(model_key: str) -> str:
             "default": s.ollama_model_default,
         }
         return mapping.get(model_key, s.ollama_model_default)
-    return _ANTHROPIC_MODELS.get(model_key, _ANTHROPIC_MODELS["default"])
+    return _anthropic_model()
 
 
 def submit_and_wait(requests: list, poll_interval: int = 15, timeout: int = 1800,
@@ -81,6 +96,7 @@ def _run_anthropic_batch(requests: list, poll_interval: int, timeout: int) -> di
                 max_tokens=r["max_tokens"],
                 system=r.get("system"),
                 messages=r["messages"],
+                **_anthropic_extra(r.get("model_key", "default"), r.get("effort")),
             ),
         )
         for r in requests
@@ -112,6 +128,35 @@ def _run_anthropic_batch(requests: list, poll_interval: int, timeout: int) -> di
 
 
 OLLAMA_MAX_FAILURES = 2      # so viele Timeouts/Verbindungsfehler in Folge -> Rest dieses Aufrufs auslassen
+
+
+def run_anthropic_direct(requests: list, max_workers: int = 4) -> dict:
+    """Sofortige (nicht gebatchte) Anthropic-Aufrufe -- fuer den Triage-Ueberlauf, der im selben Lauf
+    fertig sein muss. Ergebnis wie submit_and_wait; fehlgeschlagene Eintraege fehlen."""
+    s = get_settings()
+    if not s.anthropic_api_key or not requests:
+        if requests:
+            logger.warning("ANTHROPIC_API_KEY fehlt -- Ueberlauf an Anthropic uebersprungen.")
+        return {}
+    import anthropic
+    client = anthropic.Anthropic(api_key=s.anthropic_api_key, timeout=60, max_retries=2)
+    results = {}
+
+    def one(r):
+        try:
+            msg = client.messages.create(
+                model=_anthropic_model(), max_tokens=r["max_tokens"], system=r.get("system") or anthropic.NOT_GIVEN,
+                messages=r["messages"], extra_body=_anthropic_extra(r.get("model_key", "default"), r.get("effort")))
+            return r["custom_id"], "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+        except Exception as exc:
+            logger.warning("Anthropic-Fehler %s: %s", r["custom_id"], type(exc).__name__)
+            return r["custom_id"], None
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        for cid, text in pool.map(one, requests):
+            if text is not None:
+                results[cid] = text
+    return results
 
 
 def _run_ollama(requests: list, budget_seconds: Optional[float] = None) -> dict:

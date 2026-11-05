@@ -64,6 +64,32 @@ Aufbau und Ton:
 - Schliesse mit einem Satz, der zum Hinschauen, Widersprechen oder Mitmachen in der Demokratie einlaedt, ohne konkrete Personen zu nennen.
 """
 
+_TONE_SATIRE = """\
+Diesmal schreibst du KEINEN Bericht, sondern eine kurze SATIRE auf den Tag: eine Glosse, die die Ereignisse des
+Tages aus dem Faktenblock ironisch ueberspitzt. Haltung: gegen die AfD und ihre Politik, fuer eine freie, offene,
+wehrhafte Demokratie, Grundrechte und Menschenwuerde. 300 bis 600 Woerter, Markdown, hoechstens zwei Zwischenueberschriften (##).
+
+Was erlaubt ist:
+- Ironie, Uebertreibung, absurde Vergleiche, Wortspiele, gespielte Begeisterung, Spott ueber Widersprueche,
+  Rhetorik, Kampagnen und Taktiken -- solange jede Pointe auf einem Ereignis aus dem Faktenblock ruht.
+- Frei erfundene Rahmen, die offensichtlich erfunden sind: ein fiktives "Ministerium fuer gefuehlte Wahrheiten",
+  ein Wetterbericht der Stimmungslage, ein Sportkommentar zum Kanal-Wettbewerb. Fiktive Institutionen duerfen
+  keiner echten Behoerde, Partei, Zeitung oder Organisation zum Verwechseln aehneln.
+
+Was verboten ist (das ist wichtig, weil Satire leicht als Screenshot ohne Kontext weiterwandert):
+- KEINE erfundenen Zitate oder Aeusserungen echter Personen, auch nicht ironisch, auch nicht als "koennte gesagt haben".
+  Woertliche Zitate nur, wenn sie exakt so im Faktenblock stehen.
+- KEINE erfundenen Zahlen, Ereignisse, Umfragen oder Daten, die man fuer echt halten koennte. Zahlen nur aus dem Faktenblock.
+- Keine Witze ueber Aussehen, Krankheit, Herkunft, Familie oder Privatleben von Personen. Keine Schmaehungen und
+  Beleidigungen; gespottet wird ueber Aussagen und Politik, nicht ueber Menschen als solche.
+- Keine Verharmlosung oder Pointen mit Bezug auf den Nationalsozialismus, den Holocaust oder Gewalttaten.
+- Kein Spott ueber Waehlerinnen und Waehler, Mitglieder als Gruppe, Gefluechtete oder andere Gruppen.
+- Keine Aufrufe zu Handlungen gegen Personen.
+
+Der Titel beginnt mit "Satire: ". Schliesse mit einem kurzen, ernst gemeinten Satz, der zum Hinschauen und
+Widersprechen einlaedt.
+"""
+
 _OUTPUT = """\
 
 AUSGABEFORMAT (genau so, ohne JSON, ohne Code-Zaeune, ohne weitere Saetze davor oder danach):
@@ -75,7 +101,13 @@ ANRISS: <1 bis 2 Saetze in einer Zeile>
 
 
 def system_prompt(tone: str) -> str:
-    return _BASE_RULES + "\n" + (_TONE_BISSIG if tone == "bissig" else _TONE_SACHLICH) + _OUTPUT
+    part = {"bissig": _TONE_BISSIG, "satire": _TONE_SATIRE}.get(tone, _TONE_SACHLICH)
+    return _BASE_RULES + "\n" + part + _OUTPUT
+
+
+SATIRE_LABEL = ("*Satire. Dieser Text überspitzt die Ereignisse des Tages bewusst. Die Tatsachen dahinter stehen "
+                "in der [Presseschau vom {date}]({url}). Zitate und Zahlen stammen ausschließlich aus den erhobenen Daten.*")
+_QUOTE = re.compile(r"[„\"»“]([^„\"»«“”]{12,}?)[“\"«”]")
 
 
 SYSTEM = system_prompt("sachlich")      # Rueckwaertskompatibel (Tests); der Lauf nutzt system_prompt(BLOG_TONE)
@@ -147,8 +179,9 @@ def collect_facts(db: Session, day: date) -> dict:
 
 # ── 2. Modell ────────────────────────────────────────────────────────────────
 
-def generate(facts: dict) -> Optional[dict]:
-    req = [{"custom_id": "blog", "model_key": "default", "max_tokens": 8000, "system": system_prompt(get_settings().blog_tone),
+def generate(facts: dict, tone: Optional[str] = None) -> Optional[dict]:
+    req = [{"custom_id": "blog", "model_key": "default", "max_tokens": 8000,
+            "system": system_prompt(tone or get_settings().blog_tone),
             "messages": [{"role": "user", "content":
                           "FAKTENBLOCK:\n" + json.dumps(facts, ensure_ascii=False, indent=1)}]}]
     raw = submit_and_wait(req).get("blog")
@@ -209,10 +242,18 @@ def _parse_json(raw: str) -> Optional[dict]:
 
 # ── 3. Pruefung ──────────────────────────────────────────────────────────────
 
-def validate(post: dict, facts: dict) -> list:
+def validate(post: dict, facts: dict, tone: Optional[str] = None) -> list:
     """Gibt eine Liste von Problemen zurueck. Leer = darf automatisch veroeffentlicht werden."""
     problems = []
-    if get_settings().blog_tone == "bissig":
+    tone = tone or get_settings().blog_tone
+    if tone == "satire":
+        if not post["title"].lower().startswith("satire"):
+            problems.append('Titel beginnt nicht mit "Satire:"')
+        fact_low = json.dumps(facts, ensure_ascii=False).lower()
+        for q in _QUOTE.findall(post["body_md"]):
+            if q.strip().lower() not in fact_low:
+                problems.append(f"Zitat steht nicht im Faktenblock: {q[:50]}")
+    if tone == "bissig":
         # Meinung muss als Meinung erkennbar sein, Tatsachen davon getrennt
         if not re.search(r"^##\s+Die Fakten\s*$", post["body_md"], re.M) or not re.search(r"^##\s+Kommentar\s*$", post["body_md"], re.M):
             problems.append('Abschnitte "Die Fakten" und "Kommentar" fehlen')
@@ -252,10 +293,15 @@ def monitor_footer() -> str:
 
 # ── 4. Lauf ──────────────────────────────────────────────────────────────────
 
-def run(db: Session, day: Optional[date] = None, dry_run: bool = False, force: bool = False) -> dict:
+def run(db: Session, day: Optional[date] = None, dry_run: bool = False, force: bool = False,
+        satire: bool = False) -> dict:
     s = get_settings()
     day = day or (datetime.now(timezone.utc).date() - timedelta(days=1))
-    key = f"blog:{day.isoformat()}"
+    kind = "satire" if satire else "tagesbericht"
+    tone = "satire" if satire else s.blog_tone
+    key = f"blog-satire:{day.isoformat()}" if satire else f"blog:{day.isoformat()}"
+    if satire and not s.blog_satire and not dry_run:
+        return {"status": "aus", "hinweis": "BLOG_SATIRE ist nicht eingeschaltet"}
     if not s.blog_publisher and not dry_run:
         return {"status": "aus", "hinweis": "BLOG_PUBLISHER ist leer"}
     if not force and db.get(AppState, key):
@@ -264,13 +310,21 @@ def run(db: Session, day: Optional[date] = None, dry_run: bool = False, force: b
     facts = collect_facts(db, day)
     if not facts["zusammenfassung"] and facts["beitraege_gesamt"] < 10:
         return {"status": "uebersprungen", "hinweis": "zu wenig Daten fuer einen Beitrag"}
-    post = generate(facts)
+    post = generate(facts, tone)
     if not post:
         return {"status": "fehler", "hinweis": "Modellantwort unbrauchbar"}
-    problems = validate(post, facts)      # nur den Modelltext pruefen, die Kennzeichnung haengt der Code danach an
+    problems = validate(post, facts, tone)   # nur den Modelltext pruefen, die Kennzeichnung haengt der Code danach an
+    if satire:
+        if not post["title"].lower().startswith("satire"):
+            post["title"] = "Satire: " + post["title"]
+        url = f"{s.site_url.rstrip('/')}/summaries/{day.isoformat()}"
+        post["body_md"] = SATIRE_LABEL.format(date=f"{day:%d.%m.%Y}", url=url) + "\n\n" + post["body_md"].strip()
+        post["extra_tags"] = ["satire"]
     post["body_md"] = post["body_md"].rstrip() + "\n\n---\n\n" + KI_LABEL + "\n\n" + monitor_footer()
     post["day"] = day
-    status = "published" if (s.blog_auto_publish and not problems) else "draft"
+    post["kind"] = kind
+    auto = s.blog_satire_auto_publish if satire else s.blog_auto_publish
+    status = "published" if (auto and not problems) else "draft"
     result = {"status": status, "probleme": problems, "titel": post["title"], "text": post["body_md"]}
     if dry_run:
         return result
@@ -298,10 +352,12 @@ if __name__ == "__main__":
     ap.add_argument("--date", help="YYYY-MM-DD (Standard: gestern, UTC)")
     ap.add_argument("--dry-run", action="store_true", help="nur erzeugen und anzeigen, nichts veroeffentlichen/speichern")
     ap.add_argument("--force", action="store_true", help="auch wenn fuer den Tag schon ein Beitrag existiert")
+    ap.add_argument("--satire", action="store_true", help="gekennzeichnete Satire statt Tagesbericht (BLOG_SATIRE=true)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     with SessionLocal() as db:
-        res = run(db, date.fromisoformat(a.date) if a.date else None, dry_run=a.dry_run, force=a.force)
+        res = run(db, date.fromisoformat(a.date) if a.date else None, dry_run=a.dry_run, force=a.force,
+                  satire=a.satire)
     print(f"Status: {res['status']}")
     for p in res.get("probleme", []):
         print(f"  PRUEFUNG: {p}")

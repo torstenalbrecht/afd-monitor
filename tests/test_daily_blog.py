@@ -368,3 +368,38 @@ def test_parse_json_with_raw_newlines():
 
 def test_prompt_asks_for_text_format():
     assert "---TEXT---" in B.system_prompt("bissig") and "Antworte NUR mit JSON" not in B.system_prompt("bissig")
+
+
+# ── Satire ───────────────────────────────────────────────────────────────────
+
+def test_satire_prompt_forbids_invented_quotes():
+    sp = B.system_prompt("satire")
+    assert "KEINE erfundenen Zitate" in sp and "Satire: " in sp and "Faktenblock" in sp
+
+
+def test_satire_validation_flags_invented_quote_and_title():
+    facts = {"beitraege_gesamt": 12, "links": [], "zusammenfassung": 'Der Kanal schrieb "Wir sind das Volk und so weiter".'}
+    body = ('Heute 12 Beitraege. Ein Sprecher sagte angeblich „Wir haben das alles nie so gemeint, ehrlich“. ' * 8)
+    probs = " | ".join(B.validate({"title": "Ein ganz normaler Tag", "body_md": body}, facts, "satire"))
+    assert 'beginnt nicht mit "Satire:"' in probs and "Zitat steht nicht im Faktenblock" in probs
+    ok = ('Heute 12 Beitraege, und wieder hiess es "Wir sind das Volk und so weiter". ' * 8)
+    assert B.validate({"title": "Satire: Montag", "body_md": ok}, facts, "satire") == []
+
+
+def test_satire_run_is_off_by_default_and_draft_only(db, monkeypatch, tmp_path):
+    _seed(db)
+    s = B.get_settings()
+    monkeypatch.setattr(s, "blog_publisher", "file")
+    monkeypatch.setattr(s, "blog_output_dir", str(tmp_path))
+    monkeypatch.setattr(s, "blog_auto_publish", True)
+    assert B.run(db, DAY, satire=True)["status"] == "aus"                 # BLOG_SATIRE=false
+    monkeypatch.setattr(s, "blog_satire", True)
+    _fake_llm(monkeypatch, "TITEL: Ein Tag im Paralleluniversum\nANRISS: Kurz.\n---TEXT---\n" + ("Heute 12 Beitraege. " * 60))
+    res = B.run(db, DAY, satire=True)
+    assert res["status"] == "draft"                                       # Satire nie automatisch live
+    assert res["titel"].startswith("Satire: ") and res["text"].startswith("*Satire.")
+    assert f"/summaries/{DAY.isoformat()}" in res["text"]
+    files = list(tmp_path.rglob("*.md"))
+    assert len(files) == 1 and files[0].name == f"{DAY.isoformat()}-afd-monitor-satire.md"
+    assert "satire" in files[0].read_text() and "afd-monitor" in files[0].read_text()
+    assert B.run(db, DAY, satire=True)["status"] == "uebersprungen"      # eigener Merker je Tag

@@ -9,6 +9,7 @@ import csv
 import io
 import json
 import logging
+import os
 import random
 import re
 import time
@@ -31,7 +32,29 @@ USER_AGENT = "afd-monitor-reactions/0.1"
 REQUEST_TIMEOUT = 15
 
 # Snapshot-Zeitpunkte in Stunden nach Veroeffentlichung
-SNAPSHOT_HOURS = [1, 6, 24, 168]  # 1h, 6h, 24h, 7 Tage
+# Jede Statusseite kostet bei X eine "ConversationTimeline"-Abfrage, und dafuer sind die Limits je Konto knapp.
+# Deshalb sparsam und per .env einstellbar:
+#   REACTIONS_LIMIT=30          neue Posts je Lauf (Ersterfassung)
+#   SNAPSHOT_LIMIT=40           Folgemessungen je Lauf
+#   SNAPSHOT_HOURS=6,24         Zeitpunkte der Folgemessungen in Stunden nach Veroeffentlichung (frueher 1,6,24,168)
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.environ.get(name, default)))
+    except ValueError:
+        return default
+
+
+def _env_hours(default: str = "6,24") -> list:
+    try:
+        hours = sorted({int(h) for h in os.environ.get("SNAPSHOT_HOURS", default).split(",") if h.strip()})
+        return [h for h in hours if h > 0] or [6, 24]
+    except ValueError:
+        return [6, 24]
+
+
+SNAPSHOT_HOURS = _env_hours()
+REACTIONS_LIMIT = _env_int("REACTIONS_LIMIT", 30)
+SNAPSHOT_LIMIT = _env_int("SNAPSHOT_LIMIT", 40)
 
 # Viral-Alert-Schwellenwerte (konfigurierbar)
 VIRAL_THRESHOLDS = {
@@ -61,6 +84,8 @@ Kriterien:
 REQUEST_GAP = 3.0            # Sekunden Mindestabstand zwischen zwei Nitter-Abrufen (plus 0..1 s Zufall)
 _last_request = [0.0]
 _blocked_until = [0.0]       # nach HTTP 429 bis dahin keine Abrufe mehr
+_fail_streak = [0]           # Fehler in Folge; ab FAIL_LIMIT wird der Rest des Laufs ausgelassen
+FAIL_LIMIT = 8
 
 
 def _pace() -> None:
@@ -99,11 +124,20 @@ def fetch_status_html(post_url: str, nitter_base: str) -> Optional[str]:
                 note_rate_limit(resp.headers.get("retry-after"))
                 return None
             resp.raise_for_status()
+            _fail_streak[0] = 0
             return resp.text
     except Exception as exc:
         code = getattr(getattr(exc, "response", None), "status_code", None)
-        logger.warning("Nitter-Abruf fehlgeschlagen (%s): %s%s", urlparse(nitter_url).hostname, type(exc).__name__,
-                       f" {code}" if code else "")
+        _fail_streak[0] += 1
+        if _fail_streak[0] <= 3:
+            logger.warning("Nitter-Abruf fehlgeschlagen (%s): %s%s -- %s", urlparse(nitter_url).hostname,
+                           type(exc).__name__, f" {code}" if code else "", urlparse(nitter_url).path)
+        if _fail_streak[0] >= FAIL_LIMIT:
+            _blocked_until[0] = time.monotonic() + 900
+            logger.warning("Nitter: %d Statusseiten in Folge nicht abrufbar (zuletzt %s) -- Reaktionen fuer diesen "
+                           "Lauf ausgelassen. Pruefen: curl -s -o /dev/null -w '%%{http_code}' http://nitter:8080%s",
+                           _fail_streak[0], code or type(exc).__name__, urlparse(nitter_url).path)
+            _fail_streak[0] = 0
         return None
 
 
@@ -230,8 +264,9 @@ def _fetch_stats_with_fallback(post_url: str, idx: int) -> Optional[dict]:
     return stats
 
 
-def process_snapshots(db: Session, limit: int = 200) -> int:
+def process_snapshots(db: Session, limit: Optional[int] = None) -> int:
     """Erfasst Snapshots fuer Posts die einen Zeitpunkt erreicht haben."""
+    limit = SNAPSHOT_LIMIT if limit is None else limit
     from app.models import PostReactionSnapshot
 
     # Posts die fuer mindestens einen Snapshot-Zeitpunkt faellig sind
@@ -521,8 +556,9 @@ def export_summary_csv(db: Session, summary_date, bundesland=None) -> Optional[s
 # Urspruengliche Ersterfassung (unveraendert, fuer neue Posts)
 # ──────────────────────────────────────────────────────────────────────────────
 
-def process_pending_reactions(db: Session, limit: int = 100) -> int:
+def process_pending_reactions(db: Session, limit: Optional[int] = None) -> int:
     """Ersterfassung fuer neue Posts ohne Reaktionsdaten."""
+    limit = REACTIONS_LIMIT if limit is None else limit
     from sqlalchemy import or_
     instances = _get_nitter_instances()
     if not instances:
@@ -646,7 +682,7 @@ if __name__ == "__main__":
     from app.db import SessionLocal
     ap = argparse.ArgumentParser(description="Reaktions-Messung von Hand starten")
     ap.add_argument("--status", action="store_true", help="nur diagnostizieren (Konfiguration, Zeilenzahlen, ein Testabruf)")
-    ap.add_argument("--limit", type=int, default=100, help="Posts je Lauf (Standard 100)")
+    ap.add_argument("--limit", type=int, default=None, help="Posts je Lauf (Standard: REACTIONS_LIMIT bzw. SNAPSHOT_LIMIT)")
     ap.add_argument("--snapshots", action="store_true", help="zusaetzlich Snapshots (1h/6h/24h/7d) erfassen")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

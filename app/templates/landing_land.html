@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}AfD {{ d.name }}: Kanäle, Themen, Kommunen — AfD-Monitor{% endblock %}
+{% block description %}Was die AfD in {{ d.name }} öffentlich kommuniziert: {{ d.counts.d30 }} Beiträge in 30 Tagen, aktivste Kanäle, Themen und Anträge in Kommunen – mit Quellenlinks.{% endblock %}
+{% block og_title %}AfD {{ d.name }} – was öffentlich gesagt wird{% endblock %}
+{% block og_image %}/og/bundesland/{{ d.slug }}.png{% endblock %}
+{% block content %}
+{% set c = d.counts %}
+<section class="stats-page landing-page">
+  <p class="meta"><a href="/bundesland">Alle Bundesländer</a></p>
+  <h1>AfD in {{ d.name }}</h1>
+  <p class="meta">Öffentliche Kommunikation von Kanälen, die eindeutig dem Landesverband, seinen Kreisverbänden oder
+    Mandatsträger:innen in {{ d.name }} zugeordnet sind · Stand {{ d.generated_at.strftime("%d.%m.%Y %H:%M") }} UTC</p>
+
+  <div class="stats-tiles">
+    <article class="tile"><h2 class="tile-h">Letzte 7 Tage</h2><p class="tile-big">{{ c.d7 }}</p>
+      <p class="meta">{% if c.prev7 %}Vorwoche {{ c.prev7 }}{% else %}Beiträge{% endif %}</p></article>
+    <article class="tile"><h2 class="tile-h">Letzte 30 Tage</h2><p class="tile-big">{{ c.d30 }}</p><p class="meta">Beiträge</p></article>
+    <article class="tile"><h2 class="tile-h">Kanäle</h2><p class="tile-big">{{ d.channels or "–" }}</p><p class="meta">beobachtet</p></article>
+    <article class="tile"><h2 class="tile-h">Kommunen</h2><p class="tile-big">{{ d.council or 0 }}</p>
+      <p class="meta"><a href="/kommunen">Vorlagen</a> (30 Tage)</p></article>
+  </div>
+
+  {% if d.summary %}
+  <p>Neueste Presseschau für {{ d.name }}:
+    <a href="/summaries/{{ d.summary.summary_date.isoformat() }}?bundesland={{ d.code }}">{{ d.summary.summary_date.strftime("%d.%m.%Y") }}</a></p>
+  {% endif %}
+
+  <section><h2>Beiträge pro Tag</h2>
+    {% if d.timeline.series %}{% with tl=d.timeline, chart_id="land-chart" %}{% include "partials/timeline_chart.html" %}{% endwith %}
+    {% else %}<p class="empty">In den letzten 90 Tagen keine Beiträge.</p>{% endif %}
+  </section>
+
+  <div class="two-col">
+    <section><h2>Aktivste Kanäle <span class="meta">(30 Tage)</span></h2>
+      {% if d.top_channels %}{% set top = d.top_channels[0][2] %}
+      <ul class="bar-list">{% for ch, src, n in d.top_channels %}
+        <li><span class="bl-label" title="{{ ch }}"><a href="/search?q={{ ch | urlencode }}">{{ ch }}</a> <b>{{ n }}</b></span>
+            <span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) }}%"></span></span></li>
+      {% endfor %}</ul>{% else %}<p class="empty">–</p>{% endif %}
+    </section>
+    <section><h2>Themen <span class="meta">(30 Tage)</span></h2>
+      {% if d.keywords %}{% set top = d.keywords[0][1] %}
+      <ul class="bar-list">{% for k, n, ks in d.keywords %}
+        <li><span class="bl-label"><a href="/thema/{{ ks }}">{{ k }}</a> <b>{{ n }}</b></span>
+            <span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) }}%"></span></span></li>
+      {% endfor %}</ul>{% else %}<p class="empty">–</p>{% endif %}
+    </section>
+  </div>
+
+  {% if d.council_recent %}
+  <section><h2>Zuletzt in Räten</h2>
+    <ul class="landing-council">{% for p in d.council_recent %}
+      <li>{% if p.paper_date %}<span class="meta">{{ p.paper_date.strftime("%d.%m.%Y") }} · {{ p.body_name }}</span>{% endif %}
+        {% if http_url(p.web_url) %}<a href="{{ (p.web_url) | safe_href }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</li>
+    {% endfor %}</ul>
+    <p class="meta"><a href="/kommunen">Alle Kommunalvorlagen</a></p>
+  </section>
+  {% endif %}
+
+  <section><h2>Neueste Beiträge</h2>{% with posts=d.recent %}{% include "partials/post_list.html" %}{% endwith %}
+    <p class="meta"><a href="/?bundesland={{ d.code }}">Karte und Tagesauswertung für {{ d.name }}</a> ·
+      <a href="/landtage">Landtage</a> · <a href="/widerstand">Demos gegen die AfD</a></p></section>
+</section>
+{% endblock %}

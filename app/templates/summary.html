@@ -2,6 +2,8 @@
 {% block title %}{{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} · {{ summary.bundesland }}{% endif %} — AfD-Monitor{% endblock %}
 {% block description %}AfD-Monitor Presseschau vom {{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} für {{ summary.bundesland }}{% endif %}{% endblock %}
 
+{% block og_title %}Presseschau {{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} · {{ summary.bundesland }}{% endif %} — AfD-Monitor{% endblock %}
+{% block og_image %}/og/summary/{{ summary.summary_date.isoformat() }}.png{% if summary.bundesland %}?bundesland={{ summary.bundesland | urlencode }}{% endif %}{% endblock %}
 {% block content %}
 <a href="/" class="back">&larr; Übersicht</a>
 <h1>Presseschau {{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} · {{ summary.bundesland }}{% endif %}</h1>

@@ -28,6 +28,16 @@ BLOCK_KEY = "telegram:resolve_blocked_until"
 from app.telegram_handles import normalize_handle  # noqa: E402,F401  (hier re-exportiert)
 
 
+# Fehler, die bedeuten: die gespeicherte Kanal-ID/access_hash passt nicht (mehr) zu diesem Konto.
+# Typisch nach einer Anmeldung mit einem ANDEREN Telegram-Konto -- access_hash gilt je Konto.
+STALE_PEER_ERRORS = ("ChannelInvalidError", "PeerIdInvalidError", "ChannelIdInvalidError")
+
+
+def _is_stale_peer(exc) -> bool:
+    name = type(exc).__name__
+    return name in STALE_PEER_ERRORS or (isinstance(exc, ValueError) and "input entity" in str(exc).lower())
+
+
 def _flood_seconds(exc):
     """Wartezeit aus einem telethon FloodWaitError (ohne harte Abhaengigkeit von telethon.errors)."""
     return getattr(exc, "seconds", None) if type(exc).__name__ in ("FloodWaitError", "FloodPremiumWaitError") else None
@@ -75,6 +85,17 @@ class TelegramCollector(BaseCollector):
         except Exception:
             db.rollback()
             logger.exception("app_state %s nicht gespeichert", key)
+
+    @staticmethod
+    def _state_delete(db, key):
+        from app.models import AppState
+        try:
+            row = db.get(AppState, key)
+            if row:
+                db.delete(row)
+                db.commit()
+        except Exception:
+            db.rollback()
 
     def _blocked_until(self, db):
         v = self._state_get(db, BLOCK_KEY)
@@ -150,6 +171,7 @@ class TelegramCollector(BaseCollector):
                     return []
                 blocked = self._blocked_until(db)
                 skipped = 0
+                stale = 0
                 missing_names = []
                 for handle, name, channel_id in channels:
                     try:
@@ -160,7 +182,21 @@ class TelegramCollector(BaseCollector):
                         if peer is None:
                             skipped += 1
                             continue
-                        new_items, subscriber_count = self._collect_channel(client, peer, handle, cutoff)
+                        try:
+                            new_items, subscriber_count = self._collect_channel(client, peer, handle, cutoff)
+                        except Exception as e:
+                            if not _is_stale_peer(e):
+                                raise
+                            # Gespeicherte Kennung ungueltig -> vergessen und (wenn erlaubt) einmal neu aufloesen
+                            self._state_delete(db, PEER_PREFIX + name.lower())
+                            stale += 1
+                            peer = self._peer(client, db, name, may_resolve=blocked is None)
+                            if peer in (None, "missing"):
+                                skipped += peer is None
+                                if peer == "missing":
+                                    missing_names.append(name)
+                                continue
+                            new_items, subscriber_count = self._collect_channel(client, peer, handle, cutoff)
                         items.extend(new_items)
                         if subscriber_count is not None:
                             self._record_stat(channel_id, subscriber_count)
@@ -174,6 +210,9 @@ class TelegramCollector(BaseCollector):
                             skipped += 1
                             continue
                         logger.exception("Fehler bei Kanal %s", handle)
+                if stale:
+                    logger.warning("Telegram: %d gespeicherte Kanal-Kennungen waren ungueltig (anderes Konto angemeldet?) "
+                                   "und wurden neu aufgeloest bzw. fuer den naechsten Lauf vorgemerkt.", stale)
                 if missing_names:
                     logger.warning("Telegram: %d Kanaele existieren nicht (mehr): %s", len(missing_names), ", ".join(missing_names))
                 if skipped:

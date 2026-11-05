@@ -139,7 +139,8 @@ def _persist(db: Session, post: Post, result: dict) -> None:
     db.commit()
 
 
-def investigate_pending(db: Session, limit: int = 50, max_seconds: Optional[float] = None) -> int:
+def investigate_pending(db: Session, limit: int = 50, max_seconds: Optional[float] = None,
+                        only_ids: Optional[list] = None, escalated_only: bool = False) -> int:
     """Offene Posts untersuchen, aber hoechstens max_seconds lang (AGENT_TIME_BUDGET_SECONDS, Standard 900).
     Der stuendliche Job hat 50 Minuten; ein Rueckstand wird so ueber mehrere Laeufe abgearbeitet,
     statt den ganzen Job in die Zeitueberschreitung zu treiben."""
@@ -151,13 +152,24 @@ def investigate_pending(db: Session, limit: int = 50, max_seconds: Optional[floa
         except ValueError:
             max_seconds = 900.0
     deadline = time.monotonic() + max_seconds
-    posts = list(db.scalars(
-        select(Post)
-        .where(Post.is_filtered_out.is_(False))
-        .where(Post.agent_reviewed_at.is_(None))
-        .order_by(Post.published_at.asc())
-        .limit(limit)
-    ))
+    q = (select(Post)
+         .where(Post.is_filtered_out.is_(False))
+         .where(Post.agent_reviewed_at.is_(None)))
+    if only_ids is not None or escalated_only:
+        # nur die von der Vorpruefung eskalierten Posts (Warteschlange agent_steps_taken = -1), neueste zuerst
+        from app.agent.triage import AWAITING_AGENT
+        q = q.where(Post.agent_steps_taken == AWAITING_AGENT)
+        if only_ids is not None and not escalated_only:
+            if not only_ids:
+                logger.info("Agent: keine eskalierten Posts")
+                return 0
+            q = q.where(Post.id.in_(only_ids))
+        posts = list(db.scalars(q.order_by(Post.published_at.desc()).limit(limit)))
+        if not posts:
+            logger.info("Agent: keine eskalierten Posts")
+            return 0
+    else:
+        posts = list(db.scalars(q.order_by(Post.published_at.asc()).limit(limit)))
     count = 0
     for post in posts:
         if time.monotonic() > deadline:

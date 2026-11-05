@@ -28,6 +28,9 @@ class Settings(BaseSettings):
 
     llm_provider: str = "anthropic"
     llm_provider_triage: Optional[str] = None
+    # Was die lokale Vorpruefung im Zeitbudget nicht schafft, an Anthropic geben ("" = aus, "anthropic")
+    triage_overflow: str = ""
+    triage_overflow_max_batches_per_day: int = 300     # Kostendeckel: je Paket bis zu 8 Posts
     ollama_base_url: str = "http://localhost:11434"
     ollama_model_default: str = "llama3.1:8b"
     ollama_model_triage: str = "llama3.2:3b"
@@ -81,7 +84,7 @@ class Settings(BaseSettings):
     rssbridge_url: str = ""
 
     # Blog-Agent (app/blog/daily_blog.py): taeglicher Beitrag fuer den statischen Blog (build.py, GitLab)
-    blog_publisher: str = ""            # "" (aus) | local | file | gitlab, auch kombinierbar: "local,gitlab"
+    blog_publisher: str = ""            # "" (aus) | monitor (afd-monitor.de/blog) | local | file | gitlab, kombinierbar: "monitor,file"
     blog_auto_publish: bool = False     # False = nur Entwurf (file: _drafts/, gitlab: Merge Request); True = direkt veroeffentlichen, wenn alle Pruefungen bestanden
     blog_output_dir: str = "data/blog/posts"   # publisher=file: Ordner posts/ des Blog-Repos
     blog_repo_dir: str = "/blog"        # publisher=local: Blog-Checkout (posts/, templates/, build.py), in den App-Container eingehaengt
@@ -94,6 +97,9 @@ class Settings(BaseSettings):
     blog_gitlab_via_mr: bool = False    # True: auch veroeffentlichte Beitraege nur als Merge Request spiegeln (Token braucht dann keine Rechte auf main)
     blog_posts_path: str = "posts"      # Ordner der Markdown-Dateien im Repo
     blog_tone: str = "bissig"           # "bissig" (Fakten + gekennzeichneter Kommentar) | "sachlich"
+    blog_weekly_auto_publish: bool = True    # Wochenbericht enthaelt nur Zahlen aus der Datenbank, keinen KI-Text
+    blog_satire: bool = False           # zusaetzlich taeglich eine gekennzeichnete Satire zum Tag (Job blog_satire)
+    blog_satire_auto_publish: bool = False   # False = Satire immer nur als Entwurf, auch wenn BLOG_AUTO_PUBLISH=true
     blog_tags: str = "afd-monitor"      # kommagetrennt; "afd-monitor" ist der Pflicht-Tag
     site_url: str = "https://afd-monitor.de"
 

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Blog verwalten{% endblock %}
+{% block content %}
+<h1>Blog</h1>
+<p class="meta">Entwürfe des Blog-Agenten und veröffentlichte Beiträge. Öffentlich: <a href="/blog">/blog</a></p>
+{% if not posts %}
+  <p class="empty">Noch keine Beiträge. Der Blog-Agent schreibt hierher, wenn <code>BLOG_PUBLISHER=monitor</code> gesetzt ist.</p>
+{% else %}
+<table class="admin-table">
+  <thead><tr><th>Tag</th><th>Art</th><th>Titel</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for p in posts %}
+    <tr>
+      <td>{{ p.day.strftime("%d.%m.%Y") }}</td>
+      <td>{{ labels.get(p.kind, p.kind) }}</td>
+      <td><a href="/admin/blog/{{ p.slug }}">{{ p.title }}</a></td>
+      <td>{{ "veröffentlicht" if p.status == "published" else "Entwurf" }}</td>
+      <td class="blog-actions">
+        {% if p.status == "published" %}
+          <a href="/blog/{{ p.slug }}" target="_blank" rel="noopener">ansehen</a>
+          <form method="post" action="/admin/blog/{{ p.slug }}/unpublish"><button type="submit">zurückziehen</button></form>
+        {% else %}
+          <form method="post" action="/admin/blog/{{ p.slug }}/publish"><button type="submit">veröffentlichen</button></form>
+        {% endif %}
+        <a href="/admin/blog/{{ p.slug }}/newsletter" target="_blank" rel="noopener" title="E-Mail-Fassung (HTML)">Newsletter</a>
+        <a href="/admin/blog/{{ p.slug }}/newsletter?format=txt" target="_blank" rel="noopener" title="E-Mail-Fassung (Text)">Text</a>
+        <form method="post" action="/admin/blog/{{ p.slug }}/delete" onsubmit="return confirm('Beitrag endgültig löschen?')">
+          <button type="submit" class="danger">löschen</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

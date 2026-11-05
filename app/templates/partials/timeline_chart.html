@@ -1,0 +1,20 @@
+{# Erwartet: tl = {"labels": [...], "series": {Gruppe: [...]}} und chart_id #}
+<div class="chart-box chart-tall"><canvas id="{{ chart_id }}" aria-label="Beiträge pro Tag nach Quelle" role="img"></canvas></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function () {
+  const css = getComputedStyle(document.documentElement);
+  Chart.defaults.color = css.getPropertyValue("--muted").trim() || "#666";
+  Chart.defaults.borderColor = css.getPropertyValue("--border").trim() || "#e0e0e0";
+  const palette = {"Telegram": "#2a9fd6", "X": "#64748b", "Websites": "#0f6e56", "TikTok/YouTube": "#d85a30",
+                   "Parlamente": "#7f77dd", "Presse": "#c2a100"};
+  const tl = {{ tl | tojson }};
+  new Chart(document.getElementById({{ chart_id | tojson }}), {
+    type: "bar",
+    data: { labels: tl.labels.map(d => d.slice(8, 10) + "." + d.slice(5, 7) + "."),
+            datasets: Object.entries(tl.series).map(([k, v]) => ({ label: k, data: v, backgroundColor: palette[k] || "#999", borderWidth: 0 })) },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom" } },
+               scales: { x: { stacked: true, ticks: { maxTicksLimit: 12 } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } },
+  });
+})();
+</script>

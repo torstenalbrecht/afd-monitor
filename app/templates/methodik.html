@@ -151,8 +151,11 @@
     <ul>
       {% if llm_triage_provider == "ollama" %}
       <li><strong>Lokal auf unserem Server</strong> laufen offene Modelle über Ollama. Sie übernehmen die Vorprüfung neuer Beiträge,
-        die Kurzbeschreibung verlinkter Artikel, die Bewertung von Antworten und einen Recherche-Assistenten. Diese Daten
-        verlassen den Server nicht.</li>
+        die Kurzbeschreibung verlinkter Artikel, die Bewertung von Antworten und einen Recherche-Assistenten.
+        {% if triage_overflow %}Kommt der Server bei vielen neuen Beiträgen nicht hinterher, übernimmt Claude (Anthropic) einen
+        Teil der <strong>Vorprüfung</strong>. Dabei werden öffentliche Beiträge der beobachteten Kanäle an Anthropic übermittelt,
+        mit einer festen Obergrenze pro Tag. Die <strong>Bewertung von Antworten</strong> unter Beiträgen läuft immer nur lokal;
+        diese Texte verlassen den Server nie.{% else %}Diese Daten verlassen den Server nicht.{% endif %}</li>
       {% else %}
       <li>Die Vorprüfung neuer Beiträge, die Kurzbeschreibung verlinkter Artikel, die Bewertung von Antworten und ein
         Recherche-Assistent laufen über die Anthropic-API (Claude). Dabei werden öffentliche Beiträge und anonymisierte
@@ -204,7 +207,7 @@
     <h2>Quellcode</h2>
     {% set repo = source_repo_url() %}{% if repo %}
     <p>Der Quellcode des AfD-Monitors ist unter der Lizenz <strong>GNU AGPL-3.0</strong> öffentlich:
-      <a href="{{ (repo) | safe_href }}" rel="noopener">{{ repo | replace("https://", "") }}</a>.
+      <a href="{{ (repo) | safe_href }}" target="_blank" rel="noopener noreferrer">{{ repo | replace("https://", "") }}</a>.
       Dort lassen sich alle hier beschriebenen Verfahren und Schwellenwerte im Detail nachlesen.</p>
     {% else %}
     <p>Der Quellcode wird unter der Lizenz <strong>GNU AGPL-3.0</strong> veröffentlicht.</p>

@@ -57,7 +57,7 @@ def main():
         db = SessionLocal()
         try:
             triage_pending(db)
-            investigate_pending(db)
+            investigate_pending(db, escalated_only=True)     # Warteschlange der Eskalationen, neueste zuerst
         finally:
             db.close()
 

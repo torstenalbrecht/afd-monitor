@@ -182,3 +182,34 @@ def test_pace_waits_between_requests(monkeypatch):
     monkeypatch.setattr(R.time, "sleep", lambda s: slept.append(s))
     R._pace()
     assert slept and 2.0 < slept[0] <= 4.1
+
+
+def test_nitter_status_404_streak_stops_the_run(monkeypatch, caplog):
+    import httpx
+    from app.pipeline import reactions as R
+    monkeypatch.setattr(R, "REQUEST_GAP", 0)
+    monkeypatch.setattr(R.random, "random", lambda: 0)
+    R._blocked_until[0] = 0.0
+    R._fail_streak[0] = 0
+    calls = []
+    real = httpx.Client
+
+    def handler(req):
+        calls.append(req.url.path)
+        return httpx.Response(404, request=req)
+    monkeypatch.setattr(R.httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    for i in range(20):
+        R.fetch_status_html(f"https://x.example/u/status/{i}", "http://nitter:8080")
+    assert len(calls) == R.FAIL_LIMIT                       # danach keine Abrufe mehr in diesem Lauf
+    assert caplog.text.count("Nitter-Abruf fehlgeschlagen") == 3 and "in Folge nicht abrufbar" in caplog.text
+    R._blocked_until[0] = 0.0
+
+
+def test_reaction_limits_from_env(monkeypatch):
+    from app.pipeline import reactions as R
+    monkeypatch.setenv("SNAPSHOT_HOURS", "24, 6,abc")
+    assert R._env_hours() == [6, 24]
+    monkeypatch.setenv("SNAPSHOT_HOURS", "1,6,24,168")
+    assert R._env_hours() == [1, 6, 24, 168]
+    monkeypatch.setenv("REACTIONS_LIMIT", "kaputt")
+    assert R._env_int("REACTIONS_LIMIT", 30) == 30

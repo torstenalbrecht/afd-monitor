@@ -29,7 +29,7 @@ from sqlalchemy import delete, func, select
 
 logger = logging.getLogger(__name__)
 
-EXCLUDED_PREFIXES = ("/admin", "/static", "/api", "/healthz", "/feed", "/sitemap", "/robots")
+EXCLUDED_PREFIXES = ("/admin", "/static", "/api", "/healthz", "/feed", "/sitemap", "/robots", "/og/")
 BOT_RE = re.compile(
     r"bot\b|bot/|crawl|spider|slurp|facebookexternalhit|bingpreview|preview|curl/|wget|python-|httpx|"
     r"headless|lighthouse|monitor|uptime|scrapy|go-http|java/|okhttp|libwww|feedfetcher|mediapartners",
@@ -71,6 +71,16 @@ def is_search_engine(domain: str) -> bool:
     return any(label in SEARCH_ENGINES for label in domain.split("."))
 
 
+REF_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,29}$")
+REF_PREFIX = "ref:"
+
+
+def clean_ref(value: str) -> str | None:
+    """Kampagnenkennung aus ?ref=... (z. B. newsletter, mastodon). Nur kurze, harmlose Kennungen."""
+    v = (value or "").strip().lower()
+    return v if REF_RE.match(v) else None
+
+
 def clean_path(path: str) -> str:
     p = (path or "/").split("?")[0]
     if len(p) > 1:
@@ -94,7 +104,7 @@ class Collector:
         return hashlib.blake2b(f"{ip}|{ua}".encode(), key=key, digest_size=8).hexdigest()
 
     def record(self, path: str, channel: str, ip: str = "", ua: str = "", referer: str = "",
-               own_hosts: set | None = None, now: datetime | None = None) -> None:
+               own_hosts: set | None = None, now: datetime | None = None, ref: str = "") -> None:
         day = (now or datetime.now(timezone.utc)).date()
         path = clean_path(path)
         with self._lock:
@@ -112,6 +122,11 @@ class Collector:
                 dom = referrer_domain(referer, own_hosts or set())
                 if dom:
                     self._refs[(day, dom)] += 1
+                camp = clean_ref(ref)
+                if camp:                               # Kampagne: eigene Zeile "ref:<name>" in referrer_daily
+                    known_refs = sum(1 for k in self._refs if k[0] == day and k[1].startswith(REF_PREFIX))
+                    if (day, REF_PREFIX + camp) in self._refs or known_refs < 100:
+                        self._refs[(day, REF_PREFIX + camp)] += 1
 
     # -- Schreiben -----------------------------------------------------------
     def due(self) -> bool:
@@ -199,6 +214,8 @@ def report(db, days: int = 30, today: date | None = None) -> dict:
                        .where(P.day >= start).group_by(P.path).order_by(func.sum(P.views).desc()).limit(25)).all()
     refs = db.execute(select(R.domain, func.sum(R.views)).where(R.day >= start).group_by(R.domain)
                       .order_by(func.sum(R.views).desc()).limit(200)).all()
+    campaigns = [(d[len(REF_PREFIX):], int(v)) for d, v in refs if d.startswith(REF_PREFIX)]
+    refs = [(d, v) for d, v in refs if not d.startswith(REF_PREFIX)]
     search = sum(v for d, v in refs if is_search_engine(d))
     total_views = sum(d["views"] for d in daily.values())
     return {
@@ -209,6 +226,7 @@ def report(db, days: int = 30, today: date | None = None) -> dict:
         "pages": [(p, int(v)) for p, v in pages],
         "referrers": [(d, int(v)) for d, v in refs[:20]],
         "search_views": int(search),
+        "campaigns": campaigns[:30],
         "referrer_total": int(sum(v for _, v in refs)),
         "split": dict(split),
     }

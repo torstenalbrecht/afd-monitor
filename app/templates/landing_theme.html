@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}AfD und „{{ d.keyword }}“ — AfD-Monitor{% endblock %}
+{% block description %}Was AfD-Kanäle zum Thema „{{ d.keyword }}“ verbreiten: {{ d.counts.d30 }} Beiträge in 30 Tagen, Verlauf, Kanäle, Regionen und passende Faktenchecks.{% endblock %}
+{% block og_title %}AfD und „{{ d.keyword }}“{% endblock %}
+{% block og_image %}/og/thema/{{ d.slug }}.png{% endblock %}
+{% block content %}
+{% set c = d.counts %}
+<section class="stats-page landing-page">
+  <p class="meta"><a href="/thema">Alle Themen</a></p>
+  <h1>Thema: {{ d.keyword }}</h1>
+  <p class="meta">Beiträge, in denen der Relevanzfilter das Stichwort „{{ d.keyword }}“ gefunden hat · Stand {{ d.generated_at.strftime("%d.%m.%Y %H:%M") }} UTC</p>
+
+  <div class="stats-tiles">
+    <article class="tile"><h2 class="tile-h">Letzte 7 Tage</h2><p class="tile-big">{{ c.d7 }}</p>
+      <p class="meta">{% if c.prev7 %}Vorwoche {{ c.prev7 }}{% else %}Beiträge{% endif %}</p></article>
+    <article class="tile"><h2 class="tile-h">Letzte 30 Tage</h2><p class="tile-big">{{ c.d30 }}</p><p class="meta">Beiträge</p></article>
+  </div>
+
+  <section><h2>Beiträge pro Tag</h2>
+    {% if d.timeline.series %}{% with tl=d.timeline, chart_id="theme-chart" %}{% include "partials/timeline_chart.html" %}{% endwith %}
+    {% else %}<p class="empty">–</p>{% endif %}
+  </section>
+
+  <div class="two-col">
+    <section><h2>Kanäle <span class="meta">(30 Tage)</span></h2>
+      {% if d.top_channels %}{% set top = d.top_channels[0][2] %}
+      <ul class="bar-list">{% for ch, src, n in d.top_channels %}
+        <li><span class="bl-label" title="{{ ch }}"><a href="/search?q={{ ch | urlencode }}">{{ ch }}</a> <b>{{ n }}</b></span>
+            <span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) }}%"></span></span></li>
+      {% endfor %}</ul>{% else %}<p class="empty">–</p>{% endif %}
+    </section>
+    <section><h2>Bundesländer <span class="meta">(30 Tage)</span></h2>
+      {% if d.regions %}{% set top = d.regions[0][1] %}
+      <ul class="bar-list">{% for name, n, ls in d.regions %}
+        <li><span class="bl-label">{% if ls %}<a href="/bundesland/{{ ls }}">{{ name }}</a>{% else %}{{ name }}{% endif %} <b>{{ n }}</b></span>
+            <span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) }}%"></span></span></li>
+      {% endfor %}</ul>{% else %}<p class="empty">Keine regional zugeordneten Beiträge.</p>{% endif %}
+    </section>
+  </div>
+
+  {% if d.related %}
+  <section><h2>Kommt oft zusammen vor mit</h2>
+    <ul class="tile-chips">{% for k, n, ks in d.related %}<li><a href="/thema/{{ ks }}">{{ k }} <b>{{ n }}</b></a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  {% if d.faktenchecks %}
+  <section><h2>Faktenchecks zum Thema</h2>
+    <ul class="landing-council">{% for t, url, q, pub in d.faktenchecks %}
+      <li><span class="meta">{{ q }}</span> {% if http_url(url) %}<a href="{{ (url) | safe_href }}" target="_blank" rel="noopener">{{ t }}</a>{% else %}{{ t }}{% endif %}</li>
+    {% endfor %}</ul>
+    <p class="meta">Zuordnung über Stichwörter – ein Hinweis, kein Urteil über einzelne Beiträge.</p>
+  </section>
+  {% endif %}
+
+  <section><h2>Neueste Beiträge</h2>{% with posts=d.recent %}{% include "partials/post_list.html" %}{% endwith %}
+    <p class="meta"><a href="/search?q={{ d.keyword | urlencode }}">Alle Beiträge zu „{{ d.keyword }}“ durchsuchen</a> ·
+      <a href="/narrative">Narrative</a> · <a href="/trends">Trends</a></p></section>
+</section>
+{% endblock %}

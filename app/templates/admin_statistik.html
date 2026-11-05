@@ -49,6 +49,13 @@
       {% for d, v in r.referrers %}<tr><td>{{ d }}</td><td class="num">{{ v }}</td></tr>{% endfor %}
     </table>
     {% else %}<p class="empty">Keine Verweise (direkte Aufrufe und Browser mit gekapptem Referrer tauchen hier nicht auf).</p>{% endif %}
+    <h2>Kampagnen <span class="meta">(?ref=…)</span></h2>
+    {% if r.campaigns %}
+    <table class="admin-table">
+      {% for c, v in r.campaigns %}<tr><td><code>{{ c }}</code></td><td class="num">{{ v }}</td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="empty">Noch keine. Links mit <code>?ref=newsletter</code>, <code>?ref=mastodon</code> usw. versehen –
+      gezählt wird nur die Kennung, ohne Cookie.</p>{% endif %}
   </div>
 </div>
 {% endblock %}

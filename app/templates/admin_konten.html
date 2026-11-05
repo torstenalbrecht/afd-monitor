@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Statistik je Konto{% endblock %}
+{% block content %}
+<h1>Je Kanal / Konto</h1>
+<p class="meta">Wie viele Beiträge pro Konto gefunden und wie weit sie ausgewertet wurden ·
+  <a href="/admin/daten">&larr; Datenbestand</a> ·
+  <a href="/admin/daten/konten?q={{ d.q | urlencode }}&quelle={{ d.source | urlencode }}&sort={{ d.sort }}&format=csv">CSV-Export</a></p>
+
+<form class="konten-filter" method="get" action="/admin/daten/konten">
+  <input type="search" name="q" value="{{ d.q }}" placeholder="Konto suchen" aria-label="Konto suchen">
+  <select name="quelle" aria-label="Quelle">
+    <option value="">alle Quellen</option>
+    {% for s in d.sources %}<option value="{{ s }}" {% if s == d.source %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <input type="hidden" name="sort" value="{{ d.sort }}">
+  <button type="submit">Filtern</button>
+</form>
+
+{% macro th(key, label, title="") %}
+  {% set qs = "q=" ~ (d.q | urlencode) ~ "&quelle=" ~ (d.source | urlencode) ~ "&sort=" ~ key %}
+  <th{% if title %} title="{{ title }}"{% endif %}><a href="/admin/daten/konten?{{ qs }}" {% if d.sort == key %}aria-current="true"{% endif %}>{{ label }}{% if d.sort == key %} &#9662;{% endif %}</a></th>
+{% endmacro %}
+
+<div class="table-scroll wide-break">
+<table class="admin-table konten-table">
+  <thead><tr>
+    <th>Konto</th><th>Quelle</th>
+    {{ th("gefunden", "Gefunden", "alle gesammelten Beiträge, auch gefilterte") }}
+    {{ th("7d", "7 Tage") }}
+    {{ th("gefiltert", "Gefiltert", "vom Relevanzfilter aussortiert, nicht öffentlich") }}
+    {{ th("vorgeprueft", "Vorgeprüft", "vom Modell vorgeprüft (Triage)") }}
+    <th title="ohne Modell abgehakt: zu alt (Rückstand) oder Parlaments-/Presse-Quelle">Ohne Prüfung</th>
+    {{ th("offen", "Offen", "noch nicht vorgeprüft") }}
+    {{ th("eskaliert", "Eskaliert", "wartet auf den Recherche-Agenten") }}
+    {{ th("recherchiert", "Recherchiert", "vom Recherche-Agenten untersucht") }}
+    {{ th("reaktionen", "Reaktionen", "Likes/Reposts/Antworten gemessen") }}
+    <th title="(vorgeprüft + recherchiert) / nicht gefilterte Beiträge">Quote</th>
+    {{ th("zuletzt", "Zuletzt") }}
+  </tr></thead>
+  <tbody>
+  {% for r in d.rows %}
+    <tr>
+      <td class="konto"><a href="/search?q={{ r.channel_or_account | urlencode }}" title="{{ r.channel_or_account }}">{{ r.channel_or_account | truncate(48, true, "…") }}</a></td>
+      <td>{{ r.source }}</td>
+      <td class="num">{{ r.gefunden }}</td><td class="num">{{ r["7d"] }}</td><td class="num">{{ r.gefiltert }}</td>
+      <td class="num">{{ r.vorgeprueft }}</td><td class="num">{{ r.ohne_pruefung }}</td><td class="num">{{ r.offen }}</td>
+      <td class="num">{{ r.eskaliert }}</td><td class="num">{{ r.recherchiert }}</td><td class="num">{{ r.reaktionen }}</td>
+      <td class="num">{{ ("%d %%" % r.quote) if r.quote is not none else "–" }}</td>
+      <td>{{ r.zuletzt.strftime("%d.%m.%y") if r.zuletzt else "–" }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="13">Keine Konten gefunden.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if d.rows %}{% set t = d.totals %}
+  <tfoot><tr>
+    <td>Summe ({{ d.shown }}{% if d.shown < d.total_accounts %} von {{ d.total_accounts }}{% endif %} Konten)</td><td></td>
+    <td class="num">{{ t.gefunden }}</td><td class="num">{{ t["7d"] }}</td><td class="num">{{ t.gefiltert }}</td>
+    <td class="num">{{ t.vorgeprueft }}</td><td class="num">{{ t.ohne_pruefung }}</td><td class="num">{{ t.offen }}</td>
+    <td class="num">{{ t.eskaliert }}</td><td class="num">{{ t.recherchiert }}</td><td class="num">{{ t.reaktionen }}</td>
+    <td></td><td></td>
+  </tr></tfoot>
+  {% endif %}
+</table>
+</div>
+<p class="meta">„Ohne Prüfung“ heißt nicht „verloren“: Die Beiträge sind gesammelt und öffentlich sichtbar, nur die interne
+  KI-Vorprüfung entfällt (älter als {{ "48" }} Stunden oder Parlaments-/Presse-Quelle).</p>
+{% endblock %}

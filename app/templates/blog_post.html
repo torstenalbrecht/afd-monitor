@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — AfD-Monitor Blog{% endblock %}
+{% block description %}{{ post.excerpt or post.title }}{% endblock %}
+{% block robots %}{{ "noindex, nofollow" if preview else "index, follow" }}{% endblock %}
+{% block og_title %}{{ post.title }}{% endblock %}
+{% block og_image %}/og/blog/{{ post.slug }}.png{% endblock %}
+{% block og_description %}{{ post.excerpt or post.title }}{% endblock %}
+{% block twitter_title %}{{ post.title }}{% endblock %}
+{% block twitter_description %}{{ post.excerpt or post.title }}{% endblock %}
+{% block head_extra %}<link rel="alternate" type="application/rss+xml" title="AfD-Monitor Blog" href="/blog/feed.xml">{% endblock %}
+{% block content %}
+<article class="legal-page statement-page blog-post">
+  {% if preview %}
+    <p class="blog-preview-hint">Vorschau · Status: <strong>{{ "veröffentlicht" if post.status == "published" else "Entwurf" }}</strong>
+      · <a href="/admin/blog">zurück zur Übersicht</a></p>
+  {% endif %}
+  <a href="/blog" class="back">&larr; Blog</a>
+  <h1>{{ post.title }}</h1>
+  <p class="meta">
+    <time datetime="{{ post.day.isoformat() }}">{{ post.day.strftime("%d.%m.%Y") }}</time>
+    · <span class="source-tag blog-kind-{{ post.kind }}">{{ labels.get(post.kind, "Beitrag") }}</span>
+    {% for t in tags %} <a class="blog-tag" href="/blog?tag={{ t | urlencode }}">#{{ t }}</a>{% endfor %}
+  </p>
+  <div class="blog-body">{{ body }}</div>
+</article>
+{% endblock %}

@@ -432,3 +432,20 @@ class CouncilPaper(Base):
     web_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     file_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class BlogPost(Base):
+    """Beitraege des Blogs unter /blog (Tagesberichte, Satire, eigene Texte)."""
+    __tablename__ = "blog_posts"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    slug: Mapped[str] = mapped_column(String(160), unique=True, index=True)
+    kind: Mapped[str] = mapped_column(String(32), default="tagesbericht")       # tagesbericht | satire | beitrag
+    title: Mapped[str] = mapped_column(String(300))
+    excerpt: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    body_md: Mapped[str] = mapped_column(Text)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    tags: Mapped[str] = mapped_column(String(300), default="")                 # kommagetrennt
+    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)  # draft | published
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

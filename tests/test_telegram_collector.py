@@ -134,3 +134,26 @@ def test_missing_username_paused_for_a_week(env, caplog, monkeypatch):
     c.collect()
     assert FakeClient.instances[1].resolved == []                 # weder AfD_Bund (gemerkt) noch der fehlende erneut
     assert "Gibt_es_nicht" in caplog.text                         # aber weiter in der Sammelwarnung
+
+
+class ChannelInvalidError(Exception):
+    pass
+
+
+def test_stale_cached_peer_is_forgotten_and_resolved_again(env, caplog, monkeypatch):
+    c, Session = env
+    chans = [Chan(1, "AfD_Bund")]
+    monkeypatch.setattr(T, "get_active_channels", lambda db, kind: chans)
+    from app.models import AppState
+    db = Session(); db.add(AppState(key=T.PEER_PREFIX + "afd_bund", value="1:999")); db.commit(); db.close()
+    real_iter = FakeClient.iter_messages
+
+    def iter_messages(self, peer, limit=200):
+        if peer.access_hash == 999:                    # alte Kennung vom frueheren Konto
+            raise ChannelInvalidError("Invalid channel object")
+        return real_iter(self, peer, limit)
+    monkeypatch.setattr(FakeClient, "iter_messages", iter_messages)
+    items = c.collect()
+    assert len(items) == 1 and FakeClient.instances[0].resolved == ["AfD_Bund"]
+    assert "ungueltig" in caplog.text and "Traceback" not in caplog.text
+    assert Session().get(AppState, T.PEER_PREFIX + "afd_bund").value.endswith(":42")   # neue Kennung gespeichert

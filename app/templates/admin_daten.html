@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Datenbestand{% endblock %}
+{% block content %}
+<h1>Datenbestand &amp; Rückstände</h1>
+<p class="meta">Stand {{ d.generated_at.strftime("%d.%m.%Y %H:%M") }} UTC{% if d.db_size %} · Datenbank {{ d.db_size }}{% endif %} ·
+  <a href="/admin/daten/konten"><strong>je Konto</strong></a> ·
+  öffentliche Zahlen: <a href="/statistik">/statistik</a> · Quellen-Zustand: <a href="/admin/health">Gesundheit</a></p>
+
+{% set b = d.backlog %}
+<div class="stats-tiles">
+  <article class="tile"><h2 class="tile-h">Triage offen</h2><p class="tile-big">{{ b.triage_offen }}</p>
+    <p class="meta">{% if b.triage_aelteste %}ältester vom {{ b.triage_aelteste.strftime("%d.%m. %H:%M") }}{% else %}nichts offen{% endif %}</p></article>
+  <article class="tile"><h2 class="tile-h">X ohne Reaktionen</h2><p class="tile-big">{{ b.x_ohne_reaktionen_7d }}</p>
+    <p class="meta">letzte 7 Tage (Nitter-Drosselung?)</p></article>
+  <article class="tile"><h2 class="tile-h">Link-Fehler</h2><p class="tile-big">{{ b.links_fehler_7d }}</p><p class="meta">7 Tage</p></article>
+  <article class="tile"><h2 class="tile-h">Kandidaten offen</h2><p class="tile-big">{{ b.kandidaten_offen if b.kandidaten_offen is not none else "–" }}</p>
+    <p class="meta"><a href="/admin/candidates">prüfen</a></p></article>
+  <article class="tile"><h2 class="tile-h">Blog-Entwürfe</h2><p class="tile-big">{{ b.blog_entwuerfe }}</p>
+    <p class="meta"><a href="/admin/blog">freigeben</a></p></article>
+  <article class="tile"><h2 class="tile-h">Gefiltert</h2><p class="tile-big">{{ b.gefiltert_7d }}</p><p class="meta">7 Tage, nicht öffentlich</p></article>
+</div>
+
+<div class="two-col">
+<section>
+  <h2>Eingang je Quelle</h2>
+  <table class="admin-table"><thead><tr><th>Quelle</th><th>48 h</th><th>7 Tage</th></tr></thead><tbody>
+  {% for src, (h48, d7) in d.inflow %}<tr><td>{{ src }}</td><td>{{ h48 }}</td><td>{{ d7 }}</td></tr>
+  {% else %}<tr><td colspan="3">Nichts erfasst.</td></tr>{% endfor %}
+  </tbody></table>
+  <p class="meta">Nach Erfassungszeit, also inklusive gefilterter Beiträge.</p>
+</section>
+<section>
+  <h2>Tabellen</h2>
+  <table class="admin-table"><thead><tr><th>Tabelle</th><th>Zeilen</th></tr></thead><tbody>
+  {% for t, n in d.tables %}<tr><td><code>{{ t }}</code></td><td>{{ "{:,}".format(n).replace(",", ".") if n is not none else "–" }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+</div>
+
+<section>
+  <h2>Neue Beiträge pro Woche</h2>
+  {% if d.growth %}{% set top = d.growth | map(attribute=1) | max %}
+  <ul class="bar-list">{% for wk, n in d.growth %}
+    <li><span class="bl-label">KW ab {{ wk.strftime("%d.%m.") }} <b>{{ "{:,}".format(n).replace(",", ".") }}</b></span>
+        <span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) if top else 0 }}%"></span></span></li>
+  {% endfor %}</ul>{% endif %}
+</section>
+{% endblock %}

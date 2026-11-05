@@ -64,6 +64,12 @@
       „🤖 KI-generierter Inhalt" gekennzeichnet.
     </li>
     <li>
+      <strong>Vorprüfung neuer Beiträge:</strong> Läuft mit Ollama auf unserem eigenen Server.
+      {% if triage_overflow() %}Kommt der Server nicht hinterher, übernimmt Anthropic Claude (Haiku) einen Teil; dabei werden
+      öffentliche Beiträge der beobachteten Partei- und Politikerkanäle an Anthropic übermittelt (Obergrenze pro Tag).
+      Antworten von Privatpersonen werden nie übermittelt.{% endif %}
+    </li>
+    <li>
       <strong>Link-Analysen:</strong> Kurze Zusammenfassungen verlinkter Artikel
       werden mit Ollama (Llama/Qwen-Modelle) erstellt.
     </li>

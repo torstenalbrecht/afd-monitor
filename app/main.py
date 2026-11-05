@@ -88,6 +88,14 @@ def _source_repo_url() -> str:
 
 templates.env.globals["source_repo_url"] = _source_repo_url
 
+
+def _triage_overflow() -> bool:
+    from app.config import get_settings
+    return (get_settings().triage_overflow or "").strip().lower() == "anthropic"
+
+
+templates.env.globals["triage_overflow"] = _triage_overflow
+
 ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "")
 # Ohne ADMIN_SECRET und ohne Cloudflare Access bleibt /admin GESPERRT. Nur fuer die lokale
 # Entwicklung (und die Tests) laesst sich das mit ADMIN_ALLOW_OPEN=1 bewusst abschalten.
@@ -275,7 +283,7 @@ class StatsMiddleware(BaseHTTPMiddleware):
             channel = "bot" if stats.is_bot(ua) else "onion" if host.endswith(".onion") else "web"
             stats.collector.record(
                 path, channel, ip=_client_ip(request), ua=ua,
-                referer=request.headers.get("referer", ""),
+                referer=request.headers.get("referer", ""), ref=request.query_params.get("ref", ""),
                 own_hosts={host[4:] if host.startswith("www.") else host, _site_host()})
             if stats.collector.due():
                 import asyncio
@@ -639,6 +647,12 @@ def robots_txt():
         "Allow: /kommunen\n"
         "Allow: /in-eigener-sache\n"
         "Allow: /methodik\n"
+        "Allow: /blog\n"
+        "Allow: /statistik\n"
+        "Allow: /presse\n"
+        "Allow: /bundesland\n"
+        "Allow: /thema\n"
+        "Allow: /og/\n"
         "Allow: /pgp.asc\n"
         "Allow: /programme\n"
         "Disallow: /admin/\n\n"
@@ -1045,7 +1059,355 @@ def methodik(request: Request):
         "methodik_stand": METHODIK_STAND,
         "llm_main_provider": (s.llm_provider or "").lower(),
         "llm_triage_provider": (s.llm_provider_triage or s.llm_provider or "").lower(),
+        "triage_overflow": (s.triage_overflow or "").strip().lower() == "anthropic",
     })
+
+
+# ── Landing-Pages: Bundesland und Thema ─────────────────────────────────────
+
+@app.get("/bundesland", response_class=HTMLResponse)
+def land_index_page(request: Request):
+    from app.landing import land_index
+    db = get_db()
+    try:
+        items = land_index(db)
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "landing_index.html", {
+        "items": items, "base": "/bundesland", "heading": "AfD in den Bundesländern",
+        "intro": "Öffentliche Kommunikation der AfD je Bundesland: Kanäle, Themen, Kommunen. Zahl = Beiträge der letzten 30 Tage."})
+
+
+@app.get("/bundesland/{slug}", response_class=HTMLResponse)
+def land_page_route(request: Request, slug: str):
+    from app.landing import land_page
+    db = get_db()
+    try:
+        d = land_page(db, slug.lower()[:40])
+    finally:
+        db.close()
+    if not d:
+        raise HTTPException(404)
+    return templates.TemplateResponse(request, "landing_land.html", {"d": d})
+
+
+@app.get("/thema", response_class=HTMLResponse)
+def theme_index_page(request: Request):
+    from app.landing import THEME_INDEX_SIZE, themes
+    db = get_db()
+    try:
+        t = themes(db)
+    finally:
+        db.close()
+    items = sorted(((slug, kw, n) for slug, (kw, n) in t.items()), key=lambda r: -r[2])[:THEME_INDEX_SIZE]
+    return templates.TemplateResponse(request, "landing_index.html", {
+        "items": items, "base": "/thema", "heading": "Themen",
+        "intro": "Die häufigsten Stichwörter in AfD-Kanälen der letzten 90 Tage. Zahl = Beiträge mit diesem Stichwort."})
+
+
+@app.get("/thema/{slug}", response_class=HTMLResponse)
+def theme_page_route(request: Request, slug: str):
+    from app.landing import theme_page
+    db = get_db()
+    try:
+        d = theme_page(db, slug.lower()[:60])
+    finally:
+        db.close()
+    if not d:
+        raise HTTPException(404)
+    return templates.TemplateResponse(request, "landing_theme.html", {"d": d})
+
+
+@app.get("/og/bundesland/{slug}.png")
+def og_land(slug: str):
+    from app import og
+    from app.landing import land_page
+    db = get_db()
+    try:
+        d = land_page(db, slug.lower()[:40])
+    finally:
+        db.close()
+    if not d:
+        raise HTTPException(404)
+    return _png(og.render(f"AfD in {d['name']}: was öffentlich gesagt wird", "Bundesland",
+                          og.fmt(d["counts"]["d30"]), "Beiträge in 30 Tagen"))
+
+
+@app.get("/og/thema/{slug}.png")
+def og_theme(slug: str):
+    from app import og
+    from app.landing import theme_page
+    db = get_db()
+    try:
+        d = theme_page(db, slug.lower()[:60])
+    finally:
+        db.close()
+    if not d:
+        raise HTTPException(404)
+    return _png(og.render(f"AfD und „{d['keyword']}“", "Thema", og.fmt(d["counts"]["d30"]), "Beiträge in 30 Tagen"))
+
+
+@app.get("/presse", response_class=HTMLResponse)
+def presse_page(request: Request):
+    from app.config import get_settings
+    from app.stats_public import public_stats
+    cfg = get_settings()
+    db = get_db()
+    try:
+        s = public_stats(db)
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "presse.html", {
+        "s": s, "today": datetime.now(timezone.utc).date(), "contact_email": cfg.contact_email,
+        "pgp": _pgp_public_key() is not None, "signal": cfg.signal_link})
+
+
+# ── Vorschaubilder (Open Graph) ─────────────────────────────────────────────
+
+def _png(data: bytes) -> Response:
+    return Response(data, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/og/default.png")
+def og_default():
+    from app import og
+    return _png(og.render("Was die AfD öffentlich sagt – belegt, durchsuchbar, offen.", "Unabhängiges Monitoring"))
+
+
+@app.get("/og/statistik.png")
+def og_statistik():
+    from app import og
+    from app.stats_public import public_stats
+    db = get_db()
+    try:
+        o = public_stats(db)["overview"]
+    finally:
+        db.close()
+    return _png(og.render("Was der AfD-Monitor erfasst: Quellen, Regionen, Themen, Koordination", "Statistik",
+                          og.fmt(o["last30"]), "Beiträge in 30 Tagen"))
+
+
+@app.get("/og/summary/{summary_date}.png")
+def og_summary(summary_date: date, bundesland: str = None):
+    from app import og
+    db = get_db()
+    try:
+        s = db.scalars(select(DailySummary).where(DailySummary.summary_date == summary_date,
+                                                  DailySummary.bundesland == bundesland)).first()
+    finally:
+        db.close()
+    if not s:
+        raise HTTPException(404)
+    where = f" · {bundesland}" if bundesland else ""
+    return _png(og.render(f"Presseschau vom {summary_date:%d.%m.%Y}{where}", "KI-gestützte Tagesauswertung",
+                          og.fmt(s.post_count or 0), "ausgewertete Beiträge"))
+
+
+@app.get("/og/blog/{slug}.png")
+def og_blog(slug: str):
+    from app import og
+    from app.blog import store
+    db = get_db()
+    try:
+        p = store.by_slug(db, slug)
+    finally:
+        db.close()
+    if not p:
+        raise HTTPException(404)
+    return _png(og.render(p.title, f"Blog · {store.KIND_LABEL.get(p.kind, 'Beitrag')} · {p.day:%d.%m.%Y}"))
+
+
+@app.get("/statistik", response_class=HTMLResponse)
+def statistik_page(request: Request):
+    from app.stats_public import public_stats
+    db = get_db()
+    try:
+        s = public_stats(db)
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "statistik.html", {"s": s})
+
+
+@app.get("/api/v1/statistik", tags=["API"])
+def api_statistik():
+    """Kennzahlen der Seite /statistik als JSON (alle 15 Minuten neu berechnet)."""
+    from app.stats_public import public_stats
+    db = get_db()
+    try:
+        s = dict(public_stats(db))
+    finally:
+        db.close()
+    s["generated_at"] = s["generated_at"].isoformat()
+    o = dict(s["overview"])
+    o["first"] = o["first"].isoformat() if o.get("first") else None
+    s["overview"] = o
+    return s
+
+
+@app.get("/admin/daten", response_class=HTMLResponse)
+def admin_daten(request: Request):
+    from app.stats_public import admin_stats
+    db = get_db()
+    try:
+        d = admin_stats(db)
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "admin_daten.html", {"d": d})
+
+
+@app.get("/admin/daten/konten")
+def admin_daten_konten(request: Request, q: str = "", quelle: str = "", sort: str = "gefunden", format: str = ""):
+    """Je Kanal/Account: gefunden, gefiltert, vorgeprueft, recherchiert, Reaktionen. ?format=csv fuer Export."""
+    from app.stats_public import account_stats
+    q = q.strip()[:80]
+    db = get_db()
+    try:
+        d = account_stats(db, q=q, source=quelle.strip()[:40], sort=sort, limit=5000 if format == "csv" else 300)
+    finally:
+        db.close()
+    if format == "csv":
+        import csv
+        import io
+        buf = io.StringIO()
+        cols = ["channel_or_account", "source", "gefunden", "7d", "gefiltert", "vorgeprueft", "ohne_pruefung", "offen",
+                "eskaliert", "recherchiert", "relevant", "reaktionen", "quote", "zuletzt"]
+        w = csv.writer(buf, delimiter=";")
+        w.writerow(cols)
+        for r in d["rows"]:
+            w.writerow([r["zuletzt"].isoformat() if k == "zuletzt" and r[k] else r[k] for k in cols])
+        return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="konten-statistik.csv"'})
+    return templates.TemplateResponse(request, "admin_konten.html", {"d": d})
+
+
+# ── Blog (afd-monitor.de/blog) ──────────────────────────────────────────────
+
+@app.get("/blog", response_class=HTMLResponse)
+def blog_index(request: Request, seite: int = 1, tag: str = "", art: str = ""):
+    from app.blog import store
+    seite = max(1, min(seite, 1000))
+    tag = re.sub(r"[^\w-]", "", tag)[:40]
+    db = get_db()
+    try:
+        posts, total = store.published(db, seite, tag, art)
+    finally:
+        db.close()
+    pages = max(1, -(-total // store.PAGE_SIZE))
+    return templates.TemplateResponse(request, "blog_list.html", {
+        "posts": posts, "seite": seite, "pages": pages, "tag": tag, "art": art if art in store.KIND_LABEL else "",
+        "labels": store.KIND_LABEL, "tag_list": store.tag_list})
+
+
+@app.get("/blog/feed.xml")
+def blog_feed():
+    from app.blog import store
+    from app.seo import SITE
+    db = get_db()
+    try:
+        posts, _ = store.published(db, 1)
+    finally:
+        db.close()
+    items = ""
+    for p in posts:
+        url = f"{SITE}/blog/{p.slug}"
+        when = (p.published_at or datetime(p.day.year, p.day.month, p.day.day, tzinfo=timezone.utc))
+        items += (f"  <item><title>{_rss_escape(p.title)}</title><link>{_rss_escape(url)}</link>"
+                  f"<guid isPermaLink=\"true\">{_rss_escape(url)}</guid>"
+                  f"<pubDate>{when.strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate>"
+                  f"<description>{_rss_escape(p.excerpt or '')}</description></item>\n")
+    xml = (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n'
+           f'  <title>AfD-Monitor Blog</title>\n  <link>{SITE}/blog</link>\n'
+           f'  <description>Tagesberichte und Einordnungen des AfD-Monitors.</description>\n'
+           f'  <language>de</language>\n{items}</channel></rss>\n')
+    return Response(xml, media_type="application/rss+xml; charset=utf-8")
+
+
+@app.get("/blog/{slug}", response_class=HTMLResponse)
+def blog_post(request: Request, slug: str):
+    from app.blog import store
+    db = get_db()
+    try:
+        post = store.by_slug(db, slug)
+    finally:
+        db.close()
+    if not post:
+        raise HTTPException(404)
+    return templates.TemplateResponse(request, "blog_post.html", {
+        "post": post, "body": _tc.safe_markdown(post.body_md), "labels": store.KIND_LABEL,
+        "tags": store.tag_list(post.tags), "preview": False})
+
+
+@app.get("/admin/blog", response_class=HTMLResponse)
+def admin_blog(request: Request):
+    from app.blog import store
+    from app.models import BlogPost
+    db = get_db()
+    try:
+        posts = list(db.scalars(select(BlogPost).order_by(BlogPost.day.desc(), BlogPost.created_at.desc()).limit(200)))
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "admin_blog.html", {"posts": posts, "labels": store.KIND_LABEL})
+
+
+@app.get("/admin/blog/{slug}", response_class=HTMLResponse)
+def admin_blog_preview(request: Request, slug: str):
+    from app.blog import store
+    db = get_db()
+    try:
+        post = store.by_slug(db, slug, include_drafts=True)
+    finally:
+        db.close()
+    if not post:
+        raise HTTPException(404)
+    return templates.TemplateResponse(request, "blog_post.html", {
+        "post": post, "body": _tc.safe_markdown(post.body_md), "labels": store.KIND_LABEL,
+        "tags": store.tag_list(post.tags), "preview": True})
+
+
+@app.get("/admin/blog/{slug}/newsletter")
+def admin_blog_newsletter(slug: str, format: str = "html"):
+    """Versandfertige Fassung eines Beitrags fuer den Newsletter (HTML zum Einfuegen oder reiner Text)."""
+    from app.blog import store
+    from app.blog.weekly import newsletter_html, newsletter_text
+    from app.seo import SITE
+    db = get_db()
+    try:
+        post = store.by_slug(db, slug, include_drafts=True)
+    finally:
+        db.close()
+    if not post:
+        raise HTTPException(404)
+    url = f"{SITE}/blog/{post.slug}"
+    if format == "txt":
+        return PlainTextResponse(newsletter_text(post.title, post.body_md, url))
+    return HTMLResponse(newsletter_html(post.title, post.body_md, url))
+
+
+@app.post("/admin/blog/{slug}/{action}")
+def admin_blog_action(slug: str, action: str):
+    from app.blog import store
+    if action not in ("publish", "unpublish", "delete"):
+        raise HTTPException(404)
+    db = get_db()
+    try:
+        post = store.by_slug(db, slug, include_drafts=True)
+        if not post:
+            raise HTTPException(404)
+        if action == "delete":
+            db.delete(post)
+        elif action == "publish":
+            if post.status != "published":
+                post.published_at = datetime.now(timezone.utc)
+            post.status = "published"
+        else:
+            post.status = "draft"
+        post_updated = datetime.now(timezone.utc)
+        if action != "delete":
+            post.updated_at = post_updated
+        db.commit()
+    finally:
+        db.close()
+    return RedirectResponse("/admin/blog", status_code=303)
 
 
 @app.get("/in-eigener-sache", response_class=HTMLResponse)
@@ -1434,6 +1796,21 @@ templates.env.filters["plain"] = _tc.html_to_text
 templates.env.filters["headline"] = _tc.safe_headline
 templates.env.filters["feedlinks"] = _tc.links
 templates.env.filters["safe_href"] = _tc.safe_href
+
+
+def _theme_slug(k):
+    from app.landing import theme_slug
+    return theme_slug(k or "")
+
+
+def _land_slug(name):
+    from app.landing import LAND_BY_SLUG, _slugify
+    s = _slugify(name or "")
+    return s if s in LAND_BY_SLUG else ""
+
+
+templates.env.filters["theme_slug"] = _theme_slug
+templates.env.filters["land_slug"] = _land_slug
 
 
 @app.get("/narrative", response_class=HTMLResponse)

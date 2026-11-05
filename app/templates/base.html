@@ -15,19 +15,20 @@
   <meta property="og:description" content="{% block og_description %}Tagesaktuelle Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
   <meta property="og:url" content="https://afd-monitor.de{{ request.url.path }}">
   <meta property="og:locale" content="de_DE">
-  <meta property="og:image" content="https://afd-monitor.de/static/og-image.svg">
+  <meta property="og:image" content="https://afd-monitor.de{% block og_image %}/og/default.png{% endblock %}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{% block twitter_title %}AfD-Monitor{% endblock %}">
   <meta name="twitter:description" content="{% block twitter_description %}Tagesaktuelle Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
-  <meta name="twitter:image" content="https://afd-monitor.de/static/og-image.svg">
+  <meta name="twitter:image" content="https://afd-monitor.de{{ self.og_image() | trim }}">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebSite","name":"AfD-Monitor",
    "url":"https://afd-monitor.de","inLanguage":"de",
    "author":{"@type":"Person","name":"Toddi Albrecht","url":"https://torstenalbrecht.com"}}
   </script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  {% block head_extra %}{% endblock %}
   <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
   <script>
     function getCsrfToken(){
@@ -60,8 +61,9 @@
       {# ── Hauptnavigation: fuenf Bereiche (reines CSS, kein JS) ───────────── #}
       {% set path = request.url.path %}
       {% set nav_groups = [
-        {"label": "Lagebild", "match": ["/trends", "/archiv", "/summaries", "/search", "/reaktionen"], "items": [
-          ("/", "Karte"), ("/trends", "Trends"), ("/reaktionen", "Reaktionen"), ("/archiv", "Archiv")]},
+        {"label": "Lagebild", "match": ["/trends", "/archiv", "/summaries", "/search", "/reaktionen", "/statistik", "/bundesland", "/thema"], "items": [
+          ("/", "Karte"), ("/bundesland", "Bundesländer"), ("/thema", "Themen"), ("/trends", "Trends"),
+          ("/reaktionen", "Reaktionen"), ("/statistik", "Statistik"), ("/archiv", "Archiv")]},
         {"label": "Akteure", "match": ["/persons", "/cross-partei", "/coordination", "/youtube", "/werbung"], "items": [
           ("/persons", "Personen"), ("/cross-partei", "Parteien"),
           ("/coordination", "Koordination"), ("/youtube", "YouTube"), ("/werbung", "Werbeanzeigen")]},
@@ -70,6 +72,7 @@
           ("/kommunen", "Kommunen"), ("/anfragen", "Anfragen"), ("/programme", "Programme")]},
         {"label": "Einordnung", "match": ["/faktenchecks", "/narrative"], "items": [
           ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks")]},
+        {"label": "Blog", "match": ["/blog"], "items": [("/blog", "Blog")]},
         {"label": "Widerstand", "match": ["/widerstand"], "cls": "nav-resist", "items": [
           ("/widerstand", "Demo-Termine")]},
       ] %}
@@ -116,7 +119,9 @@
     <a href="/admin/youtube">YouTube</a>
     <a href="/admin/widerstand">Widerstand</a>
     <a href="/admin/health">&#129658; Gesundheit</a>
-    <a href="/admin/statistik">&#128202; Statistik</a>
+    <a href="/admin/statistik">&#128202; Besuche</a>
+    <a href="/admin/daten">&#128451; Daten</a>
+    <a href="/admin/blog">Blog</a>
     <a href="/admin/changelog">Changelog</a>
     <a href="/admin/social-draft">&#128247; Social Draft</a>
   </nav>
@@ -137,8 +142,9 @@
       <a href="/kontakt">Kontakt</a>
       {% if leaks().on %}<a href="/hinweis">&#128274; Anonymer Hinweis</a>{% endif %}
       <a href="/methodik">Methodik</a>
+      <a href="/presse">Presse</a>
       <a href="/in-eigener-sache">In eigener Sache</a>
-      {% if source_repo_url() %}<a href="{{ (source_repo_url()) | safe_href }}" rel="noopener">Quellcode</a>{% endif %}
+      {% if source_repo_url() %}<a href="{{ (source_repo_url()) | safe_href }}" target="_blank" rel="noopener noreferrer">Quellcode</a>{% endif %}
       <a href="/impressum">Impressum</a>
       <a href="/datenschutz">Datenschutz</a>
       <a href="/changelog">Changelog</a>
@@ -154,6 +160,10 @@
         &#129869; Tor .onion
       </a>
     </div>
+    <p class="footer-independent">
+      <strong>Unabhängiges Projekt.</strong> Der AfD-Monitor wird nicht von der AfD betrieben und steht in keiner Verbindung
+      zur Partei. Er dokumentiert ihre öffentliche Kommunikation mit Quellenangaben – <a href="/methodik">so arbeiten wir</a>.
+    </p>
     <p class="footer-ki">
       🤖 Teile dieser Website werden mit KI-Unterstützung erstellt (Anthropic Claude, Ollama/Llama).
       KI-generierte Inhalte sind entsprechend gekennzeichnet.

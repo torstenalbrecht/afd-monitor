@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Statistik — AfD-Monitor{% endblock %}
+{% block description %}Was der AfD-Monitor erfasst: Beiträge im Zeitverlauf, Quellen, Bundesländer, Themen, Koordination, Parlamente und Faktenchecks.{% endblock %}
+{% block og_image %}/og/statistik.png{% endblock %}
+{% block content %}
+{% set o = s.overview %}
+<section class="stats-page">
+  <h1>Statistik</h1>
+  <p class="meta">Was der Monitor erfasst · letzte {{ s.days }} Tage · Stand {{ s.generated_at.strftime("%d.%m.%Y %H:%M") }} UTC ·
+    Wie gezählt wird: <a href="/methodik">Methodik</a></p>
+
+  <div class="stats-tiles">
+    <article class="tile"><h2 class="tile-h">Beiträge gesamt</h2>
+      <p class="tile-big">{{ "{:,}".format(o.total).replace(",", ".") }}</p>
+      {% if o.first %}<p class="meta">seit {{ o.first.strftime("%d.%m.%Y") }}</p>{% endif %}</article>
+    <article class="tile"><h2 class="tile-h">Letzte 30 Tage</h2>
+      <p class="tile-big">{{ "{:,}".format(o.last30).replace(",", ".") }}</p>
+      <p class="meta">davon {{ "{:,}".format(o.umfeld30).replace(",", ".") }} aus Umfeld-Medien</p></article>
+    <article class="tile"><h2 class="tile-h">Beobachtete Kanäle</h2>
+      <p class="tile-big">{{ o.channels or "–" }}</p><p class="meta">aktiv</p></article>
+    <article class="tile"><h2 class="tile-h">Faktenchecks</h2>
+      <p class="tile-big">{{ s.faktenchecks.total if s.faktenchecks.total is not none else "–" }}</p>
+      <p class="meta">{% if s.faktenchecks.posts is not none %}{{ s.faktenchecks.posts }} Beiträge mit möglichem Treffer{% endif %}</p></article>
+  </div>
+
+  <section>
+    <h2>Beiträge pro Tag nach Quelle</h2>
+    {% if s.timeline.series %}
+      <div class="chart-box chart-tall"><canvas id="timeline" aria-label="Beiträge pro Tag nach Quelle" role="img"></canvas></div>
+      <p class="meta">Anteile der letzten 30 Tage:
+        {% for g, n in s.groups30 %}{{ g }} {{ "{:,}".format(n).replace(",", ".") }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% else %}<p class="empty">Noch keine Daten.</p>{% endif %}
+  </section>
+
+  <div class="two-col">
+    <section>
+      <h2>Bundesländer <span class="meta">(30 Tage)</span></h2>
+      {% if s.regionen %}{% set top = s.regionen[0][1] %}
+        <ul class="bar-list">{% for name, n in s.regionen %}
+          <li><span class="bl-label">{% set ls = name | land_slug %}{% if ls %}<a href="/bundesland/{{ ls }}">{{ name }}</a>{% else %}{{ name }}{% endif %} <b>{{ n }}</b></span><span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) }}%"></span></span></li>
+        {% endfor %}</ul>
+        <p class="meta">Nur Beiträge von Kanälen, die eindeutig einem Landes- oder Kreisverband zugeordnet sind.</p>
+      {% else %}<p class="empty">Keine regional zugeordneten Beiträge.</p>{% endif %}
+    </section>
+    <section>
+      <h2>Häufigste Stichwörter <span class="meta">(30 Tage)</span></h2>
+      {% if s.keywords %}{% set top = s.keywords[0][1] %}
+        <ul class="bar-list">{% for k, n in s.keywords %}
+          <li><span class="bl-label"><a href="/thema/{{ k | theme_slug }}">{{ k }}</a> <b>{{ n }}</b></span><span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) }}%"></span></span></li>
+        {% endfor %}</ul>
+        <p class="meta">Treffer des Relevanzfilters. Mehr dazu unter <a href="/trends">Trends</a> und <a href="/narrative">Narrative</a>.</p>
+      {% else %}<p class="empty">Keine Stichwort-Treffer.</p>{% endif %}
+    </section>
+  </div>
+
+  <section>
+    <h2>Koordinierte Beiträge pro Woche</h2>
+    {% if s.coordination.labels %}
+      <div class="chart-box chart-short"><canvas id="coord" aria-label="Koordinations-Cluster pro Woche" role="img"></canvas></div>
+      <p class="meta">Cluster = wortgleicher Text in mindestens zwei Kanälen binnen 24 Stunden; auffällig ab drei Kanälen.
+        Details: <a href="/coordination">Koordination</a>.</p>
+    {% else %}<p class="empty">Im Zeitraum keine Cluster.</p>{% endif %}
+  </section>
+
+  <section>
+    <h2>Parlamente, Kommunen, Werbung <span class="meta">({{ s.days }} Tage)</span></h2>
+    {% set p = s.parlament %}
+    <div class="stats-tiles">
+      <article class="tile"><h2 class="tile-h">Bundestag</h2><p class="tile-big">{{ p.bundestag }}</p>
+        <p class="meta"><a href="/bundestag">Drucksachen &amp; Reden</a></p></article>
+      <article class="tile"><h2 class="tile-h">Landtage</h2><p class="tile-big">{{ p.landtage }}</p>
+        <p class="meta"><a href="/landtage">Dokumente</a></p></article>
+      <article class="tile"><h2 class="tile-h">Kommunen</h2><p class="tile-big">{{ p.kommunal or 0 }}</p>
+        <p class="meta"><a href="/kommunen">Vorlagen</a>{% if p.kommunen %} aus {{ p.kommunen }} Räten{% endif %}</p></article>
+      <article class="tile"><h2 class="tile-h">Abstimmungen</h2><p class="tile-big">{{ p.abstimmungen or 0 }}</p>
+        <p class="meta"><a href="/abstimmungen">erfasst</a> (gesamt)</p></article>
+      <article class="tile"><h2 class="tile-h">Werbeanzeigen</h2><p class="tile-big">{{ p.anzeigen or 0 }}</p>
+        <p class="meta"><a href="/werbung">Meta</a></p></article>
+    </div>
+  </section>
+
+  {% if s.faktenchecks.quellen %}
+  <section>
+    <h2>Faktenchecks nach Redaktion <span class="meta">({{ s.days }} Tage)</span></h2>
+    {% set top = s.faktenchecks.quellen[0][1] %}
+    <ul class="bar-list">{% for q, n in s.faktenchecks.quellen %}
+      <li><span class="bl-label">{{ q }} <b>{{ n }}</b></span><span class="bl-bar"><span style="width:{{ (n / top * 100) | round(0) }}%"></span></span></li>
+    {% endfor %}</ul>
+    <p class="meta">Neu gesammelte Faktenchecks. Eine Zuordnung zu Beiträgen ist ein Hinweis, kein Urteil: <a href="/faktenchecks">Faktenchecks</a>.</p>
+  </section>
+  {% endif %}
+
+  <p class="meta">Die Zahlen werden alle 15 Minuten neu berechnet. Sie zeigen, was der Monitor erfasst hat, nicht die gesamte
+    Kommunikation der Partei: Lücken entstehen, wenn Plattformen Zugänge sperren oder Quellen ausfallen.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function () {
+  const css = getComputedStyle(document.documentElement);
+  Chart.defaults.color = css.getPropertyValue("--muted").trim() || "#666";
+  Chart.defaults.borderColor = css.getPropertyValue("--border").trim() || "#e0e0e0";
+  const palette = {"Telegram": "#2a9fd6", "X": "#64748b", "Websites": "#0f6e56", "TikTok/YouTube": "#d85a30",
+                   "Parlamente": "#7f77dd", "Presse": "#c2a100"};
+  const tl = {{ s.timeline | tojson }};
+  if (tl.labels.length && document.getElementById("timeline")) {
+    new Chart(document.getElementById("timeline"), {
+      type: "bar",
+      data: { labels: tl.labels.map(d => d.slice(8, 10) + "." + d.slice(5, 7) + "."),
+              datasets: Object.entries(tl.series).map(([k, v]) => ({ label: k, data: v, backgroundColor: palette[k] || "#999", borderWidth: 0 })) },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom" } },
+                 scales: { x: { stacked: true, ticks: { maxTicksLimit: 12 } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+  }
+  const co = {{ s.coordination | tojson }};
+  if (co.labels.length && document.getElementById("coord")) {
+    new Chart(document.getElementById("coord"), {
+      type: "bar",
+      data: { labels: co.labels.map(d => "KW ab " + d.slice(8, 10) + "." + d.slice(5, 7) + "."),
+              datasets: [{ label: "Cluster", data: co.clusters, backgroundColor: "#94a3b8" },
+                         { label: "auffällig (≥ 3 Kanäle)", data: co.alerts, backgroundColor: "#b91c1c" }] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom" } },
+                 scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+  }
+})();
+</script>
+{% endblock %}
