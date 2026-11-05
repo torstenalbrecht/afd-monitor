@@ -73,6 +73,16 @@ class Settings(BaseSettings):
     signal_url: str = ""
     signal_username: str = ""
     contact_email: str = "kontakt@afd-monitor.de"
+    # Newsletter (Versand ueber den eigenen Mailserver per SMTP). Leer = Anmeldung ausgeblendet.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True          # Port 587 mit STARTTLS; bei Port 465 auf false und smtp_ssl true
+    smtp_ssl: bool = False
+    newsletter_from: str = ""           # z. B. "AfD-Monitor <newsletter@afd-monitor.de>"
+    newsletter_reply_to: str = ""
+    newsletter_auto_send: bool = False  # true = Wochenbericht montags automatisch verschicken (Job newsletter_send)
     # GlobaLeaks: anonymer Hinweisgeber-Briefkasten (eigene Instanz). Leer = nirgends angezeigt.
     # Oeffentliches Quellcode-Repo (Methodik-Seite, Footer). Leer = kein Link.
     source_repo_url: str = ""

@@ -76,6 +76,9 @@
         {"label": "Widerstand", "match": ["/widerstand"], "cls": "nav-resist", "items": [
           ("/widerstand", "Demo-Termine")]},
       ] %}
+      {% if newsletter_on() %}
+        {% set nav_groups = nav_groups[:5] + [{"label": "Newsletter", "match": ["/newsletter"], "items": [("/newsletter", "Newsletter")]}] + nav_groups[5:] %}
+      {% endif %}
       <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menue">
       <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
       <nav class="nav" aria-label="Hauptnavigation">
@@ -122,6 +125,7 @@
     <a href="/admin/statistik">&#128202; Besuche</a>
     <a href="/admin/daten">&#128451; Daten</a>
     <a href="/admin/blog">Blog</a>
+    <a href="/admin/newsletter">Newsletter</a>
     <a href="/admin/changelog">Changelog</a>
     <a href="/admin/social-draft">&#128247; Social Draft</a>
   </nav>
@@ -143,6 +147,7 @@
       {% if leaks().on %}<a href="/hinweis">&#128274; Anonymer Hinweis</a>{% endif %}
       <a href="/methodik">Methodik</a>
       <a href="/presse">Presse</a>
+      {% if newsletter_on() %}<a href="/newsletter">Newsletter</a>{% endif %}
       <a href="/in-eigener-sache">In eigener Sache</a>
       {% if source_repo_url() %}<a href="{{ (source_repo_url()) | safe_href }}" target="_blank" rel="noopener noreferrer">Quellcode</a>{% endif %}
       <a href="/impressum">Impressum</a>

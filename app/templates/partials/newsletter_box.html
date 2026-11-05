@@ -1,0 +1,19 @@
+{% if newsletter_on() %}
+<aside class="nl-box" aria-labelledby="nl-box-h">
+  <h2 id="nl-box-h">Per Mail lesen</h2>
+  <p>Den Tagesbericht jeden Morgen oder den Wochenbericht am Montag – kostenlos, ohne Tracking, jederzeit abbestellbar.</p>
+  <form method="post" action="/newsletter" class="nl-form">
+    <label class="visually-hidden" for="nl-email-{{ nl_id|default('b') }}">E-Mail-Adresse</label>
+    <input id="nl-email-{{ nl_id|default('b') }}" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="deine@adresse.de">
+    <input type="text" name="website" class="nl-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input type="hidden" name="zustimmung" value="1">
+    <span class="nl-choice">
+      <label><input type="checkbox" name="taeglich" value="1"> täglich</label>
+      <label><input type="checkbox" name="woechentlich" value="1" checked> wöchentlich</label>
+    </span>
+    <button type="submit">Bestellen</button>
+  </form>
+  <p class="nl-small">Du bekommst erst eine Bestätigungsmail. Mit dem Absenden stimmst du dem Versand zu –
+    <a href="/datenschutz#newsletter">Datenschutz</a>.</p>
+</aside>
+{% endif %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Newsletter — AfD-Monitor{% endblock %}
+{% block description %}Der AfD-Monitor per E-Mail: der Tagesbericht jeden Morgen und/oder der Wochenbericht am Montag. Kostenlos, ohne Tracking.{% endblock %}
+{% block robots %}{{ "noindex, nofollow" if state else "index, follow" }}{% endblock %}
+{% block content %}
+<article class="legal-page statement-page newsletter-page">
+  <h1>Newsletter</h1>
+  {% if state == "sent" %}
+    <p class="nl-msg nl-ok"><strong>Fast geschafft.</strong> Wir haben dir eine Mail mit einem Bestätigungslink geschickt.
+      Erst wenn du ihn anklickst, bekommst du den Newsletter. Keine Mail da? Schau im Spam-Ordner nach.</p>
+  {% elif state == "confirmed" %}
+    <p class="nl-msg nl-ok"><strong>Danke, du bist angemeldet.</strong> In jeder Ausgabe steht ein Link, über den du
+      die Auswahl ändern oder abbestellen kannst.</p>
+    <p><a href="/blog">Bisherige Berichte im Blog lesen</a></p>
+  {% elif state == "manage" %}
+    {% if not sub.active %}<p class="nl-msg">Du bist gerade abgemeldet. Wähle unten aus, um wieder etwas zu bekommen.</p>{% endif %}
+    <form method="post" action="/newsletter/einstellungen/{{ token }}" class="nl-form nl-form-page">
+      <fieldset class="nl-fieldset"><legend>Was möchtest du bekommen?</legend>
+        <label class="nl-consent"><input type="checkbox" name="taeglich" value="1" {% if sub.daily and sub.active %}checked{% endif %}>
+          <span><strong>Tagesbericht</strong> – jeden Morgen der Bericht zum Vortag aus dem Blog</span></label>
+        <label class="nl-consent"><input type="checkbox" name="woechentlich" value="1" {% if sub.weekly and sub.active %}checked{% endif %}>
+          <span><strong>Wochenbericht</strong> – montags die Zahlen der Vorwoche</span></label>
+      </fieldset>
+      <button type="submit">Auswahl speichern</button>
+    </form>
+    {% if sub.active %}
+    <form method="post" action="/newsletter/abmelden/{{ token }}"><button type="submit" class="nl-button nl-button-quiet">Ganz abbestellen</button></form>
+    {% endif %}
+  {% elif state == "saved" %}
+    <p class="nl-msg nl-ok"><strong>Gespeichert.</strong> Ab der nächsten Ausgabe gilt deine neue Auswahl.</p>
+  {% elif state == "unsubscribed" %}
+    <p class="nl-msg nl-ok"><strong>Du bist abgemeldet.</strong> Wir schicken dir nichts mehr. Deine Adresse wird
+      in den nächsten 30 Tagen gelöscht.</p>
+  {% elif state == "badtoken" %}
+    <p class="nl-msg nl-err">Dieser Link ist ungültig oder abgelaufen. Unbestätigte Anmeldungen löschen wir nach 7 Tagen –
+      melde dich einfach neu an.</p>
+  {% elif state == "invalid" %}
+    <p class="nl-msg nl-err">Das sieht nicht nach einer gültigen E-Mail-Adresse aus.</p>
+  {% elif state == "nochoice" %}
+    <p class="nl-msg nl-err">Bitte wähle mindestens eine Ausgabe: Tagesbericht oder Wochenbericht.</p>
+  {% elif state == "consent" %}
+    <p class="nl-msg nl-err">Bitte bestätige, dass wir dir den Newsletter schicken dürfen.</p>
+  {% elif state == "limit" %}
+    <p class="nl-msg nl-err">Zu viele Versuche. Bitte probier es in einer Stunde noch einmal.</p>
+  {% elif state == "off" %}
+    <p class="nl-msg nl-err">Der Newsletter ist gerade nicht verfügbar.</p>
+  {% endif %}
+
+  {% if state in ("", "invalid", "consent", "nochoice", "badtoken", "unsubscribed") %}
+    {% if nl_on %}
+    <p>Den AfD-Monitor gibt es auch per Mail – kostenlos, werbefrei, ohne Tracking, mit Links zu allen Quellen:</p>
+    <form method="post" action="/newsletter" class="nl-form nl-form-page">
+      <label for="nl-email">E-Mail-Adresse</label>
+      <input id="nl-email" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="deine@adresse.de">
+      <input type="text" name="website" class="nl-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <fieldset class="nl-fieldset"><legend>Was möchtest du bekommen?</legend>
+        <label class="nl-consent"><input type="checkbox" name="taeglich" value="1">
+          <span><strong>Tagesbericht</strong> – jeden Morgen der Bericht zum Vortag, wie er im <a href="/blog?art=tagesbericht">Blog</a> steht</span></label>
+        <label class="nl-consent"><input type="checkbox" name="woechentlich" value="1" checked>
+          <span><strong>Wochenbericht</strong> – montags die Zahlen der Vorwoche: Beiträge, Themen, Kampagnen, Parlamente, Faktenchecks</span></label>
+      </fieldset>
+      <label class="nl-consent"><input type="checkbox" name="zustimmung" value="1" required>
+        Ich möchte die gewählten Ausgaben per E-Mail bekommen. Abbestellen geht jederzeit mit einem Klick.</label>
+      <button type="submit">Newsletter bestellen</button>
+    </form>
+    <h2>Was mit deiner Adresse passiert</h2>
+    <ul>
+      <li>Wir speichern nur die E-Mail-Adresse und wann du dich an-, ab- oder bestätigt hast. Keine IP-Adresse.</li>
+      <li>Kein Öffnungs- oder Klick-Tracking, keine Zählpixel, kein externer Versanddienst – die Mails kommen von unserem eigenen Server.</li>
+      <li>Ohne Bestätigung (Double-Opt-in) schicken wir nichts; unbestätigte Adressen löschen wir nach 7 Tagen.</li>
+      <li>Satire aus dem Blog verschicken wir nicht per Mail.</li>
+      <li>Auswahl ändern oder abbestellen über den Link in jeder Mail; danach löschen wir die Adresse innerhalb von 30 Tagen.</li>
+    </ul>
+    <p class="meta">Details in der <a href="/datenschutz#newsletter">Datenschutzerklärung</a>. Lieber ohne Mail?
+      Es gibt auch den <a href="/blog/feed.xml">RSS-Feed</a>.</p>
+    {% else %}
+    <p>Der Newsletter ist noch nicht eingerichtet. Bis dahin gibt es den Wochenbericht im <a href="/blog?art=wochenbericht">Blog</a>
+      und per <a href="/blog/feed.xml">RSS-Feed</a>.</p>
+    {% endif %}
+  {% endif %}
+</article>
+{% endblock %}

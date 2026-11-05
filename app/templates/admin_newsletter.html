@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Newsletter verwalten{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<h1>Newsletter</h1>
+{% if msg %}<p class="nl-msg">{{ msg }}</p>{% endif %}
+{% if not st.enabled %}
+  <p class="nl-msg nl-err">Versand ist aus: <code>SMTP_HOST</code> und <code>NEWSLETTER_FROM</code> in der <code>.env</code> setzen.
+    Solange bleibt das Anmeldeformular ausgeblendet.</p>
+{% endif %}
+<div class="stats-tiles">
+  <div class="tile"><div class="tile-big">{{ st.active }}</div><div class="tile-h">aktive Abonnements</div></div>
+  <div class="tile"><div class="tile-big">{{ st.daily }}</div><div class="tile-h">davon täglich</div></div>
+  <div class="tile"><div class="tile-big">{{ st.weekly }}</div><div class="tile-h">davon wöchentlich</div></div>
+  <div class="tile"><div class="tile-big">{{ st.new_week }}</div><div class="tile-h">neu bestätigt (7 Tage)</div></div>
+  <div class="tile"><div class="tile-big">{{ st.pending }}</div><div class="tile-h">unbestätigt</div></div>
+</div>
+<p class="meta">Adressen werden hier bewusst nicht angezeigt. Automatischer Versand, wenn <code>NEWSLETTER_AUTO_SEND=true</code>: Tagesbericht täglich 08:40, Wochenbericht montags 08:00
+  (jeweils nur veröffentlichte Beiträge, nie doppelt). Die Empfänger ergeben sich aus der Art des Beitrags;
+  sonst einzeln über <a href="/admin/blog">Blog</a> → Beitrag → „verschicken“.</p>
+
+<h2>Ausgabe verschicken</h2>
+<form method="post" class="nl-admin-form" onsubmit="this.action='/admin/blog/'+encodeURIComponent(this.slug.value)+'/newsletter/send'; return this.test_to.value || confirm('Wirklich an die Abonnent:innen verschicken?')">
+  <label>Beitrag (Slug) <input name="slug" required placeholder="2026-11-04-afd-monitor-tagesbericht"></label>
+  <label>Testadresse (leer = an alle) <input type="email" name="test_to"></label>
+  <label><input type="checkbox" name="force" value="1"> erneut, auch wenn schon verschickt</label>
+  <button type="submit">Senden</button>
+</form>
+
+<h2>Bisherige Ausgaben</h2>
+{% if not st.issues %}<p class="empty">Noch keine.</p>{% else %}
+<table class="admin-table">
+  <thead><tr><th>Verschickt</th><th>Betreff</th><th>Empfänger</th><th>Fehler</th></tr></thead>
+  <tbody>{% for i in st.issues %}
+    <tr><td>{{ i.sent_at.strftime("%d.%m.%Y %H:%M") if i.sent_at }}</td><td><a href="/blog/{{ i.slug }}">{{ i.subject }}</a></td>
+      <td>{{ i.recipients }}</td><td>{{ i.failed }}</td></tr>
+  {% endfor %}</tbody>
+</table>{% endif %}
+{% endblock %}

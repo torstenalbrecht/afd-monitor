@@ -96,6 +96,14 @@ def _triage_overflow() -> bool:
 
 templates.env.globals["triage_overflow"] = _triage_overflow
 
+
+def _newsletter_on() -> bool:
+    from app import newsletter
+    return newsletter.enabled()
+
+
+templates.env.globals["newsletter_on"] = _newsletter_on
+
 ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "")
 # Ohne ADMIN_SECRET und ohne Cloudflare Access bleibt /admin GESPERRT. Nur fuer die lokale
 # Entwicklung (und die Tests) laesst sich das mit ADMIN_ALLOW_OPEN=1 bewusst abschalten.
@@ -655,7 +663,8 @@ def robots_txt():
         "Allow: /og/\n"
         "Allow: /pgp.asc\n"
         "Allow: /programme\n"
-        "Disallow: /admin/\n\n"
+        "Disallow: /admin/\n"
+        "Disallow: /newsletter/\n\n"
         "Sitemap: https://afd-monitor.de/sitemap.xml\n"
     )
     return PlainTextResponse(content)
@@ -1408,6 +1417,132 @@ def admin_blog_action(slug: str, action: str):
     finally:
         db.close()
     return RedirectResponse("/admin/blog", status_code=303)
+
+
+# ── Newsletter (Double-Opt-in, eigener Mailserver) ───────────────────────────
+_nl_hits: dict = defaultdict(list)
+NL_WINDOW, NL_MAX = 3600, 5            # hoechstens 5 Anmeldeversuche pro Stunde und IP (nur im Speicher)
+
+
+def _nl_limited(request: Request) -> bool:
+    ip, now = _client_ip(request), time.time()
+    _prune(_nl_hits, NL_WINDOW)
+    _nl_hits[ip] = [t for t in _nl_hits[ip] if t > now - NL_WINDOW]
+    if len(_nl_hits[ip]) >= (NL_MAX * 20 if ip == "tor" else NL_MAX):
+        return True
+    _nl_hits[ip].append(now)
+    return False
+
+
+def _nl_page(request: Request, state: str = "", status_code: int = 200, token: str = "", sub=None):
+    from app import newsletter
+    return templates.TemplateResponse(request, "newsletter.html",
+                                      {"state": state, "token": token, "nl_on": newsletter.enabled(), "sub": sub},
+                                      status_code=status_code)
+
+
+@app.get("/newsletter", response_class=HTMLResponse)
+def newsletter_page(request: Request):
+    return _nl_page(request)
+
+
+@app.post("/newsletter", response_class=HTMLResponse)
+def newsletter_subscribe(request: Request, email: str = Form(default=""), website: str = Form(default=""),
+                         zustimmung: str = Form(default=""), taeglich: str = Form(default=""),
+                         woechentlich: str = Form(default="")):
+    from app import newsletter
+    if not _same_origin(request):
+        return _nl_page(request, "invalid", 403)
+    if website:                                   # Honeypot: Menschen sehen das Feld nicht
+        return _nl_page(request, "sent")
+    if not zustimmung:
+        return _nl_page(request, "consent", 400)
+    if _nl_limited(request):
+        return _nl_page(request, "limit", 429)
+    db = get_db()
+    try:
+        state = newsletter.subscribe(db, email, daily=bool(taeglich), weekly=bool(woechentlich))
+    finally:
+        db.close()
+    return _nl_page(request, state, 400 if state in ("invalid", "nochoice") else 200)
+
+
+@app.get("/newsletter/bestaetigen/{token}", response_class=HTMLResponse)
+def newsletter_confirm(request: Request, token: str):
+    from app import newsletter
+    db = get_db()
+    try:
+        ok = newsletter.confirm(db, token[:100])
+    finally:
+        db.close()
+    return _nl_page(request, "confirmed" if ok else "badtoken", 200 if ok else 404)
+
+
+@app.get("/newsletter/abmelden/{token}", response_class=HTMLResponse)
+def newsletter_unsubscribe_page(request: Request, token: str):
+    # Nur anzeigen, nicht abmelden: Virenscanner und Link-Vorschauen rufen Links ungefragt auf.
+    from app import newsletter
+    db = get_db()
+    try:
+        sub = newsletter.by_token(db, token[:100])
+        prefs = {"daily": sub.daily, "weekly": sub.weekly, "active": not sub.unsubscribed_at} if sub else None
+    finally:
+        db.close()
+    if not prefs:
+        return _nl_page(request, "badtoken", 404)
+    return _nl_page(request, "manage", token=token[:100], sub=prefs)
+
+
+@app.post("/newsletter/einstellungen/{token}", response_class=HTMLResponse)
+def newsletter_prefs(request: Request, token: str, taeglich: str = Form(default=""), woechentlich: str = Form(default="")):
+    from app import newsletter
+    if not _same_origin(request):
+        return _nl_page(request, "invalid", 403)
+    db = get_db()
+    try:
+        state = newsletter.set_prefs(db, token[:100], bool(taeglich), bool(woechentlich))
+    finally:
+        db.close()
+    return _nl_page(request, state, 404 if state == "badtoken" else 200)
+
+
+@app.post("/newsletter/abmelden/{token}", response_class=HTMLResponse)
+def newsletter_unsubscribe(request: Request, token: str):
+    """Auch Ziel des One-Click-Abmeldens aus dem Mailprogramm (RFC 8058) -- daher ohne Herkunftspruefung."""
+    from app import newsletter
+    db = get_db()
+    try:
+        ok = newsletter.unsubscribe(db, token[:100])
+    finally:
+        db.close()
+    return _nl_page(request, "unsubscribed" if ok else "badtoken", 200 if ok else 404)
+
+
+@app.get("/admin/newsletter", response_class=HTMLResponse)
+def admin_newsletter(request: Request, msg: str = ""):
+    from app import newsletter
+    db = get_db()
+    try:
+        st = newsletter.stats(db)
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "admin_newsletter.html", {"st": st, "msg": msg[:300]})
+
+
+@app.post("/admin/blog/{slug}/newsletter/send")
+def admin_newsletter_send(slug: str, test_to: str = Form(default=""), force: str = Form(default="")):
+    """Versand eines bestimmten Beitrags; die Empfaenger ergeben sich aus der Art (Tages-/Wochenbericht/Beitrag)."""
+    from urllib.parse import quote
+    from app import newsletter
+    db = get_db()
+    try:
+        res = newsletter.send_issue(db, slug, test_to=test_to.strip() or None, force=bool(force))
+    except Exception as exc:
+        res = {"status": "fehler", "hinweis": type(exc).__name__}
+    finally:
+        db.close()
+    msg = ", ".join(f"{k}: {v}" for k, v in res.items())
+    return RedirectResponse(f"/admin/newsletter?msg={quote(msg)}", status_code=303)
 
 
 @app.get("/in-eigener-sache", response_class=HTMLResponse)

@@ -2,7 +2,7 @@
 {% block title %}Blog verwalten{% endblock %}
 {% block content %}
 <h1>Blog</h1>
-<p class="meta">Entwürfe des Blog-Agenten und veröffentlichte Beiträge. Öffentlich: <a href="/blog">/blog</a></p>
+<p class="meta">Entwürfe des Blog-Agenten und veröffentlichte Beiträge. Öffentlich: <a href="/blog">/blog</a> · <a href="/admin/newsletter">Newsletter</a></p>
 {% if not posts %}
   <p class="empty">Noch keine Beiträge. Der Blog-Agent schreibt hierher, wenn <code>BLOG_PUBLISHER=monitor</code> gesetzt ist.</p>
 {% else %}
@@ -24,6 +24,9 @@
         {% endif %}
         <a href="/admin/blog/{{ p.slug }}/newsletter" target="_blank" rel="noopener" title="E-Mail-Fassung (HTML)">Newsletter</a>
         <a href="/admin/blog/{{ p.slug }}/newsletter?format=txt" target="_blank" rel="noopener" title="E-Mail-Fassung (Text)">Text</a>
+        {% if p.status == "published" and p.kind != "satire" %}
+          <form method="post" action="/admin/blog/{{ p.slug }}/newsletter/send" onsubmit="return confirm('{{ {'tagesbericht': 'An alle mit Tagesbericht', 'wochenbericht': 'An alle mit Wochenbericht'}.get(p.kind, 'An alle Abonnent:innen') }} verschicken?')"><button type="submit">verschicken</button></form>
+        {% endif %}
         <form method="post" action="/admin/blog/{{ p.slug }}/delete" onsubmit="return confirm('Beitrag endgültig löschen?')">
           <button type="submit" class="danger">löschen</button></form>
       </td>

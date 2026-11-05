@@ -29,7 +29,7 @@ from sqlalchemy import delete, func, select
 
 logger = logging.getLogger(__name__)
 
-EXCLUDED_PREFIXES = ("/admin", "/static", "/api", "/healthz", "/feed", "/sitemap", "/robots", "/og/")
+EXCLUDED_PREFIXES = ("/admin", "/static", "/api", "/healthz", "/feed", "/sitemap", "/robots", "/og/", "/newsletter/")
 BOT_RE = re.compile(
     r"bot\b|bot/|crawl|spider|slurp|facebookexternalhit|bingpreview|preview|curl/|wget|python-|httpx|"
     r"headless|lighthouse|monitor|uptime|scrapy|go-http|java/|okhttp|libwww|feedfetcher|mediapartners",

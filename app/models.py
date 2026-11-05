@@ -449,3 +449,29 @@ class BlogPost(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class NewsletterSubscriber(Base):
+    """Newsletter-Abonnent:innen. Gespeichert wird nur, was fuer Versand und Nachweis der Einwilligung noetig ist:
+    E-Mail-Adresse, Zeitpunkte von Anmeldung, Bestaetigung und Abmeldung, ein zufaelliges Token. Keine IP-Adresse."""
+    __tablename__ = "newsletter_subscribers"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    confirm_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    unsubscribed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    daily: Mapped[bool] = mapped_column(Boolean, default=False)      # Tagesbericht jeden Morgen
+    weekly: Mapped[bool] = mapped_column(Boolean, default=True)      # Wochenbericht montags
+
+
+class NewsletterIssue(Base):
+    """Verschickte Ausgaben -- verhindert doppelten Versand."""
+    __tablename__ = "newsletter_issues"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    subject: Mapped[str] = mapped_column(String(300))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    recipients: Mapped[int] = mapped_column(Integer, default=0)
+    failed: Mapped[int] = mapped_column(Integer, default=0)
