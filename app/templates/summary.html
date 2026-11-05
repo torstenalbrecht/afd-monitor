@@ -7,7 +7,9 @@
 {% block content %}
 <a href="/" class="back">&larr; Übersicht</a>
 <h1>Presseschau {{ summary.summary_date.strftime("%d.%m.%Y") }}{% if summary.bundesland %} · {{ summary.bundesland }}{% endif %}</h1>
-<p class="meta">{{ summary.post_count }} ausgewertete Beiträge</p>
+<p class="meta">{% if summary.total_count and summary.total_count > summary.post_count %}{{ "{:,}".format(summary.total_count).replace(",", ".") }} Beiträge,
+  davon {{ "{:,}".format(summary.post_count).replace(",", ".") }} im Wortlaut ausgewertet ·
+  <a href="/methodik#presseschau">wie die Auswahl entsteht</a>{% else %}{{ summary.post_count }} ausgewertete Beiträge{% endif %}</p>
 
 <div class="summary-text">{{ summary_html }}</div>
 

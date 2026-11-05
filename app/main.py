@@ -1057,7 +1057,7 @@ def kommunen_page(request: Request, kommune: str = ""):
     return templates.TemplateResponse(request, "kommunen.html", {"d": d})
 
 
-METHODIK_STAND = "Oktober 2026"
+METHODIK_STAND = "November 2026"
 
 
 @app.get("/methodik", response_class=HTMLResponse)
@@ -1069,7 +1069,17 @@ def methodik(request: Request):
         "llm_main_provider": (s.llm_provider or "").lower(),
         "llm_triage_provider": (s.llm_provider_triage or s.llm_provider or "").lower(),
         "triage_overflow": (s.triage_overflow or "").strip().lower() == "anthropic",
+        "summary_limits": _summary_limits(),
     })
+
+
+def _summary_limits() -> tuple:
+    try:
+        from app.pipeline.summarize import PRIORITY_SHARE, limits
+        n, chars = limits()
+        return n, chars, int(PRIORITY_SHARE * 100)
+    except Exception:
+        return 300, 350, 60
 
 
 # ── Landing-Pages: Bundesland und Thema ─────────────────────────────────────
@@ -1209,7 +1219,8 @@ def og_summary(summary_date: date, bundesland: str = None):
         raise HTTPException(404)
     where = f" · {bundesland}" if bundesland else ""
     return _png(og.render(f"Presseschau vom {summary_date:%d.%m.%Y}{where}", "KI-gestützte Tagesauswertung",
-                          og.fmt(s.post_count or 0), "ausgewertete Beiträge"))
+                          og.fmt(s.total_count or s.post_count or 0),
+                          "Beiträge ausgewertet" if s.total_count else "ausgewertete Beiträge"))
 
 
 @app.get("/og/blog/{slug}.png")
@@ -2584,6 +2595,7 @@ def api_summaries(bundesland: str = "", limit: int = 10, offset: int = 0):
     return {"total": total, "limit": limit, "offset": offset,
             "items": [{"date": r.summary_date.isoformat(),
                        "bundesland": r.bundesland, "post_count": r.post_count,
+                       "total_count": r.total_count,
                        "summary": r.summary_text,
                        "url": f"https://afd-monitor.de/summaries/{r.summary_date.isoformat()}"}
                       for r in rows]}

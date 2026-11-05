@@ -51,7 +51,8 @@ class DailySummary(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     summary_date: Mapped[date] = mapped_column(Date)
     bundesland: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
-    post_count: Mapped[int] = mapped_column(default=0)
+    post_count: Mapped[int] = mapped_column(default=0)          # Beitraege, die die KI im Wortlaut gesehen hat
+    total_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)   # alle Beitraege des Zeitraums
     summary_text: Mapped[str] = mapped_column(Text)
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     items: Mapped[List["SummaryItem"]] = relationship(back_populates="summary")

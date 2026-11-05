@@ -137,6 +137,27 @@
       eine Schätzung über die Diskussion insgesamt, keine Aussage über einzelne Personen. Wie dabei die Daten geschützt werden,
       steht unter <a href="#datenschutz">Datenschutz</a>.</p>
 
+    <h3 id="presseschau">Tägliche Presseschau</h3>
+    {% set sl = summary_limits %}
+    <p>Die Presseschau fasst einmal am Tag zusammen, was die beobachteten Kanäle in den letzten 24 Stunden veröffentlicht
+      haben – bundesweit und für jedes Bundesland. An einem gewöhnlichen Tag sind das weit über tausend Beiträge. So viel Text
+      kann ein Sprachmodell nicht sinnvoll auf einmal verarbeiten. Deshalb arbeitet die Presseschau in zwei Stufen:</p>
+    <ol>
+      <li><strong>Überblick über alle Beiträge:</strong> Das Modell bekommt Zahlen zum gesamten Tag: wie viele Beiträge aus
+        welchen Quellen kamen, die aktivsten Kanäle, die häufigsten Stichworte, die Verteilung auf die Bundesländer, wie viele
+        Beiträge die Vorprüfung als auffällig markiert hat und welche Texte wortgleich auf mehreren Kanälen erschienen sind.
+        Diese Zahlen werden ohne KI direkt aus der Datenbank gezählt. Das Modell soll die Themen danach gewichten und Zahlen
+        nur aus diesem Überblick nennen.</li>
+      <li><strong>Auswahl im Wortlaut:</strong> Dazu kommen bis zu {{ sl[0] }} Texte im Wortlaut, jeweils gekürzt auf
+        {{ sl[1] }} Zeichen. Wortgleiche Beiträge zählen dabei nur einmal und sind mit der Zahl der Kanäle markiert. Bis zu
+        {{ sl[2] }} % der Plätze gehen zuerst an Beiträge, die die Vorprüfung als auffällig markiert hat, und an die
+        größten Kampagnen. Der Rest wird reihum über alle Kanäle verteilt, je Kanal die neuesten Beiträge. So verdrängt kein
+        einzelner Kanal die anderen.</li>
+    </ol>
+    <p>Über jeder Presseschau steht deshalb zum Beispiel „1.500 Beiträge, davon 340 im Wortlaut ausgewertet“. Unter der
+      Zusammenfassung sind alle im Wortlaut ausgewerteten Beiträge mit Link zur Quelle aufgeführt. Was dort fehlt, ist nur
+      über die Zahlen des Überblicks in die Presseschau eingeflossen.</p>
+
     <h3>Bundestag im Vergleich</h3>
     <p>Kleine Anfragen aller Fraktionen werden aus dem DIP abgerufen und Themenfeldern zugeordnet. So lässt sich vergleichen,
       worüber die AfD-Fraktion fragt und wie sich das von anderen Fraktionen unterscheidet.</p>
@@ -197,7 +218,8 @@
         Fehlzuordnungen in beide Richtungen sind möglich.</li>
       <li><strong>Zahlen der Plattformen:</strong> Reichweiten und Interaktionen stammen von den Plattformen selbst und lassen sich
         nicht unabhängig prüfen. Gekaufte oder automatisierte Interaktionen sind darin nicht herausgerechnet.</li>
-      <li><strong>KI:</strong> Zusammenfassungen können verkürzen, gewichten oder sich irren.</li>
+      <li><strong>KI:</strong> Zusammenfassungen können verkürzen, gewichten oder sich irren. Die Presseschau kennt nur eine
+        Auswahl der Beiträge im Wortlaut, die übrigen nur als Zahlen (siehe <a href="#presseschau">Tägliche Presseschau</a>).</li>
       <li><strong>Keine Bewertung von Personen:</strong> Der Monitor dokumentiert öffentliche Äußerungen. Wie diese einzuordnen
         sind, bleibt Aufgabe von Journalismus, Wissenschaft und Öffentlichkeit.</li>
     </ul>

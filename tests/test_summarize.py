@@ -144,3 +144,51 @@ def test_repair_date_range_only_bund(db, fake_llm):
     assert db.query(m.DailySummary).filter_by(bundesland=None).count() == 1           # heute bleibt
     assert db.query(m.DailySummary).filter_by(bundesland="BY").count() == 1           # Land bleibt
     assert scopes_for(db, d, d - td(days=3)) == [None, "BY"]
+
+
+def test_priority_campaigns_overview_and_total(db, fake_llm, monkeypatch):
+    from app.pipeline import summarize as S
+    from app import models as m
+    monkeypatch.setattr(S, "MAX_POSTS_IN_PROMPT", 20)
+    camp = "Die Regierung verschweigt die wahren Zahlen zur Migration. Teilen, bevor es gelöscht wird!"
+    posts = [_post(i, f"kanal{i % 7}", 1 + i * 0.01) for i in range(200)]               # Masse
+    for k in range(12):                                                                  # Kampagne auf 12 Kanaelen
+        p = _post(1000 + k, f"camp{k}", 3, source="telegram"); p.text = camp; posts.append(p)
+    hot = _post(2000, "kanal0", 20); hot.agent_relevant = True; hot.text = "Aufruf zur Gewalt gegen Journalisten"
+    hot.matched_keywords = "gewalt, presse"
+    posts.append(hot)
+    db.add_all(posts)
+    db.commit()
+    s = S.generate_daily_summaries(db)[0]
+    prompt = fake_llm[0]["messages"][0]["content"]
+    assert "## Ueberblick (alle 213 Beitraege)" in prompt and "gewalt (1)" in prompt
+    assert "Wortgleiche Kampagnen (auf mehreren Kanaelen): 1, groesste: 12 Kanaele" in prompt
+    assert prompt.count(camp[:60]) == 2                    # einmal im Ueberblick, einmal im Wortlaut (nicht 12x)
+    assert "[wortgleich auf 12 Kanaelen]" in prompt
+    assert "Aufruf zur Gewalt" in prompt                   # auffaelliger Beitrag trotz Alter dabei
+    assert s.total_count == 213
+    assert s.post_count == 20 - 1 + 12                     # 20 Texte, die Kampagne deckt 12 Beitraege ab
+    assert db.query(m.SummaryItem).count() == s.post_count
+    assert "Wortgleich" in S.SYSTEM_PROMPT or "wortgleich" in S.SYSTEM_PROMPT
+
+
+def test_limits_smaller_with_ollama(monkeypatch):
+    from app.pipeline import summarize as S
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "llm_provider", "ollama")
+    assert S.limits() == (S.OLLAMA_MAX_POSTS, min(S.MAX_CHARS_PER_POST, S.OLLAMA_MAX_CHARS))
+    monkeypatch.setattr(get_settings(), "llm_provider", "anthropic")
+    assert S.limits() == (S.MAX_POSTS_IN_PROMPT, S.MAX_CHARS_PER_POST)
+
+
+def test_summary_page_shows_total(db, monkeypatch):
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import sessionmaker
+    from app import main, models as m
+    db.add(m.DailySummary(summary_date=NOW.date(), bundesland=None, post_count=310, total_count=1512, summary_text="x"))
+    db.commit()
+    monkeypatch.setattr(main, "SessionLocal", sessionmaker(bind=db.get_bind()))
+    r = TestClient(main.app).get(f"/summaries/{NOW.date().isoformat()}")
+    assert "1.512 Beiträge" in r.text and "davon 310 im Wortlaut" in r.text and "#presseschau" in r.text
+    meth = TestClient(main.app).get("/methodik").text
+    assert 'id="presseschau"' in meth and "bis zu 300 Texte" in meth.replace("\n", " ").replace("  ", " ")

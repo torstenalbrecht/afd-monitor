@@ -134,7 +134,7 @@
           <li>
             <a href="/summaries/{{ s.summary_date.isoformat() }}{% if current_bundesland %}?bundesland={{ current_bundesland }}{% endif %}">
               <span class="date">{{ s.summary_date.strftime("%d.%m.%Y") }}</span>
-              <span class="count">{{ s.post_count }} Beitraege</span>
+              <span class="count">{{ s.total_count or s.post_count }} Beiträge</span>
             </a>
           </li>
         {% endfor %}
