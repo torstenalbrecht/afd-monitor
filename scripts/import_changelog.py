@@ -25,7 +25,7 @@ ENTRIES = [
      "verbesserung"),
     ("0.13.0", "2026-11-06",
      "Neue Navigation",
-     "Neues Menü „Über AfD-Monitor“ mit Methodik, Presse, Kontakt, Quellcode, Changelog und „Folge uns“ (Mastodon, Instagram, Bluesky, X). „In eigener Sache“ und Newsletter direkt im Header, der Footer enthält nur noch Impressum, Datenschutz und Tor.",
+     "Neues Menü „Über AfD-Monitor“ mit Methodik, Presse, Kontakt, Quellcode, Changelog, Unterstützen und „Folge uns“ (Mastodon, Instagram, Bluesky, X). „In eigener Sache“ und Newsletter direkt im Header, der Footer enthält nur noch Impressum, Datenschutz und Tor.",
      "verbesserung"),
 
     ("0.13.0", "2026-11-06",

@@ -50,11 +50,11 @@ header{position:relative;border-bottom:1px solid var(--border);}
 .nav-burger{display:none;cursor:pointer;padding:.4rem;flex-direction:column;gap:4px;}
 .nav-burger span{display:block;width:22px;height:2px;background:var(--text);border-radius:1px;}
 .nav-toggle:focus-visible+.nav-burger{outline:2px solid var(--accent);}
-/* Burger-Menue bis 1320px (Hauptnavigation hat 9 Bereiche) */
-@media(max-width:1320px){
+/* Burger-Menue bis 1170px (Hauptnavigation hat 9 Bereiche) */
+@media(max-width:1170px){
   .header-inner{padding:.5rem 1rem;gap:.5rem;}
-  .header-donate{order:1;margin-left:auto;}
-  .nav-burger{display:flex;order:2;}
+  .nav-burger{display:flex;order:2;margin-left:auto;}
+  .header-inner:has(.header-leak) .nav-burger{margin-left:.4rem;}
   .nav,.nav-search{display:none;order:10;width:100%;}
   .nav-toggle:checked~.nav{display:flex;flex-direction:column;align-items:stretch;gap:0;}
   .nav-toggle:checked~.nav-search{display:block;}
@@ -382,7 +382,6 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
   color:#0070ba !important;font-size:.85rem;font-weight:500;
   transition:background .15s,color .15s;text-decoration:none;}
 .donate-btn:hover{background:#0070ba;color:#fff !important;}
-.header-donate{margin-left:.5rem;flex-shrink:0;}
 
 /* ===== Legal ===== */
 .legal-page h2{font-size:1rem;margin:1.5rem 0 .4rem;}
@@ -614,13 +613,9 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
   padding:.3rem 1rem 1rem 1.25rem;margin:1rem 0 1.5rem;background:rgba(192,57,43,.05);}
 .leak-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0 .4rem;}
 .leak-onion code{word-break:break-all;font-size:.8rem;}
-@media (max-width: 1320px){
+@media (max-width: 1170px){
   .header-leak{order:1;margin-left:auto;padding:.3rem .7rem;font-size:.8rem;}
-  .header-leak+.header-donate{margin-left:.4rem;}
   .leak-banner{padding:.6rem 1rem;}
-}
-@media (max-width: 440px){
-  .header-leak+.header-donate{display:none;}   /* Spenden-Link steht auch im Menue "Über AfD-Monitor" */
 }
 
 /* ===== Abstimmungen / Werbung / Kommunen ===== */
@@ -752,11 +747,16 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 .nl-fieldset legend{font-weight:600;margin-bottom:.4rem;}
 .nl-button-quiet{background:transparent;color:var(--muted);border:1px solid var(--border);margin-top:.25rem;}
 /* Mittlere Breiten: Hauptnavigation enger, damit Header einzeilig bleibt */
-@media(min-width:1321px) and (max-width:1440px){
+@media(min-width:1171px) and (max-width:1440px){
   .nav-link{padding:.35rem .45rem;font-size:.86rem;}
   .nav-search input{width:6.5rem;}
-  .header-donate{margin-left:.35rem;padding-left:.7rem;padding-right:.7rem;}
 }
 .nav-menu-head{display:block;padding:.55rem .65rem .2rem;margin-top:.25rem;border-top:1px solid var(--border);
   font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
 .nav-menu .ext{font-size:.75em;opacity:.6;}
+/* Mit "Hinweis geben"-Knopf wird es bei mittleren Breiten eng: dort nur das Schloss zeigen */
+@media(min-width:1171px) and (max-width:1360px){
+  .header-leak .leak-label{display:none;}
+  .header-inner:has(.header-leak) .nav-search input{width:5.5rem;}
+  .header-inner:has(.header-leak) .nav-link{padding:.35rem .38rem;}
+}

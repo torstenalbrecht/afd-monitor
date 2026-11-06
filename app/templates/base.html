@@ -124,11 +124,7 @@
       <form class="nav-search" action="/search" method="get" role="search">
         <input type="search" name="q" placeholder="Suche" aria-label="Suche" minlength="2">
       </form>
-      {% if leaks().on %}<a href="/hinweis" class="leak-btn header-leak" title="Anonym Hinweise und Dokumente schicken (GlobaLeaks)">&#128274; Hinweis geben</a>{% endif %}
-      <a href="https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit"
-       target="_blank" rel="noopener noreferrer" class="donate-btn header-donate">
-      &#9829; Unterstuetzen
-      </a>
+      {% if leaks().on %}<a href="/hinweis" class="leak-btn header-leak" title="Anonym Hinweise und Dokumente schicken (GlobaLeaks)" aria-label="Hinweis geben">&#128274;<span class="leak-label"> Hinweis geben</span></a>{% endif %}
     </div>
   </header>
 
