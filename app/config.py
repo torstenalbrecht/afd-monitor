@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     # Oeffentliche Social-Profile (Footer-Links mit rel="me", Autorenschaft-Meta fuer Mastodon)
     mastodon_profile_url: str = "https://mastodon.social/@afdmonitor"
     fediverse_creator: str = "@afdmonitor@mastodon.social"
+    instagram_profile_url: str = ""     # z. B. https://www.instagram.com/afdmonitor/
+    x_profile_url: str = ""             # z. B. https://x.com/afdmonitor
     # Bluesky-Domain-Verifizierung: DID aus bsky.app -> Einstellungen -> Handle -> "Ich habe meine eigene Domain"
     bluesky_did: str = ""
 
@@ -165,6 +167,16 @@ class Settings(BaseSettings):
     def bluesky_link(self) -> str:
         h = (self.bluesky_handle or "").strip().lstrip("@")
         return f"https://bsky.app/profile/{h}" if re.match(r"^[\w.-]+\.[a-z]{2,}$", h, re.I) else ""
+
+    @property
+    def instagram_link(self) -> str:
+        u = (self.instagram_profile_url or "").strip()
+        return u if re.match(r"^https://(www\.)?instagram\.com/[\w.]+/?$", u) else ""
+
+    @property
+    def x_link(self) -> str:
+        u = (self.x_profile_url or "").strip()
+        return u if re.match(r"^https://(www\.)?(x|twitter)\.com/\w{1,15}/?$", u) else ""
 
     @property
     def bluesky_did_ok(self) -> str:

@@ -41,12 +41,9 @@ FAKTENCHECK_FEEDS = [
     # Ergaenzt 20.10.2026. Feed-Adressen nicht von hier pruefbar: Steht als letzte Adresse eine normale
     # Webseite, sucht _load_feed dort den verlinkten Feed (<link rel="alternate">). Welche Quelle
     # tatsaechlich liefert, zeigt /admin/health je Quelle.
-    ("dpa",        ["https://dpa-factchecking.com/germany/feed/", "https://dpa-factchecking.com/germany/"], None),
-    ("afp",        ["https://faktencheck.afp.com/rss.xml", "https://faktencheck.afp.com/"], None),
-    ("br24",       ["https://www.br.de/nachrichten/faktenfuchs-faktencheck"], FAKT_TERMS + ("faktenfuchs",)),
+    # dpa, AFP, BR24 und GADMO am 06.11.2026 wieder entfernt.
     ("zdfheute",   ["https://www.zdf.de/rss/zdf/nachrichten", "https://www.zdfheute.de/"], FAKT_TERMS + ("zdfheute check",)),
     ("dw",         ["https://rss.dw.com/rdf/rss-de-all"], FAKT_TERMS),
-    ("gadmo",      ["https://gadmo.eu/feed/", "https://gadmo.eu/"], None),
     ("volksverpetzer", ["https://www.volksverpetzer.de/feed/"], FAKT_TERMS + ("stimmt nicht", "fake")),
 ]
 

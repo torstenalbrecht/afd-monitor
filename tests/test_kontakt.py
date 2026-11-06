@@ -58,8 +58,12 @@ def test_social_footer_meta_and_atproto(monkeypatch):
     c = _client()
     html = c.get("/kontakt").text
     assert '<meta name="fediverse:creator" content="@afdmonitor@mastodon.social">' in html
-    assert 'href="https://mastodon.social/@afdmonitor" rel="me noopener"' in html
-    assert 'href="https://bsky.app/profile/afd-monitor.de" rel="me noopener"' in html
+    assert 'href="https://mastodon.social/@afdmonitor" target="_blank" rel="me noopener noreferrer"' in html
+    assert 'href="https://bsky.app/profile/afd-monitor.de" target="_blank" rel="me noopener noreferrer"' in html
+    assert '<link rel="me" href="https://mastodon.social/@afdmonitor">' in html
+    assert "Instagram" not in html                               # nicht konfiguriert: nicht angezeigt
+    footer = html.split("<footer>", 1)[1]
+    assert "/impressum" in footer and "/datenschutz" in footer and ".onion" in footer and "/kontakt" not in footer
     r = c.get("/.well-known/atproto-did")
     assert r.status_code == 200 and r.text == "did:plc:abc123xyz"
     config.get_settings.cache_clear()
@@ -73,6 +77,12 @@ def test_social_values_are_validated():
     s = Settings(database_url="x", redis_url="y", mastodon_profile_url="javascript:alert(1)",
                  fediverse_creator='"><script>', bluesky_handle='x" onclick="y', bluesky_did="nope")
     assert s.mastodon_link == "" and s.fediverse_creator_ok == "" and s.bluesky_link == "" and s.bluesky_did_ok == ""
+    s2 = Settings(database_url="x", redis_url="y", instagram_profile_url="https://evil.example/x",
+                  x_profile_url="javascript:alert(1)")
+    assert s2.instagram_link == "" and s2.x_link == ""
+    s3 = Settings(database_url="x", redis_url="y", instagram_profile_url="https://www.instagram.com/afdmonitor/",
+                  x_profile_url="https://x.com/afdmonitor")
+    assert s3.instagram_link and s3.x_link
 
 
 _PUB = "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmQENBFakeKeyDataOnly\n-----END PGP PUBLIC KEY BLOCK-----\n"

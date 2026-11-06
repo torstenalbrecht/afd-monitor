@@ -7,6 +7,7 @@
   <meta name="description" content="{% block description %}Tagesaktuelle KI-gestuetzte Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
   <meta name="author" content="Toddi Albrecht">
   {% if social().creator %}<meta name="fediverse:creator" content="{{ social().creator }}">{% endif %}
+  {% if social().mastodon %}<link rel="me" href="{{ (social().mastodon) | safe_href }}">{% endif %}
   <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
   <link rel="canonical" href="{% block canonical %}https://afd-monitor.de{{ request.url.path }}{% endblock %}">
   <meta property="og:type" content="website">
@@ -73,12 +74,26 @@
         {"label": "Einordnung", "match": ["/faktenchecks", "/narrative"], "items": [
           ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks")]},
         {"label": "Blog", "match": ["/blog"], "items": [("/blog", "Blog")]},
-        {"label": "Widerstand", "match": ["/widerstand"], "cls": "nav-resist", "items": [
-          ("/widerstand", "Demo-Termine")]},
       ] %}
       {% if newsletter_on() %}
-        {% set nav_groups = nav_groups[:5] + [{"label": "Newsletter", "match": ["/newsletter"], "items": [("/newsletter", "Newsletter")]}] + nav_groups[5:] %}
+        {% set nav_groups = nav_groups + [{"label": "Newsletter", "match": ["/newsletter"], "items": [("/newsletter", "Newsletter")]}] %}
       {% endif %}
+      {# Ueber AfD-Monitor: Seiten zum Projekt, dann "Folge uns" (nur konfigurierte Profile; externe Links: neues Fenster) #}
+      {% set so = social() %}
+      {% set about = [("/methodik", "Methodik"), ("/presse", "Presse"), ("/kontakt", "Kontakt")] %}
+      {% if source_repo_url() %}{% set about = about + [(source_repo_url(), "Quellcode", "ext")] %}{% endif %}
+      {% set about = about + [("/changelog", "Changelog"),
+        ("https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit", "Unterstützen", "ext")] %}
+      {% set fns = namespace(items=[]) %}
+      {% for key, label in [("mastodon", "Mastodon"), ("instagram", "Instagram"), ("bluesky", "Bluesky"), ("x", "X")] %}
+        {% if so[key] %}{% set fns.items = fns.items + [(so[key], label, "me")] %}{% endif %}
+      {% endfor %}
+      {% if fns.items %}{% set about = about + [("", "Folge uns", "head")] + fns.items %}{% endif %}
+      {% set nav_groups = nav_groups + [
+        {"label": "In eigener Sache", "match": ["/in-eigener-sache"], "items": [("/in-eigener-sache", "In eigener Sache")]},
+        {"label": "Über AfD-Monitor", "match": ["/methodik", "/presse", "/kontakt", "/changelog"], "items": about},
+        {"label": "Widerstand", "match": ["/widerstand"], "cls": "nav-resist", "items": [("/widerstand", "Demo-Termine")]},
+      ] %}
       <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menue">
       <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
       <nav class="nav" aria-label="Hauptnavigation">
@@ -91,8 +106,15 @@
             <div class="nav-group {{ g.cls or '' }} {{ 'is-active' if ns.active else '' }}">
               <button type="button" class="nav-link nav-btn" aria-haspopup="true">{{ g.label }} <span class="caret">&#9662;</span></button>
               <div class="nav-menu">
-                {% for url, label in g["items"] %}
-                  <a href="{{ (url) | safe_href }}" {% if path == url %}aria-current="page"{% endif %}>{{ label }}</a>
+                {% for it in g["items"] %}
+                  {% set kind = it[2] if it|length > 2 else "" %}
+                  {% if kind == "head" %}
+                    <span class="nav-menu-head">{{ it[1] }}</span>
+                  {% elif kind %}
+                    <a href="{{ (it[0]) | safe_href }}" target="_blank" rel="{{ 'me ' if kind == 'me' }}noopener noreferrer">{{ it[1] }} <span class="ext" aria-hidden="true">&#8599;</span></a>
+                  {% else %}
+                    <a href="{{ (it[0]) | safe_href }}" {% if path == it[0] %}aria-current="page"{% endif %}>{{ it[1] }}</a>
+                  {% endif %}
                 {% endfor %}
               </div>
             </div>
@@ -143,27 +165,10 @@
 
   <footer>
     <div class="footer-links">
-      <a href="/kontakt">Kontakt</a>
-      {% if leaks().on %}<a href="/hinweis">&#128274; Anonymer Hinweis</a>{% endif %}
-      <a href="/methodik">Methodik</a>
-      <a href="/presse">Presse</a>
-      {% if newsletter_on() %}<a href="/newsletter">Newsletter</a>{% endif %}
-      <a href="/in-eigener-sache">In eigener Sache</a>
-      {% if source_repo_url() %}<a href="{{ (source_repo_url()) | safe_href }}" target="_blank" rel="noopener noreferrer">Quellcode</a>{% endif %}
       <a href="/impressum">Impressum</a>
       <a href="/datenschutz">Datenschutz</a>
-      <a href="/changelog">Changelog</a>
-      {% if social().mastodon or social().bluesky %}<span class="footer-follow">Folge uns:
-        {% if social().mastodon %}<a href="{{ (social().mastodon) | safe_href }}" rel="me noopener" target="_blank">Mastodon</a>{% endif %}
-        {% if social().bluesky %}<a href="{{ (social().bluesky) | safe_href }}" rel="me noopener" target="_blank">Bluesky</a>{% endif %}
-      </span>{% endif %}
-      <a href="/search">Suche</a>
-      <a href="https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit"
-         target="_blank" rel="noopener noreferrer">&#9829; Unterstuetzen</a>
       <a href="http://yvb2z5oaettxvlrcash37fehweneelluyvxoix2occ45mqkwj62zguyd.onion" target="_blank" rel="noopener noreferrer"
-         title="Tor Hidden Service — anonym erreichbar">
-        &#129869; Tor .onion
-      </a>
+         title="Tor Hidden Service — anonym erreichbar">Tor .onion</a>
     </div>
     <p class="footer-independent">
       <strong>Unabhängiges Projekt.</strong> Der AfD-Monitor wird nicht von der AfD betrieben und steht in keiner Verbindung

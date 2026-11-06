@@ -50,7 +50,8 @@ header{position:relative;border-bottom:1px solid var(--border);}
 .nav-burger{display:none;cursor:pointer;padding:.4rem;flex-direction:column;gap:4px;}
 .nav-burger span{display:block;width:22px;height:2px;background:var(--text);border-radius:1px;}
 .nav-toggle:focus-visible+.nav-burger{outline:2px solid var(--accent);}
-@media(max-width:860px){
+/* Burger-Menue bis 1320px (Hauptnavigation hat 9 Bereiche) */
+@media(max-width:1320px){
   .header-inner{padding:.5rem 1rem;gap:.5rem;}
   .header-donate{order:1;margin-left:auto;}
   .nav-burger{display:flex;order:2;}
@@ -613,13 +614,13 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
   padding:.3rem 1rem 1rem 1.25rem;margin:1rem 0 1.5rem;background:rgba(192,57,43,.05);}
 .leak-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0 .4rem;}
 .leak-onion code{word-break:break-all;font-size:.8rem;}
-@media (max-width: 860px){
+@media (max-width: 1320px){
   .header-leak{order:1;margin-left:auto;padding:.3rem .7rem;font-size:.8rem;}
   .header-leak+.header-donate{margin-left:.4rem;}
   .leak-banner{padding:.6rem 1rem;}
 }
 @media (max-width: 440px){
-  .header-leak+.header-donate{display:none;}   /* Spenden-Link bleibt im Footer */
+  .header-leak+.header-donate{display:none;}   /* Spenden-Link steht auch im Menue "Über AfD-Monitor" */
 }
 
 /* ===== Abstimmungen / Werbung / Kommunen ===== */
@@ -751,9 +752,11 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 .nl-fieldset legend{font-weight:600;margin-bottom:.4rem;}
 .nl-button-quiet{background:transparent;color:var(--muted);border:1px solid var(--border);margin-top:.25rem;}
 /* Mittlere Breiten: Hauptnavigation enger, damit Header einzeilig bleibt */
-@media(min-width:861px) and (max-width:1200px){
+@media(min-width:1321px) and (max-width:1440px){
   .nav-link{padding:.35rem .45rem;font-size:.86rem;}
   .nav-search input{width:6.5rem;}
   .header-donate{margin-left:.35rem;padding-left:.7rem;padding-right:.7rem;}
 }
-@media(min-width:861px) and (max-width:1000px){.nav-search{display:none;}}
+.nav-menu-head{display:block;padding:.55rem .65rem .2rem;margin-top:.25rem;border-top:1px solid var(--border);
+  font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.nav-menu .ext{font-size:.75em;opacity:.6;}

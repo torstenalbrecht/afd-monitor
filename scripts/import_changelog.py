@@ -1,7 +1,11 @@
 """Importiert den Changelog in die Datenbank.
 
 Ausfuehren mit:
-  docker compose run --rm app python3 scripts/import_changelog.py
+  docker compose run --rm app python3 scripts/import_changelog.py          # nur fehlende Eintraege ergaenzen
+  docker compose run --rm -it app python3 scripts/import_changelog.py --reset   # alles loeschen und neu anlegen
+
+Ohne --reset bleiben Eintraege, die im Admin-Bereich (/admin/changelog) angelegt wurden, erhalten.
+Ein Eintrag gilt als vorhanden, wenn Version und Titel uebereinstimmen.
 """
 import sys
 from pathlib import Path
@@ -14,6 +18,75 @@ from app.models import ChangelogEntry
 
 ENTRIES = [
     # version, release_date, title, description, category
+    # ── v0.13.0 ─────────────────────────────────────────────────────────────
+    ("0.13.0", "2026-11-06",
+     "Presseschau mit Überblick über alle Beiträge",
+     "Die tägliche Presseschau bekommt Zahlen zum ganzen Tag (Quellen, aktivste Kanäle, Stichworte, Bundesländer, Kampagnen) und bis zu 300 statt 80 Texte im Wortlaut. Auffällige Beiträge und Kampagnen kommen zuerst, wortgleiche Texte zählen nur einmal. Über jeder Presseschau steht jetzt, wie viele Beiträge es insgesamt waren und wie viele davon im Wortlaut ausgewertet wurden. Erklärt unter /methodik#presseschau.",
+     "verbesserung"),
+    ("0.13.0", "2026-11-06",
+     "Neue Navigation",
+     "Neues Menü „Über AfD-Monitor“ mit Methodik, Presse, Kontakt, Quellcode, Changelog und „Folge uns“ (Mastodon, Instagram, Bluesky, X). „In eigener Sache“ und Newsletter direkt im Header, der Footer enthält nur noch Impressum, Datenschutz und Tor.",
+     "verbesserung"),
+
+    ("0.13.0", "2026-11-06",
+     "Weniger Faktencheck-Quellen",
+     "dpa, AFP, BR24 und GADMO werden nicht mehr abgerufen. Faktenchecks kommen weiter von CORRECTIV, tagesschau Faktenfinder, ZDFheute, Deutscher Welle, Mimikama, Volksverpetzer und Belltower.News.",
+     "verbesserung"),
+
+    # ── v0.12.0 ─────────────────────────────────────────────────────────────
+    ("0.12.0", "2026-11-05",
+     "Newsletter",
+     "Tagesbericht (jeden Morgen) und/oder Wochenbericht (montags) per E-Mail unter /newsletter. Double-Opt-in, Versand über den eigenen Mailserver, keine IP-Speicherung, kein Öffnungs- oder Klick-Tracking, Abmelden mit einem Klick.",
+     "neu"),
+    ("0.12.0", "2026-11-05",
+     "Wochenbericht",
+     "Jeden Montag ein Wochenbericht im Blog mit den Zahlen der Vorwoche: Beiträge, Themen, Kampagnen, Parlamente und Faktenchecks. Ohne KI-Text, direkt aus der Datenbank.",
+     "neu"),
+    ("0.12.0", "2026-11-05",
+     "Seiten für Bundesländer und Themen",
+     "Eigene Seiten für alle 16 Bundesländer (/bundesland) und für häufige Themen (/thema) mit Verlauf, aktivsten Kanälen und neuesten Beiträgen.",
+     "neu"),
+    ("0.12.0", "2026-11-05",
+     "Presseseite und Vorschaubilder",
+     "Informationen für Redaktionen unter /presse. Beim Teilen von Blogbeiträgen, Presseschauen, Bundesland-, Themen- und Statistikseiten erscheinen automatisch erzeugte Vorschaubilder.",
+     "neu"),
+    ("0.12.0", "2026-11-05",
+     "Hinweis „Unabhängiges Projekt“",
+     "Jede Seite stellt klar, dass der AfD-Monitor nicht von der AfD betrieben wird und in keiner Verbindung zur Partei steht.",
+     "verbesserung"),
+
+    # ── v0.11.0 ─────────────────────────────────────────────────────────────
+    ("0.11.0", "2026-10-30",
+     "Blog unter afd-monitor.de/blog",
+     "Eigener Blog mit Tagesberichten aus den Daten des Monitors, Einordnungen und redaktionell geprüfter Satire. Mit RSS-Feed unter /blog/feed.xml.",
+     "neu"),
+    ("0.11.0", "2026-10-30",
+     "Öffentliche Statistik",
+     "Unter /statistik: Beiträge im Zeitverlauf, Verteilung auf Quellen, Regionen und Themen, Parlamentsaktivität und Faktenchecks.",
+     "neu"),
+    ("0.11.0", "2026-10-30",
+     "Schnellere Vorprüfung neuer Beiträge",
+     "Die Vorprüfung läuft in Paketen mit Zeitbudget und konzentriert sich auf die letzten 48 Stunden. Kommt der lokale Server nicht hinterher, übernimmt Claude (Anthropic) einen pro Tag begrenzten Teil. Die Bewertung von Antworten bleibt immer lokal.",
+     "verbesserung"),
+
+    # ── v0.10.0 ─────────────────────────────────────────────────────────────
+    ("0.10.0", "2026-10-27",
+     "Quellcode öffentlich",
+     "Der Quellcode des AfD-Monitors ist unter der Lizenz AGPL-3.0 öffentlich. Kanallisten, Zugangsdaten und Sitzungsdaten bleiben privat; jeder Export wird automatisch auf Geheimnisse geprüft.",
+     "neu"),
+    ("0.10.0", "2026-10-27",
+     "Methodik-Seite",
+     "Unter /methodik ist beschrieben, welche Quellen ausgewertet werden, wie Kanäle ausgewählt werden, wie Kampagnen erkannt werden, wo KI zum Einsatz kommt und wo die Grenzen der Methode liegen.",
+     "neu"),
+    ("0.10.0", "2026-10-27",
+     "Sicherheit",
+     "Härtung des Admin-Bereichs (Sitzungen, Schutz vor Fremdanfragen, Begrenzung von Anmeldeversuchen), Schutz beim Abrufen verlinkter Seiten und strengere Bereinigung KI-erzeugter Texte.",
+     "verbesserung"),
+    ("0.10.0", "2026-10-27",
+     "Stabilere Datensammlung",
+     "Nicht erreichbare RSS-Server bremsen den Abruf nicht mehr aus, Telegram-Kanäle mit geänderter Kennung werden neu aufgelöst, sehr lange Links brechen die Auswertung nicht mehr ab, und hängende Hintergrundjobs blockieren das lokale Sprachmodell nicht mehr.",
+     "fix"),
+
     # ── v0.9.0 ──────────────────────────────────────────────────────────────
     ("0.9.0", "2026-09-25",
      "Archiv-Funktion",
@@ -171,32 +244,33 @@ ENTRIES = [
      "neu"),
 ]
 
+def import_entries(db, reset: bool = False) -> int:
+    if reset:
+        db.query(ChangelogEntry).delete()
+        db.commit()
+    have = {(e.version, e.title) for e in db.query(ChangelogEntry)}
+    added = 0
+    for version, release_date, title, description, category in ENTRIES:
+        if (version, title) in have:
+            continue
+        db.add(ChangelogEntry(version=version, release_date=date.fromisoformat(release_date),
+                              title=title, description=description, category=category))
+        added += 1
+    db.commit()
+    return added
+
+
 if __name__ == "__main__":
+    reset = "--reset" in sys.argv
     db = SessionLocal()
     try:
-        # Bestehende Einträge löschen und neu anlegen
-        existing = db.query(ChangelogEntry).count()
-        if existing > 0:
-            print(f"Warnung: {existing} bestehende Einträge vorhanden.")
-            antwort = input("Alle löschen und neu anlegen? (ja/nein): ").strip()
-            if antwort != "ja":
+        if reset:
+            existing = db.query(ChangelogEntry).count()
+            if existing and input(f"{existing} Einträge löschen und neu anlegen? (ja/nein): ").strip() != "ja":
                 print("Abgebrochen.")
                 sys.exit(0)
-            db.query(ChangelogEntry).delete()
-            db.commit()
-
-        for version, release_date, title, description, category in ENTRIES:
-            entry = ChangelogEntry(
-                version=version,
-                release_date=date.fromisoformat(release_date),
-                title=title,
-                description=description,
-                category=category,
-            )
-            db.add(entry)
-
-        db.commit()
-        print(f"✅ {len(ENTRIES)} Changelog-Einträge importiert")
+        n = import_entries(db, reset)
+        print(f"✅ {n} Changelog-Einträge importiert ({len(ENTRIES) - n} schon vorhanden)")
     except Exception as e:
         db.rollback()
         print(f"❌ Fehler: {e}")

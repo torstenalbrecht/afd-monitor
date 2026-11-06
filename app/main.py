@@ -55,7 +55,8 @@ def _social() -> dict:
     """Social-Profile fuer Footer (rel="me") und <meta name="fediverse:creator">."""
     from app.config import get_settings
     c = get_settings()
-    return {"mastodon": c.mastodon_link, "bluesky": c.bluesky_link, "creator": c.fediverse_creator_ok}
+    return {"mastodon": c.mastodon_link, "bluesky": c.bluesky_link, "instagram": c.instagram_link,
+            "x": c.x_link, "creator": c.fediverse_creator_ok}
 
 
 templates.env.globals["social"] = _social

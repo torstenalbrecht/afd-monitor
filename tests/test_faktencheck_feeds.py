@@ -101,8 +101,9 @@ def test_load_feed_falls_back_to_discovered_feed(monkeypatch):
 
 def test_new_sources_configured_and_unique():
     names = [q for q, _, _ in F.FAKTENCHECK_FEEDS]
-    assert len(names) == len(set(names)) >= 11
-    assert {"dpa", "afp", "br24", "zdfheute", "dw", "gadmo", "volksverpetzer"} <= set(names)
+    assert len(names) == len(set(names)) >= 7
+    assert {"zdfheute", "dw", "volksverpetzer"} <= set(names)
+    assert not {"dpa", "afp", "br24", "gadmo"} & set(names)                 # am 06.11.2026 entfernt
     # breite Nachrichten-Feeds nur mit Pflicht-Stichworten, sonst landet jede DW-/ZDF-Meldung mit AfD-Bezug drin
     filt = {q: m for q, _, m in F.FAKTENCHECK_FEEDS}
-    assert filt["dw"] and filt["zdfheute"] and filt["br24"]
+    assert filt["dw"] and filt["zdfheute"]
