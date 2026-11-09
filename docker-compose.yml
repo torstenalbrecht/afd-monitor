@@ -47,6 +47,8 @@ services:
       - "127.0.0.1:3006:8000"
     volumes:
       - ./data/telegram-session:/app/data/telegram-session
+      # Screenshots des Archiv-Jobs (scripts/run_archiver.py)
+      - ./data/archives:/app/data/archives
       # Blog-Checkout für den Agenten
       - /data/sites/blog:/blog
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000

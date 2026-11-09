@@ -9,7 +9,7 @@ from app.textclean import html_to_text
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.llm_batch import submit_and_wait
+from app.llm_batch import run_anthropic_direct, submit_and_wait
 from app.models import DailySummary, Post, SummaryItem
 
 logger = logging.getLogger(__name__)
@@ -179,14 +179,16 @@ def generate_daily_summaries(
         }
         for i, scope in enumerate(scopes)
     ]
-    results = submit_and_wait(batch_requests)
+    results = _run_requests(batch_requests)
 
     created = []
+    missing = 0
     for i, scope in enumerate(scopes):
         text = results.get(f"summary-{i}")
         if not text:
-            logger.warning("Kein Ergebnis fuer %s (%s, %d Posts) -- Batch-Fehler?",
+            logger.warning("Kein Ergebnis fuer %s (%s, %d Posts)",
                            scope["date"], scope["bundesland"] or "Bund", len(scope["posts"]))
+            missing += 1
             continue
         summary = DailySummary(
             summary_date=scope["date"],
@@ -206,7 +208,29 @@ def generate_daily_summaries(
         created.append(summary)
 
     db.commit()
+    if missing:
+        # Job soll als fehlgeschlagen enden (Benachrichtigung, /admin/health) -- erzeugte Presseschauen sind gespeichert
+        raise SummaryIncomplete(f"{missing} von {len(scopes)} Presseschauen ohne Ergebnis")
     return created
+
+
+class SummaryIncomplete(RuntimeError):
+    pass
+
+
+def _run_requests(requests: list) -> dict:
+    """Bei Anthropic: direkte Aufrufe (Ergebnis sofort; die Batch-API brauchte teils ueber 30 Minuten),
+    nur was dabei scheitert, geht anschliessend in einen Batch. Kostet bei einer Handvoll Presseschauen
+    pro Tag wenige Cent mehr als der Batch-Rabatt spart. Bei Ollama wie bisher."""
+    from app.llm_batch import _provider_for
+    if _provider_for("default") != "anthropic":
+        return submit_and_wait(requests)
+    results = run_anthropic_direct(requests, max_workers=3, timeout=300)
+    rest = [r for r in requests if not results.get(r["custom_id"])]
+    if rest:
+        logger.info("%d Presseschau-Anfragen ohne Sofort-Ergebnis -> Batch", len(rest))
+        results.update({k: v for k, v in submit_and_wait(rest).items() if v})
+    return results
 
 
 def _unsummarized_posts(db: Session, bundesland: Optional[str], since: Optional[datetime] = None) -> List[Post]:

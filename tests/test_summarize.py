@@ -38,6 +38,7 @@ def fake_llm(monkeypatch):
         calls.extend(reqs)
         return {r["custom_id"]: "Zusammenfassung" for r in reqs}
     monkeypatch.setattr(S, "submit_and_wait", fake)
+    monkeypatch.setattr(S, "run_anthropic_direct", lambda reqs, **kw: {})   # Sofort-Aufruf liefert nichts -> Batch
     return calls
 
 
@@ -192,3 +193,40 @@ def test_summary_page_shows_total(db, monkeypatch):
     assert "1.512 Beiträge" in r.text and "davon 310 im Wortlaut" in r.text and "#presseschau" in r.text
     meth = TestClient(main.app).get("/methodik").text
     assert 'id="presseschau"' in meth and "bis zu 300 Texte" in meth.replace("\n", " ").replace("  ", " ")
+
+
+def test_direct_first_then_batch_and_incomplete_raises(db, monkeypatch):
+    from app.pipeline import summarize as S
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "llm_provider", "anthropic")
+    direct_calls, batch_calls = [], []
+
+    def direct(reqs, **kw):
+        direct_calls.extend(reqs)
+        return {r["custom_id"]: "Direkt" for r in reqs[:1]}          # nur die erste klappt sofort
+
+    def batch(reqs):
+        batch_calls.extend(reqs)
+        return {}                                                     # Batch: Timeout
+    monkeypatch.setattr(S, "run_anthropic_direct", direct)
+    monkeypatch.setattr(S, "submit_and_wait", batch)
+    p1, p2 = _post(1, "a", 2), _post(2, "b", 3)
+    p2.bundesland = "BY"
+    db.add_all([p1, p2])
+    db.commit()
+    import pytest
+    with pytest.raises(S.SummaryIncomplete):
+        S.generate_daily_summaries(db, bundeslaender=[None, "BY"])
+    assert len(direct_calls) == 2 and len(batch_calls) == 1          # nur der Rest geht in den Batch
+    from app import models as m
+    assert db.query(m.DailySummary).count() == 1                      # was klappte, ist gespeichert
+
+
+def test_ollama_still_uses_submit_and_wait(db, fake_llm, monkeypatch):
+    from app.pipeline import summarize as S
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "llm_provider", "ollama")
+    monkeypatch.setattr(S, "run_anthropic_direct", lambda *a, **k: (_ for _ in ()).throw(AssertionError("nicht direkt")))
+    db.add(_post(1, "a", 2))
+    db.commit()
+    assert len(S.generate_daily_summaries(db)) == 1 and len(fake_llm) == 1

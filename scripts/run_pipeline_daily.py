@@ -16,12 +16,16 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 
+FAILED = []
+
+
 def run_stage(name, fn):
     logger.info("=== %s ===", name)
     try:
         fn()
     except Exception:
         logger.exception("Fehler in '%s', fahre fort.", name)
+        FAILED.append(name)
 
 
 def main():
@@ -42,6 +46,10 @@ def main():
 
     run_stage("program_tracker", tracker)
     run_stage("summaries", summaries)
+    if FAILED:
+        # Exit-Code != 0: systemd loest OnFailure aus, statt den Lauf als erfolgreich zu melden
+        logger.error("Taeglich Pipeline mit Fehlern in: %s", ", ".join(FAILED))
+        sys.exit(1)
     logger.info("Taeglich Pipeline abgeschlossen.")
 
 

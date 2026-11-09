@@ -110,7 +110,8 @@ def _run_anthropic_batch(requests: list, poll_interval: int, timeout: int) -> di
         if batch.processing_status == "ended":
             break
         if waited >= timeout:
-            logger.warning("Batch-Timeout nach %ds.", timeout)
+            logger.warning("Batch-Timeout nach %ds (%s laeuft bei Anthropic weiter, Ergebnis wird verworfen).",
+                           timeout, batch.id)
             return {}
         time.sleep(poll_interval)
         waited += poll_interval
@@ -130,7 +131,7 @@ def _run_anthropic_batch(requests: list, poll_interval: int, timeout: int) -> di
 OLLAMA_MAX_FAILURES = 2      # so viele Timeouts/Verbindungsfehler in Folge -> Rest dieses Aufrufs auslassen
 
 
-def run_anthropic_direct(requests: list, max_workers: int = 4) -> dict:
+def run_anthropic_direct(requests: list, max_workers: int = 4, timeout: float = 60) -> dict:
     """Sofortige (nicht gebatchte) Anthropic-Aufrufe -- fuer den Triage-Ueberlauf, der im selben Lauf
     fertig sein muss. Ergebnis wie submit_and_wait; fehlgeschlagene Eintraege fehlen."""
     s = get_settings()
@@ -139,7 +140,7 @@ def run_anthropic_direct(requests: list, max_workers: int = 4) -> dict:
             logger.warning("ANTHROPIC_API_KEY fehlt -- Ueberlauf an Anthropic uebersprungen.")
         return {}
     import anthropic
-    client = anthropic.Anthropic(api_key=s.anthropic_api_key, timeout=60, max_retries=2)
+    client = anthropic.Anthropic(api_key=s.anthropic_api_key, timeout=timeout, max_retries=2)
     results = {}
 
     def one(r):

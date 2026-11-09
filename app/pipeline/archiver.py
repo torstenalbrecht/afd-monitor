@@ -6,13 +6,16 @@ Läuft täglich und:
 3. Sendet Posts an die Wayback Machine (archive.org)
 4. Markiert gelöschte Posts
 
-Screenshots werden gespeichert unter: /data/archives/screenshots/YYYY-MM/post-ID.png
+Screenshots werden gespeichert unter: /app/data/archives/screenshots/YYYY-MM/post-ID.png
+(docker-compose bindet ./data/archives dort ein; anderer Ort ueber ARCHIVE_SCREENSHOT_DIR).
+Ist der Ordner nicht beschreibbar, laufen Wayback-Einreichung und Loeschungspruefung trotzdem.
 """
 import logging
 import os
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
 
 import httpx
 from sqlalchemy import select, text
@@ -22,14 +25,24 @@ from app.models import Post
 
 logger = logging.getLogger(__name__)
 
-SCREENSHOT_DIR = Path(os.getenv("ARCHIVE_SCREENSHOT_DIR", "/data/archives/screenshots"))
+SCREENSHOT_DIR = Path(os.getenv("ARCHIVE_SCREENSHOT_DIR", "/app/data/archives/screenshots"))
+_dir_warned = False
 ARCHIVE_BATCH  = 20   # Posts pro Durchlauf (Wayback Machine Rate-Limit)
 TIMEOUT_PAGE   = 20   # Sekunden für Playwright
 
 
-def _screenshot_path(post_id: str, date: datetime) -> Path:
+def _screenshot_path(post_id: str, date: datetime) -> Optional[Path]:
+    """Zielpfad fuer den Screenshot -- None, wenn der Ordner nicht angelegt werden kann (dann ohne Screenshot)."""
+    global _dir_warned
     month_dir = SCREENSHOT_DIR / date.strftime("%Y-%m")
-    month_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        month_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        if not _dir_warned:
+            logger.warning("Screenshot-Ordner %s nicht beschreibbar (%s) -- archiviere ohne Screenshots",
+                           SCREENSHOT_DIR, exc.strerror or type(exc).__name__)
+            _dir_warned = True
+        return None
     return month_dir / f"{post_id}.png"
 
 
@@ -113,7 +126,7 @@ def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH) -> int:
         pub_date = pub_date or datetime.now(timezone.utc)
 
         screenshot_path = _screenshot_path(str(post_id), pub_date)
-        screenshot_ok   = _take_screenshot(url, screenshot_path)
+        screenshot_ok   = bool(screenshot_path) and _take_screenshot(url, screenshot_path)
         archive_url     = _submit_to_wayback(url)
 
         db.execute(text("""
