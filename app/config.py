@@ -115,6 +115,16 @@ class Settings(BaseSettings):
     blog_tags: str = "afd-monitor"      # kommagetrennt; "afd-monitor" ist der Pflicht-Tag
     site_url: str = "https://afd-monitor.de"
 
+    # Presseschau-Video (app/video): KI-Sprecherfigur mit lokaler Stimme (Piper) und Lippensynchronisation (Rhubarb).
+    # Der Sprechtext entsteht als Entwurf; gerendert wird erst nach Freigabe unter /admin/video.
+    video_enabled: bool = False
+    video_voice_model: str = "data/voices/de_DE-thorsten-medium.onnx"   # Piper-Stimme (.onnx + .onnx.json daneben)
+    video_output_dir: str = "data/videos"
+    video_rhubarb_bin: str = "/opt/rhubarb/rhubarb"
+    video_length_scale: float = 1.0     # > 1 = langsamer sprechen
+    video_site_spoken: str = "AfD-Monitor Punkt de"   # so spricht die Stimme die Adresse aus
+    video_hashtags: str = "#AfD #Presseschau #Demokratie #Monitoring"
+
     # abgeordnetenwatch.de (CC0, max. 30 Anfragen/Minute): Mandate, Abstimmungen, Nebeneinkuenfte
     aw_enabled: bool = True
     aw_party_label: str = "AfD"

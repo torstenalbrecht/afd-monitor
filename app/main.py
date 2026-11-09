@@ -2452,6 +2452,12 @@ async def admin_social_post(
     })
 
 
+# ── Presseschau-Video: Freigabe unter /admin/video (app/video/admin.py) ──
+from app.video import admin as _video_admin  # noqa: E402
+
+app.include_router(_video_admin.init(templates))
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # RSS-FEEDS
 # ═══════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,4 @@
+# beim Docker-Build bzw. lokal mit build_avatar.py erzeugt
+frames/
+src/
+tmp.svg

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Presseschau-Video — Admin{% endblock %}
+{% block content %}
+<h1>Presseschau-Video</h1>
+<p class="meta">Die KI-Sprecherfigur liest die Presseschau vor. Jeden Morgen entsteht ein Sprechtext als Entwurf
+  (Job <code>video_script</code>, 07:05). Gerendert wird erst nach deiner Freigabe.</p>
+
+{% if not enabled %}
+  <p class="admin-card">Ausgeschaltet: Der tägliche Job erzeugt keine Entwürfe, solange <code>VIDEO_ENABLED=true</code> nicht gesetzt ist.
+    Von Hand geht es trotzdem.</p>
+{% endif %}
+{% if missing %}
+  <div class="admin-card" style="border-left:4px solid #b91c1c;">
+    <strong>Rendern ist noch nicht möglich.</strong> Es fehlt: {{ missing | join(", ") }}.
+    <span class="meta">Einrichtung: <code>docs/video.md</code></span>
+  </div>
+{% endif %}
+{% if msg == "erzeugen" %}
+  <p class="admin-card">Entwurf wird erzeugt. Das dauert je nach Modell bis zu einigen Minuten, dann diese Seite neu laden.</p>
+{% endif %}
+
+{% if latest and not has_latest %}
+  <form method="post" action="/admin/video/generate" style="margin:1rem 0;">
+    <button type="submit" class="btn-primary">Entwurf für die Presseschau vom {{ latest.summary_date.strftime("%d.%m.%Y") }} erzeugen</button>
+  </form>
+{% endif %}
+
+{% if not drafts %}
+  <p class="empty">Noch keine Entwürfe.</p>
+{% else %}
+<table class="admin-table">
+  <thead><tr><th>Presseschau</th><th>Kurztitel</th><th>Status</th><th>Länge</th></tr></thead>
+  <tbody>
+  {% for d in drafts %}
+    <tr>
+      <td><a href="/admin/video/{{ d.day.isoformat() }}">{{ d.day.strftime("%d.%m.%Y") }}</a></td>
+      <td>{{ d.title }}</td>
+      <td>{{ status_label.get(d.status, d.status) }}</td>
+      <td>{% if d.duration_seconds %}{{ d.duration_seconds }} s{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

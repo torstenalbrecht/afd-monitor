@@ -49,6 +49,9 @@ services:
       - ./data/telegram-session:/app/data/telegram-session
       # Screenshots des Archiv-Jobs (scripts/run_archiver.py)
       - ./data/archives:/app/data/archives
+      # Presseschau-Video: fertige Videos und Piper-Stimme (docs/video.md)
+      - ./data/videos:/app/data/videos
+      - ./data/voices:/app/data/voices:ro
       # Blog-Checkout für den Agenten
       - /data/sites/blog:/blog
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000

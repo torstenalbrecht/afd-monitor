@@ -92,7 +92,7 @@
     </div>
 
     {# ── Bundesland-Detail-Panel ──────────────────────────────────────────── #}
-    <div id="bl-panel" style="display:none;margin-top:1rem;background:var(--card,#fff);
+    <div id="bl-panel" style="display:none;margin-top:1rem;background:var(--card);color:var(--text);
       border:1px solid var(--border,#e5e7eb);border-radius:.75rem;padding:1rem 1.25rem;
       box-shadow:0 2px 8px rgba(0,0,0,.06);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;">
@@ -297,7 +297,7 @@ async function showPanel(code){
       const cn=el("span","",ch.count.toLocaleString("de-DE")); cn.style.cssText="font-size:.78rem;color:var(--muted);margin-left:.5rem;";
       top.append(nm,cn);
       const bar=el("div"); bar.style.cssText="background:var(--border,#e5e7eb);border-radius:2px;height:4px;overflow:hidden;";
-      const fill=el("div"); fill.style.cssText="background:#3b1a08;height:100%;border-radius:2px;width:"+Math.max(4,Math.round(ch.count/max*100))+"%;";
+      const fill=el("div"); fill.style.cssText="background:var(--bar-fill);height:100%;border-radius:2px;width:"+Math.max(4,Math.round(ch.count/max*100))+"%;";
       bar.appendChild(fill); row.append(top,bar); chEl.appendChild(row);
     });
   }catch(e){ loadEl.textContent="Fehler beim Laden."; }
