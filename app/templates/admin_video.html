@@ -15,6 +15,24 @@
     <span class="meta">Einrichtung: <code>docs/video.md</code></span>
   </div>
 {% endif %}
+<h2>Sprecherfigur</h2>
+<form method="post" action="/admin/video/avatar" class="admin-card"
+      style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:flex-end;">
+  {% for key, label in avatars.items() %}
+  <label style="display:flex;flex-direction:column;align-items:center;gap:.4rem;cursor:pointer;">
+    <img src="/admin/video/figur/{{ key }}.png" alt="{{ label }}" width="140" height="140"
+         style="background:#EDE6DA;border-radius:12px;{% if key == avatar %}outline:3px solid #1F3B5C;{% endif %}">
+    <span><input type="radio" name="avatar" value="{{ key }}" {% if key == avatar %}checked{% endif %}> {{ label }}</span>
+  </label>
+  {% endfor %}
+  <button type="submit" class="btn-primary">Figur übernehmen</button>
+</form>
+<p class="meta">Gilt für alle Videos, die ab jetzt gerendert werden. Fertige Videos behalten ihre Figur;
+  „Neu rendern“ auf der Seite eines Entwurfs tauscht sie aus.</p>
+{% if msg == "figur" %}
+  <p class="admin-card">Sprecherfigur gespeichert.</p>
+{% endif %}
+
 {% if msg == "erzeugen" %}
   <p class="admin-card">Entwurf wird erzeugt. Das dauert je nach Modell bis zu einigen Minuten, dann diese Seite neu laden.</p>
 {% endif %}

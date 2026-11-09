@@ -173,8 +173,8 @@ def test_admin_pages_and_approval_requires_ack_of_problems(env, monkeypatch):
 
 
 def test_render_flow_and_edit_resets(env, monkeypatch):
-    from app.video.render import FRAMES
-    if not shutil.which("ffmpeg") or not (FRAMES / "avatar_X_open.png").is_file():
+    from app.video.render import frames_dir
+    if not shutil.which("ffmpeg") or not (frames_dir("lupe") / "avatar_X_open.png").is_file():
         pytest.skip("ffmpeg oder Figur-Bilder fehlen (werden im Docker-Image gebaut)")
     c, S = env
     from app.video import admin, render
@@ -252,9 +252,43 @@ def test_admin_video_requires_login(env, monkeypatch):
 
 
 def test_avatar_frames_complete():
-    from app.video.render import FRAMES
+    from app.video.render import AVATARS, FRAMES, frames_dir
     if not shutil.which("rsvg-convert") and not FRAMES.is_dir():
         pytest.skip("Figur-Bilder werden im Docker-Image gebaut")
-    for m in "ABCDEFGHX":
-        for e in ("open", "closed"):
-            assert (FRAMES / f"avatar_{m}_{e}.png").is_file()
+    for name in AVATARS:
+        for m in "ABCDEFGHX":
+            for e in ("open", "closed"):
+                assert (frames_dir(name) / f"avatar_{m}_{e}.png").is_file(), (name, m, e)
+
+
+def test_avatar_choice_and_admin_switch(env, monkeypatch):
+    c, S = env
+    from app.config import get_settings
+    from app.video import admin, render
+    monkeypatch.setattr(admin.render, "tools_missing", lambda: [])
+    with S() as db:
+        assert render.avatar_choice(db) == "lupe"                       # Vorgabe
+    monkeypatch.setattr(get_settings(), "video_avatar", "person")
+    with S() as db:
+        assert render.avatar_choice(db) == "person"                     # VIDEO_AVATAR
+    page = c.get("/admin/video").text
+    assert "Sprecherfigur" in page and 'value="lupe"' in page and 'value="person" checked' in page
+    assert c.post("/admin/video/avatar", data={"avatar": "lupe"}, follow_redirects=False).status_code == 303
+    with S() as db:
+        assert render.avatar_choice(db) == "lupe"                       # Auswahl hat Vorrang
+    assert c.post("/admin/video/avatar", data={"avatar": "../etc"}).status_code == 400
+    assert c.get("/admin/video/figur/unbekannt.png").status_code == 404
+    assert render.frames_dir("../etc") == render.FRAMES / "lupe"      # kein Pfad ausserhalb der Figuren
+
+
+def test_render_uses_chosen_avatar(env, monkeypatch, tmp_path):
+    from app.video import render
+    seen = {}
+
+    def fake_compose(out, workdir, day, wav, duration, cues, segs, frames=None):
+        seen["frames"] = frames
+        out.write_bytes(b"x")
+    monkeypatch.setattr(render, "compose", fake_compose)
+    render.render_video(date(2026, 11, 9), GOOD, tmp_path / "v.mp4", synth=_fake_synth, lipsync_fn=_fake_lipsync,
+                        avatar="person")
+    assert seen["frames"] == render.FRAMES / "person"

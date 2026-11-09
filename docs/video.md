@@ -66,10 +66,20 @@ docker compose run --rm app python -m app.video.render --pending       # freigeg
 
 ## Sprecherfigur
 
-Eigene Zeichnung, keiner realen Person nachgebildet. Quelle: `app/video/assets/build_avatar.py` (SVG-Ebenen →
-`frames/avatar_<Mundform>_<open|closed>.png`). Nach Änderungen an Farben oder Formen neu bauen
-(`python3 app/video/assets/build_avatar.py`, braucht `rsvg-convert`). Die Mundformen A–H und X entsprechen
-Rhubarb Lip Sync.
+Zwei Figuren, beide eigene Zeichnungen und keiner realen Person nachgebildet:
+
+- `lupe`: die Lupe aus dem AfD-Monitor-Logo, Gesicht im Glas (Standard)
+- `person`: gezeichnete Sprecherfigur mit Brille und Jackett
+- `silhouette`: dunkle Kontur vor einer Regenbogen-Scheibe, nur der Mund bewegt sich (kein Blinzeln)
+
+**Wählen:** unter `/admin/video` im Abschnitt „Sprecherfigur“ (mit Vorschau). Die Wahl gilt für alle Videos, die
+danach gerendert werden; fertige Videos behalten ihre Figur, bis man sie neu rendert. Ohne Auswahl gilt
+`VIDEO_AVATAR` aus der `.env` (Standard `lupe`).
+
+Quelle: `app/video/assets/build_avatar.py` (SVG-Ebenen → `frames/<figur>/avatar_<Mundform>_<open|closed>.png`).
+Nach Änderungen an Farben oder Formen neu bauen (`python3 app/video/assets/build_avatar.py`, braucht
+`rsvg-convert`; im Docker-Image passiert das beim Build). Die Mundformen A–H und X entsprechen Rhubarb Lip Sync.
+Eine weitere Figur: in `build_avatar.py` unter `FIGURES` und in `app/video/render.py` unter `AVATARS` eintragen.
 
 ## Noch offen
 

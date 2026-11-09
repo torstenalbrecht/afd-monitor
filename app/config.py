@@ -124,6 +124,7 @@ class Settings(BaseSettings):
     video_length_scale: float = 1.0     # > 1 = langsamer sprechen
     video_site_spoken: str = "AfD-Monitor Punkt de"   # so spricht die Stimme die Adresse aus
     video_hashtags: str = "#AfD #Presseschau #Demokratie #Monitoring"
+    video_avatar: str = "lupe"          # Sprecherfigur (lupe | person); Auswahl unter /admin/video hat Vorrang
 
     # abgeordnetenwatch.de (CC0, max. 30 Anfragen/Minute): Mandate, Abstimmungen, Nebeneinkuenfte
     aw_enabled: bool = True

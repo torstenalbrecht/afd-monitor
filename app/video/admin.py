@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 import app.db as _db
 from app.config import get_settings
-from app.models import DailySummary, VideoDraft
+from app.models import AppState, DailySummary, VideoDraft
 from app.video import render, script
 
 logger = logging.getLogger(__name__)
@@ -117,11 +117,42 @@ def video_list(request: Request, msg: str = ""):
         drafts = list(db.scalars(select(VideoDraft).order_by(VideoDraft.day.desc()).limit(30)))
         latest = script.latest_summary(db)
         has_latest = bool(latest and any(d.day == latest.summary_date for d in drafts))
+        avatar = render.avatar_choice(db)
     finally:
         db.close()
     return _templates.TemplateResponse(request, "admin_video.html", {
         "drafts": drafts, "status_label": STATUS_LABEL, "missing": render.tools_missing(),
-        "enabled": get_settings().video_enabled, "latest": latest, "has_latest": has_latest, "msg": msg})
+        "enabled": get_settings().video_enabled, "latest": latest, "has_latest": has_latest, "msg": msg,
+        "avatars": render.AVATARS, "avatar": avatar})
+
+
+@router.post("/admin/video/avatar")
+def video_avatar(avatar: str = Form("")):
+    """Sprecherfigur fuer alle kuenftig gerenderten Videos waehlen (fertige Videos behalten ihre Figur)."""
+    if avatar not in render.AVATARS:
+        raise HTTPException(400)
+    db = _session()
+    try:
+        row = db.get(AppState, render.AVATAR_STATE_KEY)
+        if row:
+            row.value, row.updated_at = avatar, datetime.now(timezone.utc)
+        else:
+            db.add(AppState(key=render.AVATAR_STATE_KEY, value=avatar, updated_at=datetime.now(timezone.utc)))
+        db.commit()
+    finally:
+        db.close()
+    return RedirectResponse("/admin/video?msg=figur", status_code=303)
+
+
+@router.get("/admin/video/figur/{name}.png")
+def video_avatar_preview(name: str):
+    """Vorschaubild einer Sprecherfigur (offener Mund) fuer die Auswahl."""
+    if name not in render.AVATARS:
+        raise HTTPException(404)
+    path = render.frames_dir(name) / "avatar_C_open.png"
+    if not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/png")
 
 
 @router.post("/admin/video/generate")

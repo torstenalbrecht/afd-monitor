@@ -34,7 +34,10 @@ from app.video.script import datum_lang, intro_outro, sentences
 logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
-FRAMES = HERE / "assets" / "frames"
+FRAMES = HERE / "assets" / "frames"          # je Figur ein Unterordner (assets/build_avatar.py)
+# Waehlbare Sprecherfiguren (Schluessel = Ordner unter FRAMES). Auswahl unter /admin/video, Vorgabe VIDEO_AVATAR.
+AVATARS = {"lupe": "Lupe (Logo-Figur)", "person": "Gezeichnete Person", "silhouette": "Silhouette vor Regenbogen"}
+AVATAR_STATE_KEY = "video:avatar"
 FONTS = HERE.parent / "static" / "fonts"
 W, H = 1080, 1920
 FPS = 30
@@ -47,6 +50,21 @@ BLINK = 0.12
 STALE_RENDER = timedelta(minutes=20)      # "rendering" laenger als das gilt als abgebrochen
 
 C_BG, C_BG2, C_NAVY, C_ACCENT, C_TEXT = "#EDE6DA", "#E2D7C5", "#1F3B5C", "#F2B33D", "#1B1B22"
+
+
+def avatar_choice(db: Optional[Session] = None) -> str:
+    """Gewaehlte Sprecherfigur: Auswahl unter /admin/video (app_state), sonst VIDEO_AVATAR, sonst lupe."""
+    name = None
+    if db is not None:
+        from app.models import AppState
+        row = db.get(AppState, AVATAR_STATE_KEY)
+        name = row.value if row else None
+    name = name or get_settings().video_avatar
+    return name if name in AVATARS else "lupe"
+
+
+def frames_dir(name: str) -> Path:
+    return FRAMES / (name if name in AVATARS else "lupe")
 
 
 @dataclass
@@ -215,11 +233,13 @@ def _concat_list(path: Path, items: list) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def compose(out: Path, workdir: Path, day: date, wav: Path, duration: float, cues: list, segs: list) -> None:
+def compose(out: Path, workdir: Path, day: date, wav: Path, duration: float, cues: list, segs: list,
+            frames: Optional[Path] = None) -> None:
     bg = workdir / "bg.png"
     background(bg, day)
 
-    av = [(FRAMES / f"avatar_{m}_{e}.png", d) for m, e, d in avatar_timeline(cues, duration, seed=day.toordinal())]
+    frames = frames or frames_dir(avatar_choice())
+    av = [(frames / f"avatar_{m}_{e}.png", d) for m, e, d in avatar_timeline(cues, duration, seed=day.toordinal())]
     _concat_list(workdir / "avatar.txt", av)
 
     subs, t, n = [], 0.0, 0
@@ -255,7 +275,7 @@ def compose(out: Path, workdir: Path, day: date, wav: Path, duration: float, cue
 # ── Ablauf ────────────────────────────────────────────────────────────────────────────────────
 
 def render_video(day: date, script_text: str, out: Path, synth: Optional[Callable] = None,
-                 lipsync_fn: Optional[Callable] = None) -> float:
+                 lipsync_fn: Optional[Callable] = None, avatar: Optional[str] = None) -> float:
     s = get_settings()
     intro, outro = intro_outro(day)
     parts = [intro] + sentences(script_text) + sentences(outro)
@@ -265,7 +285,7 @@ def render_video(day: date, script_text: str, out: Path, synth: Optional[Callabl
         wav, segs, duration = speak(parts, tmp, synth)
         cues = (lipsync_fn or (lambda w: lipsync(w, s.video_rhubarb_bin)))(wav)
         partial = out.with_suffix(".part.mp4")
-        compose(partial, tmp, day, wav, duration, cues, segs)
+        compose(partial, tmp, day, wav, duration, cues, segs, frames=frames_dir(avatar or avatar_choice()))
         partial.replace(out)
     return duration
 
@@ -289,6 +309,7 @@ def render_draft(db: Session, draft_id, **kw) -> VideoDraft:
     name = f"presseschau-{draft.day.isoformat()}.mp4"
     text_at_claim = draft.script_text
     try:
+        kw.setdefault("avatar", avatar_choice(db))
         duration = render_video(draft.day, draft.script_text, outdir / name, **kw)
     except Exception as exc:          # Fehler sichtbar unter /admin/video, nicht nur im Log
         logger.exception("Video %s: Rendern fehlgeschlagen", draft.day)
@@ -321,8 +342,9 @@ def tools_missing() -> list:
     """Was fuer das Rendern fehlt -- wird auf /admin/video angezeigt."""
     s = get_settings()
     missing = []
-    if not (FRAMES / "avatar_X_open.png").is_file():
-        missing.append("Bilder der Sprecherfigur (python3 app/video/assets/build_avatar.py)")
+    figs = [n for n in AVATARS if not (frames_dir(n) / "avatar_X_open.png").is_file()]
+    if figs:
+        missing.append(f"Bilder der Sprecherfigur {', '.join(figs)} (python3 app/video/assets/build_avatar.py)")
     if not shutil.which("ffmpeg"):
         missing.append("ffmpeg")
     if not Path(s.video_rhubarb_bin).exists():
