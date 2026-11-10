@@ -25,7 +25,7 @@ STATIC_PAGES = [
     ("/anfragen", None), ("/cross-partei", None), ("/coordination", None),
     ("/youtube", None), ("/programme", None), ("/archiv", None),
     ("/changelog", "changelog"), ("/kontakt", None),
-    ("/abstimmungen", None), ("/werbung", None), ("/reaktionen", None), ("/kommunen", None), ("/in-eigener-sache", None), ("/methodik", None), ("/blog", "blog"), ("/statistik", "summary"), ("/presse", None),
+    ("/abstimmungen", None), ("/werbung", None), ("/reaktionen", None), ("/kommunen", None), ("/in-eigener-sache", None), ("/methodik", None), ("/blog", "blog"), ("/statistik", "summary"), ("/presse", None), ("/unterstuetzen", None),
 ]
 
 

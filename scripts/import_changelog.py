@@ -18,6 +18,12 @@ from app.models import ChangelogEntry
 
 ENTRIES = [
     # version, release_date, title, description, category
+    # ── v0.14.0 ───────────────────────────────────────────────────────────────────────
+    ("0.14.0", "2026-11-09",
+     "Seite Unterstützen",
+     "Unter /unterstuetzen: Quellen vorschlagen, Fehler melden und mitentwickeln, den Monitor verbreiten oder den Betrieb mit einer Spende sichern.",
+     "neu"),
+
     # ── v0.13.0 ─────────────────────────────────────────────────────────────
     ("0.13.0", "2026-11-06",
      "Presseschau mit Überblick über alle Beiträge",

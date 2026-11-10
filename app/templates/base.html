@@ -83,7 +83,7 @@
       {% set about = [("/methodik", "Methodik"), ("/presse", "Presse"), ("/kontakt", "Kontakt")] %}
       {% if source_repo_url() %}{% set about = about + [(source_repo_url(), "Quellcode", "ext")] %}{% endif %}
       {% set about = about + [("/changelog", "Changelog"),
-        ("https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit", "Unterstützen", "ext")] %}
+        ("/unterstuetzen", "Unterstützen")] %}
       {% set fns = namespace(items=[]) %}
       {% for key, label in [("mastodon", "Mastodon"), ("instagram", "Instagram"), ("bluesky", "Bluesky"), ("x", "X")] %}
         {% if so[key] %}{% set fns.items = fns.items + [(so[key], label, "me")] %}{% endif %}
@@ -91,7 +91,7 @@
       {% if fns.items %}{% set about = about + [("", "Folge uns", "head")] + fns.items %}{% endif %}
       {% set nav_groups = nav_groups + [
         {"label": "In eigener Sache", "match": ["/in-eigener-sache"], "items": [("/in-eigener-sache", "In eigener Sache")]},
-        {"label": "Über AfD-Monitor", "match": ["/methodik", "/presse", "/kontakt", "/changelog"], "items": about},
+        {"label": "Über AfD-Monitor", "match": ["/methodik", "/presse", "/kontakt", "/changelog", "/unterstuetzen"], "items": about},
         {"label": "Widerstand", "match": ["/widerstand"], "cls": "nav-resist", "items": [("/widerstand", "Demo-Termine")]},
       ] %}
       <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menue">

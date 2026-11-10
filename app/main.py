@@ -659,6 +659,7 @@ def robots_txt():
         "Allow: /blog\n"
         "Allow: /statistik\n"
         "Allow: /presse\n"
+        "Allow: /unterstuetzen\n"
         "Allow: /bundesland\n"
         "Allow: /thema\n"
         "Allow: /og/\n"
@@ -1555,6 +1556,16 @@ def admin_newsletter_send(slug: str, test_to: str = Form(default=""), force: str
         db.close()
     msg = ", ".join(f"{k}: {v}" for k, v in res.items())
     return RedirectResponse(f"/admin/newsletter?msg={quote(msg)}", status_code=303)
+
+
+DONATE_URL = "https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit"
+
+
+@app.get("/unterstuetzen", response_class=HTMLResponse)
+def unterstuetzen(request: Request):
+    # Plakat-Download erst anzeigen, wenn die Druckvorlage unter app/static/plakat-a4.pdf liegt
+    plakat = os.path.isfile(os.path.join(os.path.dirname(__file__), "static", "plakat-a4.pdf"))
+    return templates.TemplateResponse(request, "unterstuetzen.html", {"donate_url": DONATE_URL, "plakat": plakat})
 
 
 @app.get("/in-eigener-sache", response_class=HTMLResponse)
