@@ -1,5 +1,6 @@
 import logging
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,9 @@ from app.models import Post
 from app.pipeline.filters import matched_keywords
 
 logger = logging.getLogger(__name__)
+
+# Zeilen je INSERT. PostgreSQL erlaubt hoechstens 65535 Parameter pro Anweisung (14 Spalten je Zeile).
+BATCH_ROWS = 500
 
 
 def persist_items(db: Session, items: list) -> int:
@@ -37,10 +41,14 @@ def persist_items(db: Session, items: list) -> int:
             "matched_keywords": ",".join(keywords) if keywords else None,
             "is_filtered_out": len(keywords) == 0,
         })
-    # RETURNING statt rowcount: bei mehrzeiligem INSERT ... ON CONFLICT liefert der Treiber rowcount=-1
-    stmt = insert(Post).values(rows).on_conflict_do_nothing(index_elements=["content_hash"]).returning(Post.id)
-    inserted = len(db.execute(stmt).fetchall())
-    db.commit()
+    # RETURNING statt rowcount: bei mehrzeiligem INSERT ... ON CONFLICT liefert der Treiber rowcount=-1.
+    # In Paketen, sonst sprengt ein grosser Lauf (z. B. Telegram nach einem Ausfall) die Parametergrenze.
+    inserted = 0
+    for i in range(0, len(rows), BATCH_ROWS):
+        stmt = (insert(Post).values(rows[i:i + BATCH_ROWS])
+                .on_conflict_do_nothing(index_elements=["content_hash"]).returning(Post.id))
+        inserted += len(db.execute(stmt).fetchall())
+        db.commit()
     logger.info("Dedupe: %d/%d neu gespeichert", inserted, len(rows))
     return inserted
 
