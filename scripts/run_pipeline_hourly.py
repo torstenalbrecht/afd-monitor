@@ -32,12 +32,22 @@ def run_stage(name, fn):
 
 def main():
     def collect():
-        db = SessionLocal()
-        try:
-            total = sum(persist_items(db, c.collect()) for c in COLLECTORS)
-            logger.info("Collect: %d neue Posts", total)
-        finally:
-            db.close()
+        # Jeder Sammler fuer sich: faellt einer aus (z. B. Telegram-Sitzung), laufen die anderen weiter.
+        total, failed = 0, []
+        for c in COLLECTORS:
+            name = type(c).__name__
+            db = SessionLocal()
+            try:
+                n = persist_items(db, c.collect())
+                total += n
+                logger.info("Collect %s: %d neue Posts", name, n)
+            except Exception:
+                db.rollback()
+                failed.append(name)
+                logger.exception("Collect %s fehlgeschlagen, fahre mit den anderen fort.", name)
+            finally:
+                db.close()
+        logger.info("Collect: %d neue Posts%s", total, f" (fehlgeschlagen: {', '.join(failed)})" if failed else "")
 
     def link_follower():
         db = SessionLocal()
