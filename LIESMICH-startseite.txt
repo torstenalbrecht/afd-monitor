@@ -1,0 +1,20 @@
+Neue Startseite + Navigation (Stand main vom 11.11.2026)
+
+Dateien (ins Repo-Wurzelverzeichnis entpacken, ueberschreibt nur diese):
+  app/home.py                 Stoppwoerter fuer "Themen heute", Presseschau-Zahl = total_count,
+                              alte Faktencheck-Quellen (gadmo/dpa/afp/br24) ausgeblendet
+  app/templates/index.html    neue Reihenfolge: Intro, Presseschau, Themen/Faktenchecks,
+                              Karte + 5 Tagesauswertungen (Rest aufklappbar), Newsletter + Hinweis
+  app/templates/base.html     Navigation mit 4 Bereichen + Newsletter, Handy-Akkordeon,
+                              Hinweis/Newsletter-Knoepfe oben im Handy-Menue, laedt layout.css
+  app/static/layout.css       NEU: alle neuen Styles, wird nach style.css geladen
+  tests/test_home_layout.py   NEU: Tests fuer die Stoppwoerter
+
+style.css bleibt unveraendert. main.py bleibt unveraendert.
+
+Einspielen:
+  cd ~/dev/afd-monitor && git checkout -b feature/startseite-mobil
+  unzip -o ~/Downloads/afd-monitor-startseite.zip
+  git add -A && git commit -m "Startseite neu sortiert, Navigation mobil als Akkordeon, Stoppwoerter"
+Server: git pull && docker compose build app && docker compose up -d app
+Tests:  docker compose run --rm app python -m pytest -q tests/test_home_layout.py tests/test_collectors.py

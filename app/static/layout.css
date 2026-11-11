@@ -1,0 +1,142 @@
+/* ==========================================================================
+   layout.css – neue Startseite + aufklappbare Navigation (Handy zuerst).
+   Wird NACH style.css geladen und überschreibt dort nur das Nötigste.
+   ========================================================================== */
+
+/* ── Navigation ──────────────────────────────────────────────────────────── */
+.nav-group.open>.nav-menu{display:block;}
+.nav-quick{display:none;}
+.nav-link.nav-nl{color:var(--accent);}
+@media(max-width:1170px){
+  header{position:sticky;top:0;z-index:60;background:var(--bg);}
+  .header-inner:has(.nav-toggle:checked){max-height:100dvh;overflow-y:auto;}
+  /* Akkordeon statt dauerhaft aufgeklappter Listen */
+  .nav-group:hover>.nav-menu,.nav-group:focus-within>.nav-menu{display:none;}
+  .nav-menu{display:none;}
+  .nav-group.open>.nav-menu{display:block;}
+  .nav-btn{display:flex !important;justify-content:space-between;align-items:center;
+    min-height:48px;font-size:1.02rem;font-weight:600;color:var(--text);
+    border-bottom:1px solid var(--border) !important;border-radius:0 !important;}
+  .nav>.nav-link{min-height:48px;display:flex;align-items:center;font-size:1.02rem;font-weight:600;
+    color:var(--text);border-bottom:1px solid var(--border) !important;border-radius:0;}
+  .caret{display:inline;font-size:.8em;transition:transform .15s;}
+  .nav-group.open .caret{transform:rotate(180deg);}
+  .nav-menu{padding:.25rem 0 .5rem .25rem;}
+  .nav-menu a{padding:.6rem .5rem;font-size:1rem;}
+  .nav-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:.6rem;padding:.6rem 0 .8rem;}
+  .nav-quick a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;
+    font-size:.95rem;font-weight:600;text-decoration:none;}
+  .nav-quick-leak{background:#c0392b;color:#fff !important;}
+  .nav-quick-nl{border:1px solid var(--accent);color:var(--accent) !important;}
+  /* Newsletter steht im Handy-Menü oben als Knopf, nicht noch einmal unten */
+  .nav>.nav-link.nav-nl{display:none;}
+  .nav-burger{min-width:44px;min-height:44px;align-items:center;justify-content:center;}
+}
+@media(max-width:560px){
+  .header-leak .leak-label{display:none;}
+  .header-leak{min-width:44px;min-height:40px;justify-content:center;}
+}
+
+/* ── Startseite ──────────────────────────────────────────────────────────── */
+.home{max-width:1240px;margin:0 auto;padding:1.25rem 1.5rem 0;display:flex;flex-direction:column;gap:1.5rem;}
+.home-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem 2rem;flex-wrap:wrap;}
+.home-title{margin:0;font-size:1.6rem;font-weight:700;line-height:1.2;letter-spacing:-.01em;}
+.home-sub{margin:.2rem 0 0;font-size:.9rem;color:var(--muted);}
+.home-sub a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted);}
+.home-stats{display:flex;gap:1.75rem;margin:0;}
+.home-stats div{display:flex;flex-direction:column-reverse;}
+.home-stats dd{margin:0;font-size:1.4rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;}
+.home-stats dt{font-size:.78rem;color:var(--muted);}
+
+.home-lead{display:grid;grid-template-columns:2fr 1fr;gap:1.25rem;align-items:start;}
+.home-aside{display:flex;flex-direction:column;gap:1.25rem;min-width:0;}
+.home-card{border:1px solid var(--border);border-radius:14px;padding:1.2rem 1.3rem;background:var(--card);min-width:0;}
+.home-card-h{margin:0 0 .7rem;font-size:1rem;font-weight:700;}
+.home-press{padding:1.6rem 1.75rem;display:flex;flex-direction:column;gap:.8rem;}
+.home-kicker{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--bar-fill);}
+.home-press-h{margin:0;font-size:1.45rem;line-height:1.3;font-weight:700;}
+.home-press-h a{color:var(--text);text-decoration:none;}
+.home-press-h a:hover{color:var(--accent);}
+.home-press-text{margin:0;font-size:1rem;line-height:1.6;}
+.home-press-meta{margin:0;font-size:.85rem;color:var(--muted);}
+.home-actions{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;align-items:center;margin-top:.25rem;}
+.home .home-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 1.3rem;
+  border-radius:10px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;}
+.home .home-btn:hover{filter:brightness(1.08);}
+@media(prefers-color-scheme:dark){.home .home-btn{color:#0b1020;}}
+.home .home-more{font-size:.9rem;color:var(--accent);text-decoration:none;}
+.home .home-more:hover{text-decoration:underline;}
+.home-chips{list-style:none;margin:0 0 .75rem;padding:0;display:flex;flex-wrap:wrap;gap:.45rem;}
+.home-chips a{display:inline-flex;align-items:center;gap:.3rem;min-height:40px;padding:0 .85rem;
+  border:1px solid var(--border);border-radius:999px;color:var(--text);text-decoration:none;font-size:.92rem;}
+.home-chips a:hover{border-color:var(--accent);color:var(--accent);}
+.home-chips b{font-weight:500;color:var(--muted);}
+.home-checks{list-style:none;margin:0 0 .75rem;padding:0;display:flex;flex-direction:column;gap:.75rem;font-size:.92rem;}
+.home-checks a{color:var(--text);text-decoration:none;font-weight:600;line-height:1.4;}
+.home-checks a:hover{color:var(--accent);}
+.home-checks span{display:block;font-size:.8rem;color:var(--muted);}
+.home-card-resist{border-color:#c0392b55;}
+.home-card-resist .home-card-h,.home-card-resist .home-more{color:#c0392b;}
+
+/* Karte + Liste: das bestehende Raster, aber ohne Rand nach außen */
+.home .home-grid{padding:0;}
+.home .home-map-col #map-inner{min-height:min(70vh,640px);}
+.map-header h2{margin:0;font-size:1.15rem;font-weight:600;color:#1a1a1a;}
+.home .home-sidebar{border-radius:14px;position:static;max-height:none;overflow:visible;}
+.side-checks{margin-top:1.5rem;}
+/* Nichts in der rechten Spalte oben (keine Themen, keine Demos): Presseschau volle Breite */
+.home-lead:not(:has(.home-aside .home-card)){grid-template-columns:1fr;}
+.land-select{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;color:var(--muted);margin-bottom:.6rem;}
+.land-select select{min-height:44px;padding:0 .6rem;font-size:1rem;border:1px solid var(--border);
+  border-radius:8px;background:var(--bg);color:var(--text);}
+.home .sidebar-list a{min-height:46px;align-items:center;}
+.older summary{cursor:pointer;color:var(--accent);font-size:.9rem;padding:.6rem .25rem;list-style-position:inside;}
+
+/* Bundesland-Details: neben der Karte als Kasten, auf dem Handy als Panel von unten */
+#bl-panel{margin-top:1rem;background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:.75rem;padding:1rem 1.25rem;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.bl-grip{display:none;}
+.bl-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;}
+#bl-title{margin:0;font-size:1rem;font-weight:700;}
+#bl-close{background:none;border:0;cursor:pointer;font-size:1.1rem;color:var(--muted);
+  min-width:44px;min-height:44px;margin:-.5rem -.6rem -.5rem 0;}
+#bl-total{font-size:.82rem;color:var(--muted);margin-bottom:.75rem;}
+#bl-channels{display:flex;flex-direction:column;gap:.35rem;}
+#bl-loading{font-size:.85rem;color:var(--muted);padding:.5rem 0;}
+#bl-link{font-size:.9rem;color:var(--accent);text-decoration:none;margin-top:.7rem;}
+
+/* Unten: Newsletter + anonymer Hinweis */
+.home-bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:stretch;}
+.home-bottom .nl-box{max-width:none;margin:0;border-radius:14px;}
+.home-leak{display:flex;flex-direction:column;justify-content:space-between;gap:.9rem;padding:1.1rem 1.25rem;
+  border-radius:14px;background:rgba(192,57,43,.06);border:1px solid rgba(192,57,43,.25);font-size:.95rem;}
+.home-leak strong{display:block;margin-bottom:.2rem;}
+.home-leak .leak-btn{align-self:flex-start;min-height:44px;padding:0 1.1rem;}
+.home-bottom:not(:has(.nl-box)):not(:has(.home-leak)){display:none;}
+.home-bottom:has(> :only-child){grid-template-columns:1fr;}
+
+@media(max-width:900px){
+  .home-lead,.home-bottom{grid-template-columns:1fr;}
+}
+@media(max-width:768px){
+  .home{padding:1rem 1rem 0;gap:1.25rem;}
+  .home-title{font-size:1.3rem;}
+  .home-stats{gap:1.1rem;}
+  .home-stats dd{font-size:1.15rem;}
+  .home-press{padding:1.2rem;}
+  .home-press-h{font-size:1.2rem;}
+  .home .home-btn{width:100%;}
+  .home .home-map-col #map-inner{min-height:0;}
+  .map-sub{font-size:12px;}
+  /* Panel von unten */
+  #bl-panel{position:fixed;left:0;right:0;bottom:0;z-index:70;margin:0;max-height:60vh;overflow-y:auto;
+    border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -6px 24px rgba(0,0,0,.18);
+    padding:.5rem 1rem calc(1rem + env(safe-area-inset-bottom));}
+  .bl-grip{display:block;width:38px;height:4px;border-radius:2px;background:var(--border);margin:.25rem auto .5rem;}
+  .home .home-sidebar{padding:0;border:0;background:none;}
+  .nl-form input[type=email]{min-height:46px;}
+  .nl-form button{min-height:46px;}
+}
+@media(max-width:400px){
+  .home-stats div:not(:first-child){display:none;}
+}

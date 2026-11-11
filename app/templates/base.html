@@ -31,6 +31,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   {% block head_extra %}{% endblock %}
   <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
+  <link rel="stylesheet" href="/static/layout.css?v={{ static_v }}">
   <script>
     function getCsrfToken(){
       return document.cookie.split("; ").find(r=>r.startsWith("csrf_token="))?.split("=")[1]||"";
@@ -43,6 +44,22 @@
         }
       });
     });
+    /* Navigation: Bereiche per Klick/Tipp auf- und zuklappen (Handy: Akkordeon) */
+    document.addEventListener("click",e=>{
+      const btn=e.target.closest(".nav-btn");
+      const close=g=>{ g.classList.remove("open"); g.querySelector(".nav-btn").setAttribute("aria-expanded","false"); };
+      if(btn){
+        const g=btn.parentElement, wasOpen=g.classList.contains("open");
+        document.querySelectorAll(".nav-group.open").forEach(close);
+        if(!wasOpen){ g.classList.add("open"); btn.setAttribute("aria-expanded","true"); }
+      }else if(!e.target.closest(".nav-menu")){
+        document.querySelectorAll(".nav-group.open").forEach(close);
+      }
+    });
+    document.addEventListener("keydown",e=>{
+      if(e.key==="Escape") document.querySelectorAll(".nav-group.open").forEach(g=>{
+        g.classList.remove("open"); g.querySelector(".nav-btn").setAttribute("aria-expanded","false"); });
+    });
   </script>
 </head>
 <body>
@@ -54,49 +71,49 @@
       <a href="/" class="brand">
         <svg viewBox="0 0 32 32" width="20" height="20" fill="none"
              stroke="currentColor" stroke-width="2.8" stroke-linecap="round"
-             style="margin-right:.35rem;flex-shrink:0;">
+             style="margin-right:.35rem;flex-shrink:0;" aria-hidden="true">
           <circle cx="13" cy="13" r="8"/>
           <line x1="19" y1="19" x2="29" y2="29"/>
         </svg>AfD-Monitor
       </a>
-      {# ── Hauptnavigation: fuenf Bereiche (reines CSS, kein JS) ───────────── #}
+      {# ── Hauptnavigation: vier Bereiche + Newsletter ─────────────────────── #}
       {% set path = request.url.path %}
-      {% set nav_groups = [
-        {"label": "Lagebild", "match": ["/trends", "/archiv", "/summaries", "/search", "/reaktionen", "/statistik", "/bundesland", "/thema"], "items": [
-          ("/", "Karte"), ("/bundesland", "Bundesländer"), ("/thema", "Themen"), ("/trends", "Trends"),
-          ("/reaktionen", "Reaktionen"), ("/statistik", "Statistik"), ("/archiv", "Archiv")]},
-        {"label": "Akteure", "match": ["/persons", "/cross-partei", "/coordination", "/youtube", "/werbung"], "items": [
-          ("/persons", "Personen"), ("/cross-partei", "Parteien"),
-          ("/coordination", "Koordination"), ("/youtube", "YouTube"), ("/werbung", "Werbeanzeigen")]},
-        {"label": "Parlament", "match": ["/bundestag", "/landtage", "/anfragen", "/programme", "/abstimmungen", "/kommunen"], "items": [
-          ("/bundestag", "Bundestag"), ("/landtage", "Landtage"), ("/abstimmungen", "Abstimmungen"),
-          ("/kommunen", "Kommunen"), ("/anfragen", "Anfragen"), ("/programme", "Programme")]},
-        {"label": "Einordnung", "match": ["/faktenchecks", "/narrative"], "items": [
-          ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks")]},
-        {"label": "Blog", "match": ["/blog"], "items": [("/blog", "Blog")]},
-      ] %}
-      {% if newsletter_on() %}
-        {% set nav_groups = nav_groups + [{"label": "Newsletter", "match": ["/newsletter"], "items": [("/newsletter", "Newsletter")]}] %}
-      {% endif %}
-      {# Ueber AfD-Monitor: Seiten zum Projekt, dann "Folge uns" (nur konfigurierte Profile; externe Links: neues Fenster) #}
       {% set so = social() %}
       {% set about = [("/methodik", "Methodik"), ("/presse", "Presse"), ("/kontakt", "Kontakt")] %}
       {% if source_repo_url() %}{% set about = about + [(source_repo_url(), "Quellcode", "ext")] %}{% endif %}
-      {% set about = about + [("/changelog", "Changelog"),
-        ("/unterstuetzen", "Unterstützen")] %}
+      {% set about = about + [("/changelog", "Changelog"), ("/unterstuetzen", "Unterstützen"),
+        ("/in-eigener-sache", "In eigener Sache"), ("", "Mitmachen", "head"), ("/widerstand", "Demo-Termine")] %}
       {% set fns = namespace(items=[]) %}
       {% for key, label in [("mastodon", "Mastodon"), ("instagram", "Instagram"), ("bluesky", "Bluesky"), ("x", "X")] %}
         {% if so[key] %}{% set fns.items = fns.items + [(so[key], label, "me")] %}{% endif %}
       {% endfor %}
       {% if fns.items %}{% set about = about + [("", "Folge uns", "head")] + fns.items %}{% endif %}
-      {% set nav_groups = nav_groups + [
-        {"label": "In eigener Sache", "match": ["/in-eigener-sache"], "items": [("/in-eigener-sache", "In eigener Sache")]},
-        {"label": "Über AfD-Monitor", "match": ["/methodik", "/presse", "/kontakt", "/changelog", "/unterstuetzen"], "items": about},
-        {"label": "Widerstand", "match": ["/widerstand"], "cls": "nav-resist", "items": [("/widerstand", "Demo-Termine")]},
+      {% set nav_groups = [
+        {"label": "Lagebild", "match": ["/trends", "/archiv", "/summaries", "/search", "/statistik", "/bundesland", "/thema"], "items": [
+          ("/", "Karte"), ("/bundesland", "Bundesländer"), ("/thema", "Themen"), ("/trends", "Trends"),
+          ("/statistik", "Statistik"), ("/archiv", "Archiv")]},
+        {"label": "Akteure & Parlament", "match": ["/persons", "/cross-partei", "/coordination", "/youtube", "/werbung",
+                   "/bundestag", "/landtage", "/anfragen", "/programme", "/abstimmungen", "/kommunen"], "items": [
+          ("", "Akteure", "head"),
+          ("/persons", "Personen"), ("/cross-partei", "Parteien"),
+          ("/coordination", "Koordination"), ("/youtube", "YouTube"), ("/werbung", "Werbeanzeigen"),
+          ("", "Parlament", "head"),
+          ("/bundestag", "Bundestag"), ("/landtage", "Landtage"), ("/abstimmungen", "Abstimmungen"),
+          ("/kommunen", "Kommunen"), ("/anfragen", "Anfragen"), ("/programme", "Programme")]},
+        {"label": "Einordnung", "match": ["/faktenchecks", "/narrative", "/reaktionen", "/blog"], "items": [
+          ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks"), ("/reaktionen", "Reaktionen"), ("/blog", "Blog")]},
+        {"label": "Über", "match": ["/methodik", "/presse", "/kontakt", "/changelog", "/unterstuetzen", "/in-eigener-sache", "/widerstand"], "items": about},
       ] %}
-      <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menue">
+      {% if newsletter_on() %}
+        {% set nav_groups = nav_groups + [{"label": "Newsletter", "match": ["/newsletter"], "cls": "nav-nl", "items": [("/newsletter", "Newsletter")]}] %}
+      {% endif %}
+      <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menü">
       <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
       <nav class="nav" aria-label="Hauptnavigation">
+        <div class="nav-quick">
+          {% if leaks().on %}<a href="/hinweis" class="nav-quick-leak">&#128274; Hinweis geben</a>{% endif %}
+          {% if newsletter_on() %}<a href="/newsletter" class="nav-quick-nl">Newsletter</a>{% endif %}
+        </div>
         {% for g in nav_groups %}
           {% set ns = namespace(active=(g.label == "Lagebild" and path == "/")) %}
           {% for m in g.match %}{% if path == m or path.startswith(m ~ "/") %}{% set ns.active = true %}{% endif %}{% endfor %}
@@ -104,7 +121,7 @@
             <a href="{{ (g['items'][0][0]) | safe_href }}" class="nav-link {{ g.cls or '' }} {{ 'is-active' if ns.active else '' }}">{{ g.label }}</a>
           {% else %}
             <div class="nav-group {{ g.cls or '' }} {{ 'is-active' if ns.active else '' }}">
-              <button type="button" class="nav-link nav-btn" aria-haspopup="true">{{ g.label }} <span class="caret">&#9662;</span></button>
+              <button type="button" class="nav-link nav-btn" aria-haspopup="true" aria-expanded="false">{{ g.label }} <span class="caret" aria-hidden="true">&#9662;</span></button>
               <div class="nav-menu">
                 {% for it in g["items"] %}
                   {% set kind = it[2] if it|length > 2 else "" %}

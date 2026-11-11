@@ -1,67 +1,69 @@
 {% extends "base.html" %}
-{% block title %}AfD-Monitor — Karte{% endblock %}
+{% block title %}AfD-Monitor — Was die AfD heute öffentlich verbreitet{% endblock %}
 
 {% block main_wrap %}
+<div class="home">
 
-{# ── Hero-Banner ──────────────────────────────────────────────────────────── #}
-<div style="
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:1.5rem;
-  padding:.9rem 1.5rem;
-  border-bottom:1px solid var(--border);
-  flex-wrap:wrap;
-  background:var(--bg);
-">
-  <div style="display:flex;align-items:center;gap:.85rem;">
-    <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" width="40" height="40"
-         style="color:#3b1a08;flex-shrink:0;opacity:.85;">
-      <circle cx="18" cy="18" r="11" fill="none" stroke="currentColor" stroke-width="3.5"/>
-      <line x1="26" y1="26" x2="38" y2="38" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
-      <circle cx="18" cy="18" r="5" fill="rgba(59,26,8,.2)"/>
-    </svg>
-    <div>
-      <div style="font-size:1.3rem;font-weight:700;color:var(--text);line-height:1.2;letter-spacing:-.01em;">
-        AfD-Monitor
+{# ── Intro: eine Zeile, eine klar beschriftete Zahl ─────────────────────── #}
+<section class="home-intro">
+  <div>
+    <h1 class="home-title">Was die AfD heute öffentlich verbreitet</h1>
+    <p class="home-sub">Öffentliche AfD-Kanäle · täglich · KI-gestützt ·
+      <a href="/datenschutz#ki">KI-generiert</a></p>
+  </div>
+  <dl class="home-stats">
+    {% if tiles.today %}
+    <div><dt>Posts in 24 h</dt><dd>{{ "{:,}".format(tiles.today.posts).replace(",", ".") }}</dd></div>
+    {% endif %}
+    <div><dt>Quellen</dt><dd>50+</dd></div>
+    <div><dt>Bundesländer</dt><dd>16</dd></div>
+  </dl>
+</section>
+
+{# ── Presseschau zuerst, daneben Themen + Faktenchecks ──────────────────── #}
+<section class="home-lead">
+  <article class="home-card home-press">
+    {% if tiles.summary %}
+      <p class="home-kicker">Presseschau · {{ tiles.summary.date.strftime("%d.%m.%Y") }}</p>
+      <h2 class="home-press-h"><a href="/summaries/{{ tiles.summary.date.isoformat() }}">AfD und Umfeld – 24-Stunden-Monitoring</a></h2>
+      <p class="home-press-text">{{ tiles.summary.text }}</p>
+      <p class="home-press-meta">{{ tiles.summary.count }} Beiträge ausgewertet</p>
+      <div class="home-actions">
+        <a class="home-btn" href="/summaries/{{ tiles.summary.date.isoformat() }}">Presseschau lesen</a>
+        {% if newsletter_on() %}<a class="home-more" href="/newsletter">Täglich per Mail &rarr;</a>{% endif %}
       </div>
-      <div style="font-size:.8rem;color:var(--muted);margin-top:.1rem;">
-        Öffentliche AfD-Kanäle · täglich · KI-gestützt ·
-        <a href="/datenschutz#ki"
-           style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted);">
-          KI-generiert
-        </a>
-      </div>
-    </div>
-  </div>
-  <div style="display:flex;gap:2rem;flex-shrink:0;">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:.1rem;">
-      <span id="hs-posts" style="font-size:1.35rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;">—</span>
-      <span style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Posts gesamt</span>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:.1rem;">
-      <span style="font-size:1.35rem;font-weight:700;color:var(--text);line-height:1;">50+</span>
-      <span style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Quellen</span>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:.1rem;">
-      <span style="font-size:1.35rem;font-weight:700;color:var(--text);line-height:1;">16</span>
-      <span style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Bundesländer</span>
-    </div>
-  </div>
-</div>
+    {% else %}
+      <p class="home-kicker">Presseschau</p>
+      <p class="tile-empty">Noch keine Auswertung.</p>
+    {% endif %}
+  </article>
 
-{# ── GlobaLeaks-Aufruf ─────────────────────────────────────────────────────── #}
-{% if leaks().on %}
-<aside class="leak-banner" aria-label="Anonymer Hinweis">
-  <div class="leak-banner-text">
-    <strong>Du hast Insider-Wissen über die AfD?</strong>
-    Schick uns Dokumente und Hinweise anonym. Ohne Konto, verschlüsselt, auf Wunsch über Tor.
-  </div>
-  <a class="leak-btn" href="/hinweis">&#128274; Anonym Hinweis geben</a>
-</aside>
-{% endif %}
+  <div class="home-aside">
+    {% if tiles.today and tiles.today.keywords %}
+    <section class="home-card">
+      <h2 class="home-card-h">Themen heute</h2>
+      <ul class="home-chips">
+        {% for k in tiles.today.keywords %}<li><a href="/search?q={{ k.kw|urlencode }}">{{ k.kw }} <b>{{ k.n }}</b></a></li>{% endfor %}
+      </ul>
+      <a class="home-more" href="/trends">Alle Trends &rarr;</a>
+    </section>
+    {% endif %}
 
-{# ── Home Grid ────────────────────────────────────────────────────────────── #}
+    {% if tiles.demos %}
+    <section class="home-card home-card-resist">
+      <h2 class="home-card-h">Nächste Demos</h2>
+      <ul class="home-checks">
+        {% for d in tiles.demos %}
+          <li><strong>{{ d.when }}</strong> {{ d.city }}<span>{{ d.title }}</span></li>
+        {% endfor %}
+      </ul>
+      <a class="home-more" href="/widerstand">Alle Termine &amp; eintragen &rarr;</a>
+    </section>
+    {% endif %}
+  </div>
+</section>
+
+{# ── Karte + Tagesauswertungen ──────────────────────────────────────────── #}
 <div class="home-grid">
 
   <div class="home-map-col">
@@ -73,11 +75,11 @@
           <button type="button" id="mode-resist" aria-pressed="false">Widerstand</button>
         </div>
         <div class="map-header">
-          <h1 id="map-title">Posts nach Bundesland</h1>
-          <p class="map-sub" id="map-sub">Klick zum Hervorheben &mdash; Hover fuer Details</p>
+          <h2 id="map-title">Posts nach Bundesland</h2>
+          <p class="map-sub" id="map-sub">Bundesland anklicken oder antippen für Details</p>
         </div>
         <div id="svg-wrap">
-          <svg id="map" viewBox="0 0 460 540" xmlns="http://www.w3.org/2000/svg">
+          <svg id="map" viewBox="0 0 460 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Deutschlandkarte">
             <g id="states"></g><g id="cities"></g>
           </svg>
         </div>
@@ -91,117 +93,109 @@
       <div class="map-tooltip" id="tip"></div>
     </div>
 
-    {# ── Bundesland-Detail-Panel ──────────────────────────────────────────── #}
-    <div id="bl-panel" style="display:none;margin-top:1rem;background:var(--card);color:var(--text);
-      border:1px solid var(--border,#e5e7eb);border-radius:.75rem;padding:1rem 1.25rem;
-      box-shadow:0 2px 8px rgba(0,0,0,.06);">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;">
-        <h3 id="bl-title" style="margin:0;font-size:1rem;font-weight:700;color:var(--text);">—</h3>
-        <button id="bl-close" onclick="clearSelection()"
-          style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:var(--muted,#6b7280);line-height:1;padding:.1rem .3rem;"
-          title="Auswahl aufheben">✕</button>
+    {# ── Bundesland-Detail-Panel (Handy: Panel von unten) ─────────────────── #}
+    <div id="bl-panel" style="display:none;">
+      <div class="bl-grip" aria-hidden="true"></div>
+      <div class="bl-head">
+        <h3 id="bl-title">—</h3>
+        <button id="bl-close" type="button" onclick="clearSelection()" aria-label="Auswahl aufheben" title="Auswahl aufheben">✕</button>
       </div>
-      <div id="bl-total" style="font-size:.8rem;color:var(--muted,#6b7280);margin-bottom:.75rem;"></div>
-      <div id="bl-channels" style="display:flex;flex-direction:column;gap:.35rem;"></div>
-      <div id="bl-loading" style="font-size:.85rem;color:var(--muted);padding:.5rem 0;">Lade...</div>
-      <a id="bl-link" href="#" style="display:none;font-size:.8rem;color:var(--accent,#3b1a08);
-        text-decoration:none;border-bottom:1px dotted var(--accent,#3b1a08);margin-top:.6rem;
-        display:inline-block;">Alle Posts für dieses Bundesland →</a>
+      <div id="bl-total"></div>
+      <div id="bl-channels"></div>
+      <div id="bl-loading">Lade...</div>
+      <a id="bl-link" href="#" style="display:none;">Alle Posts für dieses Bundesland →</a>
     </div>
   </div>
 
   <div class="home-sidebar">
     <div id="side-monitor">
-    <div class="sidebar-header">
-      <h2>Tagesauswertungen</h2>
-    </div>
+      <div class="sidebar-header">
+        <h2>Letzte Tagesauswertungen</h2>
+      </div>
 
-    {% if available_lands %}
-    <div class="land-filter">
-      <a href="/" class="{{ 'active' if not current_bundesland else '' }}">Alle</a>
-      {% for land in available_lands %}
-        <a href="/?bundesland={{ land }}"
-           class="{{ 'active' if current_bundesland == land else '' }}">{{ land }}</a>
-      {% endfor %}
-    </div>
-    {% endif %}
+      {% if available_lands %}
+      <label class="land-select">Bundesland
+        <select id="land-select" onchange="location.href=this.value?('/?bundesland='+encodeURIComponent(this.value)):'/'">
+          <option value="">Alle Bundesländer</option>
+          {% for land in available_lands %}
+            <option value="{{ land }}" {% if current_bundesland == land %}selected{% endif %}>{{ land }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <noscript>
+        <div class="land-filter">
+          <a href="/" class="{{ 'active' if not current_bundesland else '' }}">Alle</a>
+          {% for land in available_lands %}<a href="/?bundesland={{ land }}" class="{{ 'active' if current_bundesland == land else '' }}">{{ land }}</a>{% endfor %}
+        </div>
+      </noscript>
+      {% endif %}
 
-    {% if not summaries %}
-      <p class="empty">Noch keine Zusammenfassungen.<br>Laeuft die Pipeline schon?</p>
-    {% else %}
-      <ul class="summary-list sidebar-list">
-        {% for s in summaries %}
-          <li>
-            <a href="/summaries/{{ s.summary_date.isoformat() }}{% if current_bundesland %}?bundesland={{ current_bundesland }}{% endif %}">
+      {% if not summaries %}
+        <p class="empty">Noch keine Zusammenfassungen.</p>
+      {% else %}
+        {% set q = '?bundesland=' ~ current_bundesland if current_bundesland else '' %}
+        <ul class="summary-list sidebar-list">
+          {% for s in summaries[:5] %}
+            <li><a href="/summaries/{{ s.summary_date.isoformat() }}{{ q }}">
               <span class="date">{{ s.summary_date.strftime("%d.%m.%Y") }}</span>
-              <span class="count">{{ s.total_count or s.post_count }} Beiträge</span>
-            </a>
-          </li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  </div>
+              <span class="count">{{ s.total_count or s.post_count }} Beiträge &rsaquo;</span></a></li>
+          {% endfor %}
+        </ul>
+        {% if summaries|length > 5 %}
+        <details class="older">
+          <summary>Ältere anzeigen ({{ summaries|length - 5 }})</summary>
+          <ul class="summary-list sidebar-list">
+            {% for s in summaries[5:] %}
+              <li><a href="/summaries/{{ s.summary_date.isoformat() }}{{ q }}">
+                <span class="date">{{ s.summary_date.strftime("%d.%m.%Y") }}</span>
+                <span class="count">{{ s.total_count or s.post_count }} Beiträge &rsaquo;</span></a></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+      {% endif %}
+    </div>
     <div id="side-resist" hidden>
       <div class="sidebar-header" style="display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;">
         <h2 id="resist-title">Kommende Demos</h2>
         <button type="button" id="resist-reset" class="btn-secondary btn-sm" hidden>Alle</button>
       </div>
       <div id="resist-list"></div>
-      <a class="tile-more" href="/widerstand" style="display:inline-block;margin-top:.75rem;">Alle Termine &amp; eintragen &rarr;</a>
+      <a class="home-more" href="/widerstand" style="display:inline-block;margin-top:.75rem;">Alle Termine &amp; eintragen &rarr;</a>
     </div>
-  </div>
 
-</div>
-
-{# ── Kacheln: das Wichtigste von heute ───────────────────────────────────── #}
-<section class="tiles" aria-label="Heute im Ueberblick">
-  <article class="tile">
-    <h2 class="tile-h">Tagesauswertung</h2>
-    {% if tiles.summary %}
-      <p class="tile-text">{{ tiles.summary.text }}</p>
-      <a class="tile-more" href="/summaries/{{ tiles.summary.date.isoformat() }}">
-        {{ tiles.summary.date.strftime("%d.%m.%Y") }} &middot; {{ tiles.summary.count }} Beitraege &rarr;</a>
-    {% else %}<p class="tile-empty">Noch keine Auswertung.</p>{% endif %}
-  </article>
-
-  <article class="tile">
-    <h2 class="tile-h">Heute im Monitor</h2>
-    {% if tiles.today %}
-      <p class="tile-big">{{ "{:,}".format(tiles.today.posts).replace(",", ".") }}<span> Posts in 24 h</span></p>
-      {% if tiles.today.keywords %}
-      <ul class="tile-chips">
-        {% for k in tiles.today.keywords %}<li><a href="/search?q={{ k.kw|urlencode }}">{{ k.kw }} <b>{{ k.n }}</b></a></li>{% endfor %}
-      </ul>
-      {% endif %}
-      <a class="tile-more" href="/trends">Trends &rarr;</a>
-    {% else %}<p class="tile-empty">Keine Daten.</p>{% endif %}
-  </article>
-
-  <article class="tile">
-    <h2 class="tile-h">Faktenchecks</h2>
     {% if tiles.checks %}
-      <ul class="tile-list">
+    <section class="side-checks">
+      <div class="sidebar-header"><h2>Neue Faktenchecks</h2></div>
+      <ul class="home-checks">
         {% for c in tiles.checks %}
           <li><a href="{{ (c.url or '/faktenchecks') | safe_href }}" {% if c.url %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ c.titel }}</a>
             <span>{{ c.quelle }}{% if c.bewertung %} &middot; {{ c.bewertung }}{% endif %}</span></li>
         {% endfor %}
       </ul>
-      <a class="tile-more" href="/faktenchecks">Alle Faktenchecks &rarr;</a>
-    {% else %}<p class="tile-empty">Noch keine Faktenchecks.</p>{% endif %}
-  </article>
+      <a class="home-more" href="/faktenchecks">Alle Faktenchecks &rarr;</a>
+    </section>
+    {% endif %}
+  </div>
 
-  <article class="tile tile-resist">
-    <h2 class="tile-h">Naechste Demos</h2>
-    {% if tiles.demos %}
-      <ul class="tile-list">
-        {% for d in tiles.demos %}
-          <li><strong>{{ d.when }}</strong> {{ d.city }}<span>{{ d.title }}</span></li>
-        {% endfor %}
-      </ul>
-    {% else %}<p class="tile-empty">Noch keine Termine eingetragen.</p>{% endif %}
-    <a class="tile-more" href="/widerstand">Alle Termine &amp; eintragen &rarr;</a>
-  </article>
+</div>
+
+{# ── Unten: Newsletter + anonymer Hinweis ───────────────────────────────── #}
+<section class="home-bottom">
+  {% set nl_id = "home" %}
+  {% include "partials/newsletter_box.html" %}
+  {% if leaks().on %}
+  <aside class="home-leak" aria-label="Anonymer Hinweis">
+    <div>
+      <strong>Du hast Insider-Wissen über die AfD?</strong>
+      <span>Schick uns Dokumente und Hinweise anonym. Ohne Konto, verschlüsselt, auf Wunsch über Tor.</span>
+    </div>
+    <a class="leak-btn" href="/hinweis">&#128274; Anonym Hinweis geben</a>
+  </aside>
+  {% endif %}
 </section>
+
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
@@ -215,6 +209,8 @@ const BL_CODES = {
 };
 const BL_NAMES = Object.fromEntries(Object.entries(BL_CODES).map(([k,v])=>[v,k]));
 const RESIST = "#c0392b";
+const SUB_MONITOR = "Bundesland anklicken oder antippen für Details";
+const SUB_RESIST  = "Punkte = Städte mit Terminen — antippen zeigt die Termine";
 
 const svg  = d3.select("#map");
 const W = 460, H = 540;
@@ -287,7 +283,7 @@ async function showPanel(code){
     if(selectedCode!==code || mode!=="monitor") return;   // Auswahl hat sich inzwischen geaendert
     loadEl.style.display="none";
     $("bl-total").textContent=(d.total||0).toLocaleString("de-DE")+" Posts in diesem Bundesland";
-    if(!d.channels||!d.channels.length){ chEl.appendChild(el("span","",  "Keine Kanaele gefunden.")); return; }
+    if(!d.channels||!d.channels.length){ chEl.appendChild(el("span","",  "Keine Kanäle gefunden.")); return; }
     const max=d.channels[0].count||1;
     d.channels.forEach(ch=>{
       const row=el("div"); row.style.cssText="display:flex;flex-direction:column;gap:.15rem;";
@@ -360,7 +356,7 @@ function setMode(m, pushHash=true){
   $("mode-monitor").setAttribute("aria-pressed", String(!r));
   $("mode-resist").setAttribute("aria-pressed", String(r));
   $("map-title").textContent = r ? "Demos gegen die AfD" : "Posts nach Bundesland";
-  $("map-sub").textContent   = r ? "Punkte = Staedte mit Terminen — Klick zeigt die Termine" : "Klick zum Hervorheben — Hover fuer Details";
+  $("map-sub").textContent   = r ? SUB_RESIST : SUB_MONITOR;
   $("legend").style.display  = r ? "none" : "";
   $("bl-panel").style.display="none";
   $("side-monitor").hidden = r; $("side-resist").hidden = !r;
@@ -389,6 +385,7 @@ function selectState(code){
   refresh();
 }
 function clearSelection(){ selectedCode=null; selCity=null; $("bl-panel").style.display="none"; refresh(); }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && selectedCode) clearSelection(); });
 
 $("mode-monitor").onclick=()=>setMode("monitor");
 $("mode-resist").onclick =()=>setMode("resist");
@@ -398,7 +395,6 @@ async function render(){
   try{
     const d=await(await fetch("/api/stats/bundesland")).json();
     globalCounts=d.counts||{}; monitorTotal=d.total||0; monitorUnassigned=d.unassigned||0;
-    const hs=$("hs-posts"); if(hs&&monitorTotal>0) hs.textContent=monitorTotal.toLocaleString("de-DE");
   }catch(e){ stat.textContent="API nicht erreichbar"; }
   const vals=Object.values(globalCounts);
   colorScale.domain([0,Math.sqrt(vals.length?Math.max(...vals):1)]);

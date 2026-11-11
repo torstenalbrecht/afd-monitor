@@ -18,6 +18,32 @@ from app.models import ChangelogEntry
 
 ENTRIES = [
     # version, release_date, title, description, category
+    # ── v0.15.0 ─────────────────────────────────────────────────────────────
+    ("0.15.0", "2026-11-11",
+     "Übersichtlichere Startseite",
+     "Die Startseite ist neu sortiert: Die aktuelle Presseschau steht ganz oben, daneben die Themen des Tages. Darunter folgen die Karte, die letzten fünf Tagesauswertungen mit Bundesland-Auswahl und die neuesten Faktenchecks, am Ende Newsletter und anonymer Hinweis. Auf dem Handy steht alles in einer Spalte, die Details zu einem Bundesland öffnen sich als Fläche von unten.",
+     "verbesserung"),
+    ("0.15.0", "2026-11-11",
+     "Kürzere Navigation",
+     "Statt neun Menüpunkten gibt es vier Bereiche (Lagebild, Akteure & Parlament, Einordnung, Über) und den Newsletter. Auf dem Handy bleibt die Kopfzeile stehen, die Bereiche klappen einzeln auf, „Hinweis geben“ und „Newsletter“ stehen als Knöpfe ganz oben im Menü. Die Demo-Termine liegen jetzt unter „Über“.",
+     "verbesserung"),
+    ("0.15.0", "2026-11-11",
+     "Aussagekräftigere Themen",
+     "„Themen heute“ blendet Wörter aus, die fast jeder Beitrag trägt oder die nur die Quelle bezeichnen (zum Beispiel AfD, Presse, Medien, Bundestag, Landtag und die Namen der Bundesländer). So stehen die eigentlichen Themen oben. Gespeichert bleiben alle Stichworte.",
+     "verbesserung"),
+    ("0.15.0", "2026-11-11",
+     "Einheitliche Zahlen",
+     "Die Presseschau auf der Startseite nennt dieselbe Beitragszahl wie die Liste der Tagesauswertungen. Oben steht klar beschriftet die Zahl der Posts der letzten 24 Stunden.",
+     "fix"),
+    ("0.15.0", "2026-11-11",
+     "Kanalliste räumt sich selbst auf",
+     "Kanäle, die seit 14 Tagen still, verstummt oder deaktiviert sind, werden aus der Beobachtung genommen. Ihre bereits gesammelten Beiträge bleiben im Archiv und in allen Auswertungen erhalten.",
+     "verbesserung"),
+    ("0.15.0", "2026-11-11",
+     "Telegram und RSS wieder pünktlich",
+     "Bei sehr vielen neuen Beiträgen auf einmal brach das Speichern ab, Telegram und RSS hingen dadurch bis zu einem Tag hinterher. Neue Beiträge werden jetzt in Paketen gespeichert.",
+     "fix"),
+
     # ── v0.14.0 ───────────────────────────────────────────────────────────────────────
     ("0.14.0", "2026-11-09",
      "Seite Unterstützen",
