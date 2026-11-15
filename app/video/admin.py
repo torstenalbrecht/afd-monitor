@@ -5,6 +5,8 @@ app/main.py, die fuer alle Pfade unter /admin gilt.
 
 Ablauf: Entwurf (Job video_script) -> Text pruefen/bearbeiten -> freigeben -> Rendern im Hintergrund ->
 Video ansehen, herunterladen, Beschreibung kopieren. Jede Textaenderung setzt auf Entwurf zurueck.
+
+Ausserdem haengt init() die nicht-oeffentlichen Videoseiten unter /teilen/<schluessel> an (app/video/teilen.py).
 """
 import json
 import logging
@@ -20,10 +22,11 @@ from sqlalchemy import select
 import app.db as _db
 from app.config import get_settings
 from app.models import AppState, DailySummary, VideoDraft
-from app.video import render, script
+from app.video import render, script, teilen
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+router.include_router(teilen.router)       # /teilen/<schluessel> – oeffentlich erreichbar, aber nicht verlinkt
 _templates = None
 
 STATUS_LABEL = {"draft": "Entwurf – wartet auf Freigabe", "approved": "freigegeben – Rendern startet",

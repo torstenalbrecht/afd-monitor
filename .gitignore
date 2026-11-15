@@ -38,4 +38,4 @@ build/
 *~
 
 # Docker
-*.log
+*.logexports/

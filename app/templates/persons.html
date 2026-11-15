@@ -1,26 +1,72 @@
 {% extends "base.html" %}
 {% block title %}Personen — AfD-Monitor{% endblock %}
+{% block head_extra %}<style>
+.persons-filter{flex-wrap:wrap;gap:.6rem 1rem;align-items:flex-end}
+.persons-filter label{display:flex;flex-direction:column;gap:.2rem;font-size:.8rem;color:var(--muted)}
+.persons-filter select,.persons-filter input{margin:0;min-height:40px;padding:.3rem .6rem;font-size:.95rem;
+  border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)}
+@media(max-width:600px){.persons-filter label{flex:1 1 45%}.persons-filter label:has(input){flex-basis:100%}}
+</style>{% endblock %}
 {% block content %}
-<h1>Personen</h1>
+{# Filter Ebene (Bundestag/Landtage/Sonstige) und Namenssuche laufen im Template ueber die URL-Parameter
+   ebene und q; das Bundesland filtert weiter die Route (/persons?bundesland=...). #}
+{% set qp = request.query_params %}
+{% set ebene = (qp.get('ebene') or '') | lower %}
+{% set suche = (qp.get('q') or '') | trim %}
+{% set ns = namespace(list=[], bt=0, lt=0, so=0) %}
+{% for p in persons %}
+  {% set lvl = p.party_level or '' %}
+  {% set is_bt = lvl == 'Bundestag' %}
+  {% set is_lt = lvl.startswith('Landtag') or lvl.startswith('Abgeordnetenhaus') or lvl.startswith('Bürgerschaft') %}
+  {% if is_bt %}{% set ns.bt = ns.bt + 1 %}{% elif is_lt %}{% set ns.lt = ns.lt + 1 %}{% else %}{% set ns.so = ns.so + 1 %}{% endif %}
+  {% set ok_ebene = (not ebene) or (ebene == 'bundestag' and is_bt) or (ebene == 'landtage' and is_lt)
+                    or (ebene == 'sonstige' and not is_bt and not is_lt) %}
+  {% set ok_suche = (not suche) or (suche | lower) in (p.name | lower) %}
+  {% if ok_ebene and ok_suche %}{% set ns.list = ns.list + [p] %}{% endif %}
+{% endfor %}
 
-{% if bundeslaender %}
-  <div class="land-filter">
-    <a href="/persons" class="{{ 'active' if not current_bundesland else '' }}">Alle</a>
-    {% for bl in bundeslaender %}
-      <a href="/persons?bundesland={{ bl }}"
-         class="{{ 'active' if current_bundesland == bl else '' }}">{{ bl }}</a>
-    {% endfor %}
-  </div>
-{% endif %}
+<h1>Personen</h1>
+<p class="meta">{{ ns.list | length }} von {{ persons | length }} Personen{% if current_bundesland %} in {{ current_bundesland }}{% endif %}
+  · Bundestag {{ ns.bt }} · Landtage {{ ns.lt }}{% if ns.so %} · Sonstige {{ ns.so }}{% endif %}</p>
+
+<form method="get" action="/persons" class="filter-row persons-filter" role="search"
+      onsubmit="for(const el of this.elements){if(el.name&&!el.value)el.disabled=true}">
+  <label>Ebene
+    <select name="ebene" onchange="this.form.requestSubmit()">
+      <option value="" {% if not ebene %}selected{% endif %}>Alle</option>
+      <option value="bundestag" {% if ebene == 'bundestag' %}selected{% endif %}>Bundestag</option>
+      <option value="landtage" {% if ebene == 'landtage' %}selected{% endif %}>Landtage</option>
+      {% if ns.so %}<option value="sonstige" {% if ebene == 'sonstige' %}selected{% endif %}>Sonstige</option>{% endif %}
+    </select>
+  </label>
+  {% if bundeslaender %}
+  <label>Bundesland
+    <select name="bundesland" onchange="this.form.requestSubmit()">
+      <option value="">Alle</option>
+      {% for bl in bundeslaender %}
+        <option value="{{ bl }}" {% if current_bundesland == bl %}selected{% endif %}>{{ bl }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label>Name
+    <input type="search" name="q" value="{{ suche }}" placeholder="z. B. Müller" minlength="2">
+  </label>
+  <button type="submit" class="btn-secondary btn-sm">Filtern</button>
+  {% if ebene or suche or current_bundesland %}<a href="/persons" class="meta">zurücksetzen</a>{% endif %}
+</form>
 
 {% if not persons %}
   <p class="empty">Noch keine Personen eingetragen.</p>
+{% elif not ns.list %}
+  <p class="empty">Keine Personen für diese Auswahl.</p>
 {% else %}
   <ul class="persons-list">
-    {% for p in persons %}
+    {% for p in ns.list %}
       <li>
         <a href="/persons/{{ p.slug }}" class="person-name">{{ p.name }}</a>
-        {% if p.bundesland %}
+        {% if p.party_level %}<span class="source-tag">{{ p.party_level }}</span>{% endif %}
+        {% if p.bundesland and p.bundesland not in (p.party_level or '') %}
           <span class="source-tag">{{ p.bundesland }}</span>
         {% endif %}
         {% if p.role %}
@@ -28,13 +74,19 @@
         {% endif %}
         <div class="person-links">
           {% if p.telegram_handle %}
-            <a href="https://t.me/{{ p.telegram_handle }}" target="_blank" rel="noopener">Telegram</a>
+            <a href="https://t.me/{{ p.telegram_handle }}" target="_blank" rel="noopener noreferrer">Telegram</a>
           {% endif %}
           {% if p.twitter_handle %}
-            <a href="https://twitter.com/{{ p.twitter_handle }}" target="_blank" rel="noopener">Twitter</a>
+            <a href="https://x.com/{{ p.twitter_handle }}" target="_blank" rel="noopener noreferrer">X</a>
+          {% endif %}
+          {% if p.tiktok_handle %}
+            <a href="https://www.tiktok.com/@{{ p.tiktok_handle }}" target="_blank" rel="noopener noreferrer">TikTok</a>
+          {% endif %}
+          {% if p.youtube_channel_id %}
+            <a href="https://www.youtube.com/channel/{{ p.youtube_channel_id }}" target="_blank" rel="noopener noreferrer">YouTube</a>
           {% endif %}
           {% if p.wikipedia_url %}
-            <a href="{{ (p.wikipedia_url) | safe_href }}" target="_blank" rel="noopener">Wikipedia</a>
+            <a href="{{ (p.wikipedia_url) | safe_href }}" target="_blank" rel="noopener noreferrer">Wikipedia</a>
           {% endif %}
         </div>
       </li>
