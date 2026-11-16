@@ -2467,6 +2467,8 @@ async def admin_social_post(
 from app.video import admin as _video_admin  # noqa: E402
 
 app.include_router(_video_admin.init(templates))
+from app import spenden as _spenden  # noqa: E402
+app.include_router(_spenden.init(templates))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

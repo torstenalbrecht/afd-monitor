@@ -52,6 +52,8 @@ def handle(cell: str, kind: str) -> str:
     pats = {"telegram": r"t\.me/([^/?#]+)", "x": r"(?:x|twitter)\.com/([^/?#]+)",
             "tiktok": r"tiktok\.com/@?([^/?#]+)", "youtube": r"youtube\.com/channel/([^/?#]+)"}
     m = re.search(pats[kind], u)
+    if kind == "youtube":            # das Feld kennt nur Kanal-IDs (UC…); @Namen o. Ä. bleiben leer
+        return m.group(1) if m and m.group(1).startswith("UC") else ""
     return (m.group(1) if m else u).lstrip("@")[:128]
 
 

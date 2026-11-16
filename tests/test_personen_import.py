@@ -20,6 +20,7 @@ def test_handles_aus_urls():
     assert P.handle("https://www.tiktok.com/@name", "tiktok") == "name"
     assert P.handle("https://www.youtube.com/channel/UC123", "youtube") == "UC123"
     assert P.handle("", "x") == ""
+    assert P.handle("https://www.youtube.com/@MaxMusterAfD", "youtube") == ""
 
 
 def test_nur_leere_felder_ausser_amt():
