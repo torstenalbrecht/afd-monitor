@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}AfD-Fraktion {{ f.name }} — AfD-Monitor{% endblock %}
+{% block description %}Die {{ f.n }} Abgeordneten der AfD-Fraktion {{ f.name }}: Rollen und öffentliche Kanäle.{% endblock %}
+{% block head_extra %}<style>
+.fr-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.fr-table th,.fr-table td{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--border);vertical-align:top}
+.fr-table th{font-size:.78rem;color:var(--muted);font-weight:600}
+.fr-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.fr-links a{margin-right:.6rem;white-space:nowrap}
+.fr-own{margin:1rem 0 1.5rem;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.fr-own h2{margin:0 0 .5rem;font-size:1rem}
+.fr-own ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.35rem .9rem}
+.fr-own li{font-size:.92rem;overflow-wrap:anywhere}
+.fr-own .tag{font-size:.72rem;margin-left:.35rem;padding:.05rem .4rem;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.fr-own .tag.on{border-color:var(--accent);color:var(--accent)}
+.fr-switch{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}
+.fr-switch a{padding:.25rem .7rem;border:1px solid var(--border);border-radius:999px;font-size:.85rem;text-decoration:none;color:var(--text)}
+.fr-switch a[aria-current]{border-color:var(--accent);color:var(--accent)}
+@media(max-width:640px){.fr-table thead{display:none}.fr-table tr{display:block;padding:.6rem 0;border-bottom:1px solid var(--border)}
+  .fr-table td{display:block;border:0;padding:.1rem 0}.fr-table td.num{text-align:left}}
+</style>{% endblock %}
+{% block content %}
+<a href="/fraktionen" class="back">&larr; Alle Fraktionen</a>
+<h1>AfD-Fraktion {{ f.name }}</h1>
+<p class="meta">{{ f.n }} Abgeordnete{% if f.bundesland %} · {{ f.bundesland }}{% endif %}
+  {% if f.posts_30t %} · {{ f.posts_30t }} Telegram-Beiträge in 30 Tagen{% endif %}</p>
+
+{% if f.kanaele %}
+<section class="fr-own" aria-labelledby="own-h">
+  <h2 id="own-h">Kanäle der Fraktion</h2>
+  <ul>
+  {% for k in f.kanaele %}
+    <li><strong>{{ k.name }}</strong>
+      <a href="{{ k.url | safe_href }}" target="_blank" rel="noopener noreferrer">{{ k.url.replace('https://','').replace('www.','').rstrip('/') }}</a>
+      {% if k.plattform in ('telegram','x','tiktok') %}<span class="tag {{ 'on' if k.beobachtet else '' }}">{{ 'im Monitor' if k.beobachtet else 'nicht im Monitor' }}</span>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<nav class="fr-switch" aria-label="Fraktion wechseln">
+  {% for x in alle %}<a href="/fraktionen/{{ x.slug }}" {% if x.slug == f.slug %}aria-current="page"{% endif %}>{{ x.name.replace('Landtag ', '') }}</a>{% endfor %}
+</nav>
+
+<div class="table-wrap">
+<table class="fr-table">
+  <thead><tr><th>Name</th><th>Rolle</th><th>Kanäle</th><th class="num">Telegram 30 T.</th></tr></thead>
+  <tbody>
+  {% for p in f.mitglieder %}
+    <tr>
+      <td><a href="/persons/{{ p.slug }}">{{ p.name }}</a>{% if f.name == 'Bundestag' and p.bundesland %}<div class="meta">{{ p.bundesland }}</div>{% endif %}</td>
+      <td>{{ p.role if p.role and p.role != 'Abgeordnete/r' else '' }}</td>
+      <td class="fr-links">
+        {% if p.telegram_handle %}<a href="https://t.me/{{ p.telegram_handle }}" target="_blank" rel="noopener noreferrer">Telegram</a>{% endif %}
+        {% if p.twitter_handle %}<a href="https://x.com/{{ p.twitter_handle }}" target="_blank" rel="noopener noreferrer">X</a>{% endif %}
+        {% if p.tiktok_handle %}<a href="https://www.tiktok.com/@{{ p.tiktok_handle }}" target="_blank" rel="noopener noreferrer">TikTok</a>{% endif %}
+        {% if p.youtube_channel_id %}<a href="https://www.youtube.com/channel/{{ p.youtube_channel_id }}" target="_blank" rel="noopener noreferrer">YouTube</a>{% endif %}
+        {% if p.wikipedia_url %}<a href="{{ p.wikipedia_url | safe_href }}" target="_blank" rel="noopener noreferrer">Wikipedia</a>{% endif %}
+      </td>
+      <td class="num">{{ p.posts_30t or '' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="meta">Telegram-Beiträge zählen nur, wenn der Kanal im Monitor beobachtet wird.
+  Rollen im Fraktionsvorstand sind {% if f.name == 'Bundestag' %}von bundestag.de übernommen{% else %}für Landtage nur eingetragen, wenn sie gepflegt wurden{% endif %}.</p>
+{% endblock %}

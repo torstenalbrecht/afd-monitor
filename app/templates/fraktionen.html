@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}AfD-Fraktionen in Bundestag und Landtagen — AfD-Monitor{% endblock %}
+{% block description %}Alle Fraktionen der AfD in Bundestag und Landtagen: Abgeordnete, Vorsitz und Kanäle.{% endblock %}
+{% block head_extra %}<style>
+.fr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;margin:1.25rem 0}
+.fr-card{display:flex;flex-direction:column;gap:.35rem;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:12px;
+  background:var(--card);color:var(--text);text-decoration:none}
+.fr-card:hover,.fr-card:focus-visible{border-color:var(--accent)}
+.fr-card h2{margin:0;font-size:1.05rem}
+.fr-n{font-size:1.6rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.fr-n span{font-size:.85rem;font-weight:400;color:var(--muted)}
+.fr-meta{font-size:.85rem;color:var(--muted)}
+.fr-bt{grid-column:1/-1}
+.fr-own{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.2rem}
+.fr-own span{font-size:.75rem;padding:.1rem .45rem;border:1px solid var(--border);border-radius:999px;color:var(--muted)}
+</style>{% endblock %}
+{% block content %}
+<h1>Fraktionen</h1>
+<p>Die AfD ist im Bundestag und in {{ fraktionen | rejectattr('name', 'equalto', 'Bundestag') | list | length }} Landesparlamenten
+  als Fraktion vertreten. Hier stehen {{ gesamt }} Abgeordnete. Grundlage sind die öffentlichen Angaben von
+  abgeordnetenwatch.de, Wikidata und bundestag.de (<a href="/methodik">Methodik</a>).</p>
+
+{% if not fraktionen %}
+  <p class="empty">Noch keine Abgeordneten eingetragen.</p>
+{% else %}
+<div class="fr-grid">
+  {% for f in fraktionen %}
+  <a class="fr-card {{ 'fr-bt' if f.name == 'Bundestag' else '' }}" href="/fraktionen/{{ f.slug }}">
+    <h2>{{ f.name }}</h2>
+    <div class="fr-n">{{ f.n }} <span>Abgeordnete</span></div>
+    {% if f.vorsitz %}<div class="fr-meta">Vorsitz: {{ f.vorsitz | map(attribute='name') | join(', ') }}</div>{% endif %}
+    <div class="fr-meta">Telegram {{ f.n_telegram }} · X {{ f.n_x }} · TikTok {{ f.n_tiktok }}
+      {% if f.posts_30t %} · {{ f.posts_30t }} Telegram-Beiträge in 30 Tagen{% endif %}</div>
+    {% if f.n_eigene %}<div class="fr-own" aria-label="Eigene Kanäle der Fraktion">
+      {% for k in f.kanaele if k.plattform != 'webseite' %}<span>{{ k.name }}</span>{% endfor %}</div>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+<p class="meta">Die Kanäle der Fraktionen selbst stehen nur, wenn die Fraktion sie auf ihrer Webseite verlinkt.
+  Die Zahl der Kanäle zeigt nur, was öffentlich bekannt ist. Fehlende Angaben heißen nicht, dass es keinen Kanal gibt.</p>
+{% endblock %}
