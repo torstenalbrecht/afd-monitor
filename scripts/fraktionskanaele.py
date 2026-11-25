@@ -19,6 +19,8 @@ from html import unescape
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # "app" finden, auch bei Aufruf als Datei
+
 STATE_KEY = "fraktion_kanaele"
 PLATTFORMEN = ("webseite", "telegram", "x", "tiktok", "youtube", "instagram", "facebook")
 
@@ -199,8 +201,13 @@ def load_state(db) -> dict:
 
 def einspielen(path: Path, anwenden: bool) -> None:
     data = to_state(read_csv(path))
+    viele = []
     for fr, ch in data.items():
         print(f"{fr:34} " + ", ".join(f"{p} {len(u)}" for p, u in ch.items()))
+        viele += [f"{fr}: {p} {len(u)}" for p, u in ch.items() if len(u) > 2]
+    if viele:
+        print("\nAchtung, mehr als zwei Konten je Plattform – meist Konten einzelner Abgeordneter, nicht der Fraktion:")
+        print("  " + "\n  ".join(viele))
     if not anwenden:
         print("VORSCHAU – mit --anwenden speichern"); return
     from app.db import SessionLocal
