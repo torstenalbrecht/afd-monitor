@@ -1,9 +1,17 @@
 """Täglicher Social-Media-Post auf Mastodon und Bluesky.
-KI-Kennzeichnung gemäß EU AI Act Art. 50 in jedem Post.
-Screenshot-Fehler blockieren den Post NICHT.
+
+Standard: das freigegebene Presseschau-Video (/admin/video), sobald es fertig gerendert ist. Der Job läuft dafür
+alle 15 Minuten (deploy/jobs.conf); gepostet wird je Tag und Plattform genau einmal (app/video/social.py).
+Ist bis SOCIAL_TEXT_FALLBACK_HOUR (Standard 21 Uhr) kein Video fertig, kommt wie früher der Text mit Screenshot.
+SOCIAL_VIDEO=false stellt auf den alten Ablauf zurück (nur Text).
+
+KI-Kennzeichnung gemäß EU AI Act Art. 50 in jedem Post. Screenshot-Fehler blockieren den Text-Post NICHT.
+
+    python3 scripts/run_social_post.py            # normaler Lauf
+    python3 scripts/run_social_post.py --status   # nur anzeigen, was passieren würde
 """
 import logging, sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -12,6 +20,7 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.models import DailySummary
 from app.config import get_settings
+from app.video import social
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -80,7 +89,6 @@ def post_bluesky(text: str, image_path, settings) -> bool:
         return False
     try:
         import httpx
-        from datetime import datetime as dt
         resp = httpx.post(
             "https://bsky.social/xrpc/com.atproto.server.createSession",
             json={"identifier": settings.bluesky_handle,
@@ -89,10 +97,12 @@ def post_bluesky(text: str, image_path, settings) -> bool:
         resp.raise_for_status()
         session = resp.json()
         token, did = session["accessJwt"], session["did"]
+        text = text[:BLUESKY_MAX]
         record: dict = {
             "$type": "app.bsky.feed.post",
-            "text":  text[:BLUESKY_MAX],
-            "createdAt": dt.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "text":  text,
+            "facets": social.facets(text),          # Link und Hashtags klickbar
+            "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "langs": ["de"],
         }
         if image_path and Path(image_path).exists():
@@ -119,36 +129,57 @@ def post_bluesky(text: str, image_path, settings) -> bool:
         return False
 
 
-if __name__ == "__main__":
-    settings  = get_settings()
-    db        = SessionLocal()
+def post_text(db, settings, day: date, state: dict) -> None:
+    """Alter Ablauf: Zusammenfassung als Text mit Screenshot, je offene Plattform einmal."""
+    summary = db.scalars(
+        select(DailySummary)
+        .where(DailySummary.summary_date == day)
+        .where(DailySummary.bundesland.is_(None))
+    ).first()
+    if not summary:
+        logger.warning("Keine Bund-Zusammenfassung für %s", day)
+        return
+    screenshot = "/tmp/afd-monitor-screenshot.png"
+    ok = take_screenshot("http://localhost:8000/", screenshot)
+    if not ok:
+        ok = take_screenshot(settings.dashboard_public_url or "https://afd-monitor.de", screenshot)
+    if not ok:
+        screenshot = None
+    on = social.configured(settings)
+    for p, fn, maxlen in (("mastodon", post_mastodon, MASTODON_MAX), ("bluesky", post_bluesky, BLUESKY_MAX)):
+        if p in state or not on[p]:
+            continue
+        text = build_text(summary, maxlen)
+        logger.info("%s (%d Z): %s", p, len(text), text[:80])
+        if fn(text, screenshot, settings):
+            state[p] = {"art": "text", "zeit": datetime.now(timezone.utc).isoformat()}
+            social.save_state(db, day, state)
+
+
+def main() -> None:
+    settings = get_settings()
+    only_status = "--status" in sys.argv
+    day = social.presseschau_day()
+    db = SessionLocal()
     try:
-        yesterday = date.today() - timedelta(days=1)
-        summary   = db.scalars(
-            select(DailySummary)
-            .where(DailySummary.summary_date == yesterday)
-            .where(DailySummary.bundesland.is_(None))
-        ).first()
-        if not summary:
-            logger.warning("Keine Bund-Zusammenfassung für %s", yesterday)
-            sys.exit(0)
-
-        masto_text = build_text(summary, MASTODON_MAX)
-        bsky_text  = build_text(summary, BLUESKY_MAX)
-        logger.info("Mastodon (%d Z): %s", len(masto_text), masto_text[:80])
-        logger.info("Bluesky  (%d Z): %s", len(bsky_text),  bsky_text[:80])
-
-        screenshot = "/tmp/afd-monitor-screenshot.png"
-        ok = take_screenshot("http://localhost:8000/", screenshot)
-        if not ok:
-            ok = take_screenshot(
-                settings.dashboard_public_url or "https://afd-monitor.de", screenshot)
-        if not ok:
-            screenshot = None
-
-        posted  = post_mastodon(masto_text, screenshot, settings)
-        posted |= post_bluesky(bsky_text,  screenshot, settings)
-        if not posted:
+        state = social.load_state(db, day)
+        on = [p for p, ok in social.configured(settings).items() if ok]
+        draft, path = social.ready_video(db, day) if social.video_enabled() else (None, None)
+        what = social.decide(state, bool(path), social.now_hour(), social.fallback_hour(),
+                             social.video_enabled(), on)
+        info = draft.status if draft else "kein Entwurf"
+        logger.info("Presseschau %s: %s (Video: %s, erledigt: %s)", day, what, info, ", ".join(state) or "nichts")
+        if only_status or what in ("done", "wait"):
+            return
+        if what == "video":
+            social.post_videos(db, settings, day, draft, path, state)
+        else:
+            post_text(db, settings, day, state)
+        if not any(p in state for p in on):
             logger.warning("Kein Post gesendet — Credentials prüfen")
     finally:
         db.close()
+
+
+if __name__ == "__main__":
+    main()
