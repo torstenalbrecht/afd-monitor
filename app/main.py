@@ -2469,6 +2469,8 @@ from app.video import admin as _video_admin  # noqa: E402
 app.include_router(_video_admin.init(templates))
 from app import spenden as _spenden  # noqa: E402
 app.include_router(_spenden.init(templates))
+from app import security_txt as _security_txt  # noqa: E402
+app.include_router(_security_txt.router)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
