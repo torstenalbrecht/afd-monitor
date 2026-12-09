@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import text
 
 from app.db import SessionLocal
-from app.pipeline.archiver import Budget, archive_new_posts, check_deleted_posts, retry_wayback
+from app.pipeline.archiver import Budget, Wayback, archive_new_posts, check_deleted_posts, retry_wayback
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -48,10 +48,11 @@ if __name__ == "__main__":
                 print(f"{k:24} {v}")
             sys.exit(0)
         budget = Budget(env_int("ARCHIVE_MAX_MINUTES", 75))
+        wb = Wayback()                                   # eine Bremse fuer den ganzen Lauf
         logger.info("=== Archivierung ===")
-        n1 = archive_new_posts(db, limit=env_int("ARCHIVE_LIMIT", 120), budget=budget)
+        n1 = archive_new_posts(db, limit=env_int("ARCHIVE_LIMIT", 120), budget=budget, wb=wb)
         logger.info("=== archive.org: erneute Versuche ===")
-        n2 = retry_wayback(db, limit=env_int("ARCHIVE_RETRY_LIMIT", 40), budget=budget)
+        n2 = retry_wayback(db, limit=env_int("ARCHIVE_RETRY_LIMIT", 40), budget=budget, wb=wb)
         logger.info("=== Loeschpruefung ===")
         n3 = check_deleted_posts(db, limit=env_int("ARCHIVE_CHECK_LIMIT", 200), budget=budget)
         logger.info("Fertig: %d archiviert, %d nachgeholt, %d als geloescht erkannt", n1, n2, n3)

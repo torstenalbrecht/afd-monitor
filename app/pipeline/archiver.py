@@ -132,6 +132,33 @@ def _take_screenshot(url: str, out_path: Path) -> bool:
         return False
 
 
+def _has_keys() -> bool:
+    return bool(os.getenv("ARCHIVE_ORG_ACCESS_KEY") and os.getenv("ARCHIVE_ORG_SECRET"))
+
+
+def wait_for_slot(max_wait: int = 120, get=None) -> bool:
+    """Mit Schluessel: warten, bis archive.org einen freien Platz meldet (status/user -> available > 0).
+    archive.org arbeitet nur wenige Auftraege eines Kontos gleichzeitig ab; wer darueber einreicht, bekommt 429."""
+    if not _has_keys():
+        return True
+    get = get or (lambda: httpx.get("https://web.archive.org/save/status/user", headers=_wayback_headers(),
+                                    timeout=20).json())
+    waited = 0
+    while True:
+        try:
+            st = get()
+        except Exception:
+            return True                      # Status nicht lesbar: einfach versuchen
+        if st.get("available", 1) > 0:
+            return True
+        if st.get("daily_captures_limit") and st.get("daily_captures", 0) >= st["daily_captures_limit"]:
+            return False                     # Tageskontingent erschoepft
+        if waited >= max_wait:
+            return False
+        time.sleep(10)
+        waited += 10
+
+
 def _wayback_headers() -> dict:
     h = {"User-Agent": UA, "Accept": "application/json"}
     key, secret = os.getenv("ARCHIVE_ORG_ACCESS_KEY", ""), os.getenv("ARCHIVE_ORG_SECRET", "")
@@ -140,33 +167,65 @@ def _wayback_headers() -> dict:
     return h
 
 
-def _submit_to_wayback(url: str) -> Optional[str]:
-    """Sendet die URL an die Wayback Machine; neue Versuche bei 429/5xx."""
+class Wayback:
+    """Einreichung bei archive.org mit Bremse: nach PAUSE_AFTER Fehlschlaegen in Folge (429/5xx/Netz)
+    reicht der Lauf nichts mehr ein. Die Eintraege bleiben ohne Link und werden spaeter erneut versucht."""
+    PAUSE_AFTER = 3
+
+    def __init__(self):
+        self.fails = 0
+        self.paused = False
+
+    def submit(self, url: str) -> Optional[str]:
+        if self.paused:
+            return None
+        if not wait_for_slot():
+            self.fails += 1
+            if self.fails >= self.PAUSE_AFTER:
+                self.paused = True
+                logger.warning("archive.org: seit Minuten kein freier Platz -- Einreichungen im naechsten Lauf")
+            return None
+        found, status = _submit_to_wayback(url)
+        if found or status in (200, 302, 400, 403, 404):
+            self.fails = 0                      # archive.org antwortet: kein Grund zu bremsen
+        else:
+            self.fails += 1
+            if self.fails >= self.PAUSE_AFTER:
+                self.paused = True
+                logger.warning("archive.org antwortet %dx nicht (zuletzt %s) -- keine Einreichungen mehr in diesem "
+                               "Lauf, die Beitraege werden spaeter erneut versucht", self.fails, status or "Netzfehler")
+        return found
+
+
+def _submit_to_wayback(url: str):
+    """Sendet die URL an die Wayback Machine. Rueckgabe (Archiv-URL oder None, letzter HTTP-Status oder None)."""
+    status = None
     for attempt in range(3):
         try:
             if attempt:
                 wait = 15 * attempt
-                logger.info("Wayback Machine: warte %ds (Versuch %d)", wait, attempt + 1)
+                logger.info("Wayback Machine: HTTP %s, warte %ds (Versuch %d)", status or "-", wait, attempt + 1)
                 time.sleep(wait)
             r = httpx.post("https://web.archive.org/save/", data={"url": url, "capture_all": "on"},
                            headers=_wayback_headers(), timeout=60, follow_redirects=True)
-            if r.status_code == 429 or r.status_code >= 500:
+            status = r.status_code
+            if status == 429 or status >= 500:
                 continue
-            if r.status_code in (200, 302):
+            if status in (200, 302):
                 found = wayback_url(r)
                 if found:
-                    return found
-                # Mit Schluessel antwortet SPN2 mit einer job_id; der Schnappschuss entsteht spaeter.
+                    return found, status
                 try:
                     job = r.json().get("job_id")
                 except ValueError:
                     job = None
-                if job:
-                    return f"https://web.archive.org/web/*/{url}"
-            return None
+                if job:       # mit Schluessel: Auftrag in der Warteschlange, Schnappschuss entsteht spaeter
+                    return f"https://web.archive.org/web/*/{url}", status
+            return None, status
         except Exception as e:
+            status = None
             logger.debug("Wayback Machine Fehler fuer %s: %s", url, e)
-    return None
+    return None, status
 
 
 def _check(url: str) -> str:
@@ -191,7 +250,7 @@ def _check(url: str) -> str:
 
 # ── Ablauf ──────────────────────────────────────────────────────────────────
 
-def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = NO_LIMIT) -> int:
+def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = NO_LIMIT, wb: "Wayback" = None) -> int:
     """Beitraege ohne Archiv: Screenshot und archive.org. Neueste zuerst."""
     rows = db.execute(text("""
         SELECT p.id, p.url, p.published_at
@@ -205,6 +264,7 @@ def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = 
         LIMIT :limit
     """), {"limit": limit}).fetchall()
 
+    wb = wb or Wayback()
     archived = 0
     for post_id, url, pub_date in rows:
         if not budget.left():
@@ -213,17 +273,19 @@ def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = 
         pub_date = pub_date or datetime.now(timezone.utc)
         path = _screenshot_path(str(post_id), pub_date)
         shot = bool(path) and _take_screenshot(url, path)
-        archive_url = _submit_to_wayback(url)
+        archive_url = wb.submit(url)
         db.execute(text("""
             INSERT INTO post_archives
               (post_id, original_url, screenshot_path, archive_org_url, is_deleted, archived_at,
                wayback_attempts, wayback_tried_at)
-            VALUES (:post_id, :url, :shot, :archive_url, false, NOW(), 1, NOW())
+            VALUES (:post_id, :url, :shot, :archive_url, false, NOW(), :att, NOW())
             ON CONFLICT DO NOTHING
-        """), {"post_id": str(post_id), "url": url, "shot": str(path) if shot else None, "archive_url": archive_url})
+        """), {"post_id": str(post_id), "url": url, "shot": str(path) if shot else None, "archive_url": archive_url,
+              "att": 0 if wb.paused and not archive_url else 1})   # nicht versucht = kein Versuch verbraucht
         db.commit()                                  # je Beitrag: ein Abbruch verliert nichts
         archived += 1
-        time.sleep(WAYBACK_PAUSE)
+        if not wb.paused:
+            time.sleep(WAYBACK_PAUSE)
     logger.info("Archiviert: %d neue Beitraege (%d ohne archive.org-Link)", archived,
                 0 if not archived else db.execute(text(
                     "SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL "
@@ -231,7 +293,7 @@ def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = 
     return archived
 
 
-def retry_wayback(db: Session, limit: int = 40, budget: Budget = NO_LIMIT) -> int:
+def retry_wayback(db: Session, limit: int = 40, budget: Budget = NO_LIMIT, wb: "Wayback" = None) -> int:
     """Gescheiterte archive.org-Einreichungen erneut versuchen (aelteste Versuche zuerst)."""
     rows = db.execute(text(f"""
         SELECT pa.id, pa.original_url
@@ -244,11 +306,15 @@ def retry_wayback(db: Session, limit: int = 40, budget: Budget = NO_LIMIT) -> in
         ORDER BY pa.wayback_tried_at ASC NULLS FIRST
         LIMIT :limit
     """), {"max": WAYBACK_MAX_ATTEMPTS, "limit": limit}).fetchall()
+    wb = wb or Wayback()
+    if wb.paused:
+        logger.info("archive.org gebremst -- erneute Versuche im naechsten Lauf")
+        return 0
     ok = 0
     for archive_id, url in rows:
-        if not budget.left():
+        if not budget.left() or wb.paused:
             break
-        found = _submit_to_wayback(url)
+        found = wb.submit(url)
         db.execute(text("""
             UPDATE post_archives
             SET archive_org_url = :u, wayback_attempts = wayback_attempts + 1, wayback_tried_at = NOW()

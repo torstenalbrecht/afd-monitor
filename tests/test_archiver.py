@@ -53,3 +53,36 @@ def test_budget():
     b = A.Budget(0)
     time.sleep(0.01)
     assert not b.left()
+
+
+def test_wayback_bremse(monkeypatch):
+    calls = []
+
+    def fake(url):
+        calls.append(url)
+        return None, 429
+    monkeypatch.setattr(A, "_submit_to_wayback", fake)
+    wb = A.Wayback()
+    for i in range(6):
+        assert wb.submit(f"https://t.me/a/{i}") is None
+    assert wb.paused and len(calls) == 3                  # nach 3 Fehlschlaegen keine Anfragen mehr
+
+
+def test_wayback_erfolg_setzt_zurueck(monkeypatch):
+    seq = iter([(None, 503), (None, 503), ("https://web.archive.org/web/1/x", 200), (None, 503), (None, 503)])
+    monkeypatch.setattr(A, "_submit_to_wayback", lambda url: next(seq))
+    wb = A.Wayback()
+    for _ in range(5):
+        wb.submit("https://x")
+    assert not wb.paused
+
+
+def test_wait_for_slot(monkeypatch):
+    monkeypatch.setattr(A.time, "sleep", lambda s: None)
+    monkeypatch.delenv("ARCHIVE_ORG_ACCESS_KEY", raising=False)
+    assert A.wait_for_slot(get=lambda: {"available": 0})          # ohne Schluessel: nicht fragen
+    monkeypatch.setenv("ARCHIVE_ORG_ACCESS_KEY", "k"); monkeypatch.setenv("ARCHIVE_ORG_SECRET", "s")
+    seq = iter([{"available": 0}, {"available": 0}, {"available": 2}])
+    assert A.wait_for_slot(get=lambda: next(seq))
+    assert not A.wait_for_slot(max_wait=20, get=lambda: {"available": 0})
+    assert not A.wait_for_slot(get=lambda: {"available": 0, "daily_captures": 30000, "daily_captures_limit": 30000})
