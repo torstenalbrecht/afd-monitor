@@ -1,25 +1,59 @@
-"""Archiv-Pipeline: Screenshots + Löschungserkennung.
+"""Archiv-Pipeline: Screenshots, archive.org, erneute Versuche, Loeschungserkennung.
 
-Ausfuehren mit:
-  docker compose run --rm app python3 scripts/run_archiver.py
+    docker compose run --rm app python3 scripts/run_archiver.py
+    docker compose run --rm app python3 scripts/run_archiver.py --status   # nur Zahlen anzeigen
+
+Mengen und Zeitbudget (.env, optional): ARCHIVE_LIMIT=120, ARCHIVE_RETRY_LIMIT=40, ARCHIVE_CHECK_LIMIT=200,
+ARCHIVE_MAX_MINUTES=75 (unter dem Job-Timeout von 90 Minuten in deploy/jobs.conf bleiben).
 """
-import logging, sys
+import logging, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from sqlalchemy import text
+
 from app.db import SessionLocal
-from app.pipeline.archiver import archive_new_posts, check_deleted_posts
+from app.pipeline.archiver import Budget, archive_new_posts, check_deleted_posts, retry_wayback
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
+
+def env_int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, default))
+    except ValueError:
+        return default
+
+
+STATUS_SQL = """
+SELECT
+  (SELECT count(*) FROM posts p LEFT JOIN post_archives pa ON pa.post_id = p.id
+    WHERE p.url IS NOT NULL AND NOT p.is_filtered_out AND pa.id IS NULL
+      AND p.published_at >= now() - interval '30 days')                              AS offen_30_tage,
+  (SELECT count(*) FROM posts p WHERE p.url IS NOT NULL AND NOT p.is_filtered_out
+      AND p.published_at >= now() - interval '1 day')                                AS neu_24h,
+  (SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL AND wayback_attempts < 5) AS archive_org_offen,
+  (SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL AND wayback_attempts >= 5) AS archive_org_aufgegeben,
+  (SELECT count(*) FROM post_archives WHERE is_deleted)                              AS geloescht,
+  (SELECT count(*) FROM post_archives WHERE NOT is_deleted AND checked_at IS NULL)   AS nie_geprueft
+"""
+
 if __name__ == "__main__":
     db = SessionLocal()
     try:
-        logger.info("=== Archivierung startet ===")
-        n1 = archive_new_posts(db, limit=50)
-        logger.info("=== Löschungsprüfung ===")
-        n2 = check_deleted_posts(db, limit=100)
-        logger.info("Fertig: %d archiviert, %d als gelöscht erkannt", n1, n2)
+        if "--status" in sys.argv:
+            row = db.execute(text(STATUS_SQL)).mappings().first()
+            for k, v in row.items():
+                print(f"{k:24} {v}")
+            sys.exit(0)
+        budget = Budget(env_int("ARCHIVE_MAX_MINUTES", 75))
+        logger.info("=== Archivierung ===")
+        n1 = archive_new_posts(db, limit=env_int("ARCHIVE_LIMIT", 120), budget=budget)
+        logger.info("=== archive.org: erneute Versuche ===")
+        n2 = retry_wayback(db, limit=env_int("ARCHIVE_RETRY_LIMIT", 40), budget=budget)
+        logger.info("=== Loeschpruefung ===")
+        n3 = check_deleted_posts(db, limit=env_int("ARCHIVE_CHECK_LIMIT", 200), budget=budget)
+        logger.info("Fertig: %d archiviert, %d nachgeholt, %d als geloescht erkannt", n1, n2, n3)
     finally:
         db.close()
