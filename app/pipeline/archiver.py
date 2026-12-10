@@ -32,7 +32,6 @@ SCREENSHOT_DIR = Path(os.getenv("ARCHIVE_SCREENSHOT_DIR", "/app/data/archives/sc
 _dir_warned = False
 ARCHIVE_BATCH = 20          # Vorgabe fuer Aufrufe ohne limit
 TIMEOUT_PAGE = 20           # Sekunden fuer Playwright
-WAYBACK_PAUSE = 5           # archive.org sperrt bei mehr als etwa 15 Anfragen je Minute (Status-Abfragen zaehlen mit)
 WAYBACK_MAX_ATTEMPTS = 5
 RETRY_AFTER = "6 hours"
 UA = "AfD-Monitor-Archive/1.1 (+https://afd-monitor.de/methodik)"
@@ -112,6 +111,18 @@ def archivable(url: str) -> bool:
     return bool(host) and host not in SKIP_HOSTS
 
 
+def screenshot_url(url: str) -> str:
+    """Nitter-Seiten ueber den Nitter-Dienst im Docker-Netz laden (NITTER_INTERNAL_URL, Standard http://nitter:8080),
+    nicht ueber die oeffentliche Adresse: der Umweg ueber Cloudflare zurueck auf denselben Server laeuft oft in Timeouts."""
+    u = (url or "").split("#", 1)[0]
+    parsed = urlparse(u)
+    host = (parsed.hostname or "").lower()
+    internal = os.getenv("NITTER_INTERNAL_URL", "http://nitter:8080").rstrip("/")
+    if internal and host in _nitter_hosts():
+        return internal + parsed.path + (f"?{parsed.query}" if parsed.query else "")
+    return u
+
+
 def telegram_embed_url(url: str) -> Optional[str]:
     """t.me/<kanal>/<nr> -> Einbettungs-Ansicht, die bei geloeschten Beitraegen 'Post not found' zeigt."""
     m = re.match(r"^https?://(?:www\.)?(?:t\.me|telegram\.me)/(?:s/)?([A-Za-z0-9_]{4,})/(\d+)", url or "")
@@ -185,17 +196,39 @@ def _take_screenshot(url: str, out_path: Path) -> bool:
         return False
 
 
+MIN_INTERVAL = float(os.getenv("ARCHIVE_ORG_MIN_INTERVAL", "8"))   # Sekunden zwischen ZWEI BELIEBIGEN Anfragen
+_last_request = 0.0
+
+
+def _throttle() -> None:
+    """archive.org sperrt die IP (Connection refused), wenn mehr als etwa 15 Anfragen je Minute kommen.
+    Alle Anfragen (Einreichen, Status, Auftraege) laufen deshalb hier durch: hoechstens eine je MIN_INTERVAL."""
+    global _last_request
+    wait = _last_request + MIN_INTERVAL - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_request = time.monotonic()
+
+
+DOC_EXT = (".pdf", ".doc", ".docx", ".xls", ".xlsx", ".odt", ".zip", ".mp3", ".mp4", ".jpg", ".jpeg", ".png")
+
+
+def is_document(url: str) -> bool:
+    """Datei statt Webseite: kein Screenshot (der Browser wuerde nur einen Download starten)."""
+    return urlparse(url or "").path.lower().endswith(DOC_EXT)
+
+
 def _has_keys() -> bool:
     return bool(os.getenv("ARCHIVE_ORG_ACCESS_KEY") and os.getenv("ARCHIVE_ORG_SECRET"))
 
 
-def wait_for_slot(max_wait: int = 120, get=None) -> bool:
+def wait_for_slot(max_wait: int = 180, get=None) -> bool:
     """Mit Schluessel: warten, bis archive.org einen freien Platz meldet (status/user -> available > 0).
     archive.org arbeitet nur wenige Auftraege eines Kontos gleichzeitig ab; wer darueber einreicht, bekommt 429."""
     if not _has_keys():
         return True
-    get = get or (lambda: httpx.get("https://web.archive.org/save/status/user", headers=_wayback_headers(),
-                                    timeout=20).json())
+    get = get or (lambda: (_throttle(), httpx.get("https://web.archive.org/save/status/user", headers=_wayback_headers(),
+                                    timeout=20).json())[1])
     waited = 0
     while True:
         try:
@@ -208,8 +241,8 @@ def wait_for_slot(max_wait: int = 120, get=None) -> bool:
             return False                     # Tageskontingent erschoepft
         if waited >= max_wait:
             return False
-        time.sleep(15)
-        waited += 15
+        time.sleep(30)
+        waited += 30
 
 
 def _wayback_headers() -> dict:
@@ -239,10 +272,10 @@ class Wayback:
                 logger.warning("archive.org: seit Minuten kein freier Platz -- Einreichungen im naechsten Lauf")
             return None
         found, status = _submit_to_wayback(public_url(url))
-        if status == "blocked":
+        if isinstance(status, str) and status.startswith("blocked"):
             self.paused = True
-            logger.warning("archive.org nimmt keine Verbindung an (vermutlich voruebergehende Sperre wegen zu vieler "
-                           "Anfragen) -- keine Einreichungen mehr in diesem Lauf")
+            logger.warning("archive.org nimmt keine Verbindung an (%s) -- keine Einreichungen mehr in diesem Lauf",
+                           status.split(":", 1)[1].strip() or "ohne Angabe")
             return None
         if found or status in (200, 302, 400, 403, 404):
             self.fails = 0                      # archive.org antwortet: kein Grund zu bremsen
@@ -264,7 +297,8 @@ def _submit_to_wayback(url: str):
                 wait = 15 * attempt
                 logger.info("Wayback Machine: HTTP %s, warte %ds (Versuch %d)", status or "-", wait, attempt + 1)
                 time.sleep(wait)
-            r = httpx.post("https://web.archive.org/save/", data={"url": url, "capture_all": "on"},
+            _throttle()
+            r = httpx.post("https://web.archive.org/save", data={"url": url, "capture_all": "on"},
                            headers=_wayback_headers(), timeout=60, follow_redirects=True)
             status = r.status_code
             if status == 429 or status >= 500:
@@ -280,8 +314,8 @@ def _submit_to_wayback(url: str):
                 if job:       # mit Schluessel: Auftrag in der Warteschlange, Schnappschuss entsteht spaeter
                     return f"{JOB}{job}", status
             return None, status
-        except httpx.ConnectError:
-            return None, "blocked"           # Verbindung abgewiesen: nicht weiter anklopfen
+        except httpx.ConnectError as e:
+            return None, f"blocked: {e}"     # Verbindung abgewiesen: nicht weiter anklopfen
         except Exception as e:
             status = None
             logger.info("Wayback Machine: %s bei %s", type(e).__name__, url)
@@ -311,7 +345,8 @@ def _check(url: str) -> str:
 # ── Ablauf ──────────────────────────────────────────────────────────────────
 
 def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = NO_LIMIT, wb: "Wayback" = None) -> int:
-    """Beitraege ohne Archiv: Screenshot und archive.org. Neueste zuerst."""
+    """Beitraege ohne Archiv: Screenshot und archive.org. Neueste zuerst.
+    Dieselbe URL (z. B. eine Drucksache, auf die mehrere Beitraege zeigen) wird nur einmal eingereicht."""
     rows = db.execute(text("""
         SELECT p.id, p.url, p.published_at
         FROM posts p
@@ -325,32 +360,54 @@ def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = 
     """), {"limit": limit}).fetchall()
 
     wb = wb or Wayback()
-    archived = 0
+    archived = reused = 0
+    seen = {}                                      # URL -> Ergebnis in diesem Lauf
     for post_id, url, pub_date in rows:
         if not budget.left():
             logger.info("Zeitbudget erreicht, Rest im naechsten Lauf")
             break
-        pub_date = pub_date or datetime.now(timezone.utc)
-        path = _screenshot_path(str(post_id), pub_date)
-        shot = bool(path) and _take_screenshot(url, path)
-        skip = not archivable(url)
-        archive_url, job = split_result(None if skip else wb.submit(url))
+        if url in seen:
+            shot_path, archive_url, job, att = seen[url]
+            reused += 1
+            db.execute(text("""
+                INSERT INTO post_archives
+                  (post_id, original_url, screenshot_path, archive_org_url, is_deleted, archived_at,
+                   wayback_attempts, wayback_tried_at, wayback_job)
+                VALUES (:post_id, :url, :shot, :archive_url, false, NOW(), :att, NOW(), :job)
+                ON CONFLICT DO NOTHING
+            """), {"post_id": str(post_id), "url": url, "shot": shot_path, "archive_url": archive_url,
+                  "att": att, "job": job})
+            db.commit()
+            archived += 1
+            continue
+        prev = db.execute(text("""
+            SELECT screenshot_path, archive_org_url, wayback_job FROM post_archives
+            WHERE original_url = :url AND (archive_org_url IS NOT NULL OR wayback_job IS NOT NULL
+                                           OR screenshot_path IS NOT NULL)
+            ORDER BY archived_at DESC LIMIT 1
+        """), {"url": url}).first()
+        if prev:                                   # schon archiviert: Ergebnis uebernehmen, nichts neu anfragen
+            shot_path, archive_url, job, att = prev[0], prev[1], prev[2], 1
+            reused += 1
+        else:
+            pub_date = pub_date or datetime.now(timezone.utc)
+            path = None if is_document(url) else _screenshot_path(str(post_id), pub_date)
+            shot_path = str(path) if path and _take_screenshot(screenshot_url(url), path) else None
+            skip = not archivable(url)
+            archive_url, job = split_result(None if skip else wb.submit(url))
+            att = WAYBACK_MAX_ATTEMPTS if skip else (0 if wb.paused and not (archive_url or job) else 1)
         db.execute(text("""
             INSERT INTO post_archives
               (post_id, original_url, screenshot_path, archive_org_url, is_deleted, archived_at,
                wayback_attempts, wayback_tried_at, wayback_job)
             VALUES (:post_id, :url, :shot, :archive_url, false, NOW(), :att, NOW(), :job)
             ON CONFLICT DO NOTHING
-        """), {"post_id": str(post_id), "url": url, "shot": str(path) if shot else None, "archive_url": archive_url,
-              "att": WAYBACK_MAX_ATTEMPTS if skip else (0 if wb.paused and not (archive_url or job) else 1), "job": job})   # nicht versucht = kein Versuch verbraucht
+        """), {"post_id": str(post_id), "url": url, "shot": shot_path, "archive_url": archive_url,
+              "att": att, "job": job})               # att 0 = nicht versucht, kein Versuch verbraucht
         db.commit()                                  # je Beitrag: ein Abbruch verliert nichts
+        seen[url] = (shot_path, archive_url, job, att)
         archived += 1
-        if not wb.paused and not skip:
-            time.sleep(WAYBACK_PAUSE)
-    logger.info("Archiviert: %d neue Beitraege (%d ohne archive.org-Link)", archived,
-                0 if not archived else db.execute(text(
-                    "SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL "
-                    "AND archived_at >= NOW() - INTERVAL '1 hour'")).scalar() or 0)
+    logger.info("Archiviert: %d neue Beitraege, davon %d mit schon archivierter URL", archived, reused)
     return archived
 
 
@@ -386,7 +443,6 @@ def retry_wayback(db: Session, limit: int = 40, budget: Budget = NO_LIMIT, wb: "
         """), {"u": found, "job": job, "id": str(archive_id)})
         db.commit()
         ok += bool(found or job)
-        time.sleep(WAYBACK_PAUSE)
     logger.info("archive.org erneut: %d von %d jetzt archiviert", ok, len(rows))
     return ok
 
@@ -398,8 +454,8 @@ def resolve_jobs(db: Session, limit: int = 200, budget: Budget = NO_LIMIT, get=N
         FROM post_archives WHERE wayback_job IS NOT NULL
         ORDER BY wayback_tried_at ASC LIMIT :limit
     """), {"limit": limit}).fetchall()
-    get = get or (lambda job: httpx.get(f"https://web.archive.org/save/status/{job}", headers=_wayback_headers(),
-                                        timeout=20).json())
+    get = get or (lambda job: (_throttle(), httpx.get(f"https://web.archive.org/save/status/{job}",
+                                                      headers=_wayback_headers(), timeout=20).json())[1])
     done = failed = 0
     for archive_id, job, url, old in rows:
         if not budget.left():
@@ -420,7 +476,6 @@ def resolve_jobs(db: Session, limit: int = 200, budget: Budget = NO_LIMIT, get=N
             db.execute(text("UPDATE post_archives SET wayback_job = NULL WHERE id = :id"), {"id": str(archive_id)})
             failed += 1
         db.commit()
-        time.sleep(1.5)
     logger.info("archive.org Auftraege: %d fertig, %d gescheitert (werden neu versucht), %d offen",
                 done, failed, len(rows) - done - failed)
     return done

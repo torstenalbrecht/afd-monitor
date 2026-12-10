@@ -105,7 +105,7 @@ def test_archivable():
 
 def test_sperre_stoppt_sofort(monkeypatch):
     calls = []
-    monkeypatch.setattr(A, "_submit_to_wayback", lambda u: (calls.append(u), (None, "blocked"))[1])
+    monkeypatch.setattr(A, "_submit_to_wayback", lambda u: (calls.append(u), (None, "blocked: [Errno 111] refused"))[1])
     monkeypatch.setattr(A, "wait_for_slot", lambda **k: True)
     wb = A.Wayback()
     wb.submit("https://t.me/a/1"); wb.submit("https://t.me/a/2")
@@ -120,3 +120,24 @@ def test_job_ergebnis():
                            "original_url": "https://t.me/a/1"}) == "https://web.archive.org/web/20261210120000/https://t.me/a/1"
     assert A.snapshot_url({"status": "pending"}) is None
     assert A.snapshot_url({"status": "error", "status_ext": "error:blocked-url"}) is None
+
+
+def test_screenshot_url(monkeypatch):
+    monkeypatch.setenv("NITTER_HOSTS", "xitter.example.org")
+    monkeypatch.delenv("NITTER_INTERNAL_URL", raising=False)
+    assert A.screenshot_url("https://xitter.example.org/RLP_AfD/status/1#m") == "http://nitter:8080/RLP_AfD/status/1"
+    assert A.screenshot_url("https://t.me/a/1") == "https://t.me/a/1"
+
+
+def test_is_document():
+    assert A.is_document("https://dserver.bundestag.de/btd/21/096/2109689.pdf")
+    assert not A.is_document("https://t.me/afd/1")
+
+
+def test_throttle(monkeypatch):
+    slept = []
+    monkeypatch.setattr(A.time, "sleep", lambda s: slept.append(s))
+    monkeypatch.setattr(A, "MIN_INTERVAL", 8.0)
+    A._last_request = 0.0
+    A._throttle(); A._throttle()
+    assert slept and 7.0 < slept[-1] <= 8.0
