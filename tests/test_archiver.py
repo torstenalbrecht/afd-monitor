@@ -86,3 +86,37 @@ def test_wait_for_slot(monkeypatch):
     assert A.wait_for_slot(get=lambda: next(seq))
     assert not A.wait_for_slot(max_wait=20, get=lambda: {"available": 0})
     assert not A.wait_for_slot(get=lambda: {"available": 0, "daily_captures": 30000, "daily_captures_limit": 30000})
+
+
+def test_public_url(monkeypatch):
+    monkeypatch.delenv("NITTER_BASE_URL", raising=False)
+    assert (A.public_url("https://xitter.torstenalbrecht.com/PetrBystronAfD/status/2130692559781650461#m")
+            == "https://x.com/PetrBystronAfD/status/2130692559781650461")
+    monkeypatch.setenv("NITTER_BASE_URL", "http://nitter:8080")
+    assert A.public_url("http://nitter:8080/AfD/status/1") == "https://x.com/AfD/status/1"
+    assert A.public_url("https://t.me/afd/1#x") == "https://t.me/afd/1"
+    assert A.public_url("https://www.afd.de/a") == "https://www.afd.de/a"
+
+
+def test_archivable():
+    assert not A.archivable("https://news.google.com/rss/articles/CBMi?oc=5")
+    assert A.archivable("https://t.me/afd/1")
+
+
+def test_sperre_stoppt_sofort(monkeypatch):
+    calls = []
+    monkeypatch.setattr(A, "_submit_to_wayback", lambda u: (calls.append(u), (None, "blocked"))[1])
+    monkeypatch.setattr(A, "wait_for_slot", lambda **k: True)
+    wb = A.Wayback()
+    wb.submit("https://t.me/a/1"); wb.submit("https://t.me/a/2")
+    assert wb.paused and len(calls) == 1
+
+
+def test_job_ergebnis():
+    assert A.split_result("job:spn2-abc") == (None, "spn2-abc")
+    assert A.split_result("https://web.archive.org/web/1/x") == ("https://web.archive.org/web/1/x", None)
+    assert A.split_result(None) == (None, None)
+    assert A.snapshot_url({"status": "success", "timestamp": "20261210120000",
+                           "original_url": "https://t.me/a/1"}) == "https://web.archive.org/web/20261210120000/https://t.me/a/1"
+    assert A.snapshot_url({"status": "pending"}) is None
+    assert A.snapshot_url({"status": "error", "status_ext": "error:blocked-url"}) is None

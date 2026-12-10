@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import text
 
 from app.db import SessionLocal
-from app.pipeline.archiver import Budget, Wayback, archive_new_posts, check_deleted_posts, retry_wayback
+from app.pipeline.archiver import Budget, Wayback, archive_new_posts, check_deleted_posts, resolve_jobs, retry_wayback
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -33,7 +33,10 @@ SELECT
       AND p.published_at >= now() - interval '30 days')                              AS offen_30_tage,
   (SELECT count(*) FROM posts p WHERE p.url IS NOT NULL AND NOT p.is_filtered_out
       AND p.published_at >= now() - interval '1 day')                                AS neu_24h,
-  (SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL AND wayback_attempts < 5) AS archive_org_offen,
+  (SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL AND wayback_attempts < 5
+      AND wayback_job IS NULL)                                                       AS archive_org_offen,
+  (SELECT count(*) FROM post_archives WHERE wayback_job IS NOT NULL)                 AS archive_org_in_arbeit,
+  (SELECT count(*) FROM post_archives WHERE archive_org_url LIKE 'https://web.archive.org/web/%') AS archive_org_fertig,
   (SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL AND wayback_attempts >= 5) AS archive_org_aufgegeben,
   (SELECT count(*) FROM post_archives WHERE is_deleted)                              AS geloescht,
   (SELECT count(*) FROM post_archives WHERE NOT is_deleted AND checked_at IS NULL)   AS nie_geprueft
@@ -49,6 +52,8 @@ if __name__ == "__main__":
             sys.exit(0)
         budget = Budget(env_int("ARCHIVE_MAX_MINUTES", 75))
         wb = Wayback()                                   # eine Bremse fuer den ganzen Lauf
+        logger.info("=== archive.org: fertige Auftraege abholen ===")
+        resolve_jobs(db, budget=budget)
         logger.info("=== Archivierung ===")
         n1 = archive_new_posts(db, limit=env_int("ARCHIVE_LIMIT", 120), budget=budget, wb=wb)
         logger.info("=== archive.org: erneute Versuche ===")
