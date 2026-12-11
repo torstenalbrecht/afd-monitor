@@ -1,14 +1,15 @@
-"""Täglicher Social-Media-Post auf Mastodon und Bluesky: Presseschau als Text mit Screenshot.
+"""Täglicher Social-Media-Post auf Mastodon und Bluesky: Presseschau als Text, dazu das Statistik-Bild
+(Beiträge pro Tag nach Quelle, app/social_card.py) mit Alternativtext.
 
 Gepostet wird je Presseschau-Tag und Plattform genau einmal (app/social_state.py). Der Job darf deshalb
 öfter laufen (deploy/jobs.conf): Scheitert eine Plattform, holt ein späterer Lauf nur diese nach.
-KI-Kennzeichnung gemäß EU AI Act Art. 50 in jedem Post. Screenshot-Fehler blockieren den Post NICHT.
+KI-Kennzeichnung gemäß EU AI Act Art. 50 in jedem Post. Scheitert das Bild, geht der Post ohne Bild raus.
 
     python3 scripts/run_social_post.py            # normaler Lauf
     python3 scripts/run_social_post.py --status   # nur anzeigen, was erledigt ist
 """
 import logging, sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -24,42 +25,47 @@ logger = logging.getLogger(__name__)
 
 MASTODON_MAX = 480
 BLUESKY_MAX  = 295
-HASHTAGS     = "#AfD, #Antifa, #Zivilgesellschaft, #OSINT"
-KI_LABEL     = "🤖 KI-generiert (Anthropic Claude) gemäß EU AI Act Art. 50"
+HASHTAGS     = "#AfD #Antifa #Zivilgesellschaft #no_afd #afdverbot"
+KI_LABEL     = "🤖 KI-Text (EU AI Act Art. 50)"
+SITE         = "https://afd-monitor.de"
+CARD_PATH    = "/tmp/afd-monitor-statistik.png"
+
+
+def shorten(text: str, limit: int) -> str:
+    """Auf `limit` Zeichen kuerzen: moeglichst am Satzende, sonst am Wortende mit …"""
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+    if end >= limit * 0.5:
+        return cut[:end + 1]
+    return cut[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:–-") + "…"
 
 
 def build_text(summary: DailySummary, max_len: int) -> str:
-    t      = summary.summary_date
-    header = (
-        f"AfD-Monitor {date.today().strftime('%d.%m.%Y')}\n\n"
-        f"Presseschau: AfD und ihr Umfeld "
-        f"({(t - timedelta(days=1)).strftime('%-d.')}–"
-        f"{t.strftime('%-d. %B %Y')})\n\n"
-    )
-    footer   = f"\n\n{KI_LABEL}\n{HASHTAGS}\nhttps://afd-monitor.de"
-    body_max = max_len - len(header) - len(footer) - 3
-    body     = (summary.summary_text[:body_max] + "…"
-                if len(summary.summary_text) > body_max
-                else summary.summary_text)
-    return header + body + footer
+    t = summary.summary_date
+    header = f"Presseschau {t.strftime('%d.%m.%Y')}\n\n"
+    footer = f"\n\n{KI_LABEL}\n{HASHTAGS}\n{SITE}/summaries/{t.isoformat()}"
+    return header + shorten(summary.summary_text, max_len - len(header) - len(footer)) + footer
 
 
-def take_screenshot(url: str, path: str) -> bool:
+def make_card(db):
+    """Statistik-Bild und Alternativtext; (None, "") wenn etwas fehlt -- der Post geht dann ohne Bild."""
     try:
-        from playwright.sync_api import sync_playwright
-        with sync_playwright() as p:
-            browser = p.chromium.launch(args=["--no-sandbox", "--disable-dev-shm-usage"])
-            page = browser.new_page(viewport={"width": 1200, "height": 630})
-            page.goto(url, wait_until="networkidle", timeout=20000)
-            page.screenshot(path=path, full_page=False)
-            browser.close()
-        return True
+        from app import social_card
+        from app.stats_public import public_stats
+        c = social_card.card_data(public_stats(db, days=31))
+        if not c["bars"]:
+            return None, ""
+        Path(CARD_PATH).write_bytes(social_card.render(c))
+        return CARD_PATH, social_card.alt_text(c)
     except Exception as e:
-        logger.warning("Screenshot fehlgeschlagen (ignoriert): %s", e)
-        return False
+        logger.warning("Statistik-Bild fehlgeschlagen (Post ohne Bild): %s", e)
+        return None, ""
 
 
-def post_mastodon(text: str, image_path, settings) -> bool:
+def post_mastodon(text: str, image_path, alt: str, settings) -> bool:
     try:
         from mastodon import Mastodon
         m = Mastodon(api_base_url=settings.mastodon_api_base_url,
@@ -67,7 +73,7 @@ def post_mastodon(text: str, image_path, settings) -> bool:
         media_id = None
         if image_path and Path(image_path).exists():
             media    = m.media_post(image_path, mime_type="image/png",
-                                    description="AfD-Monitor Tageszusammenfassung (KI-generiert)")
+                                    description=alt[:1500] or "Statistik des AfD-Monitors")
             media_id = media["id"]
         m.status_post(text[:MASTODON_MAX], media_ids=[media_id] if media_id else None)
         logger.info("Mastodon: gepostet (%d Z)", len(text))
@@ -77,7 +83,7 @@ def post_mastodon(text: str, image_path, settings) -> bool:
         return False
 
 
-def post_bluesky(text: str, image_path, settings) -> bool:
+def post_bluesky(text: str, image_path, alt: str, settings) -> bool:
     try:
         import httpx
         resp = httpx.post(
@@ -107,7 +113,8 @@ def post_bluesky(text: str, image_path, settings) -> bool:
             if blob.status_code == 200:
                 record["embed"] = {"$type": "app.bsky.embed.images",
                                    "images": [{"image": blob.json()["blob"],
-                                               "alt": "AfD-Monitor (KI-generiert)"}]}
+                                               "alt": alt[:2000] or "Statistik des AfD-Monitors",
+                                               "aspectRatio": {"width": 1200, "height": 675}}]}
         httpx.post(
             "https://bsky.social/xrpc/com.atproto.repo.createRecord",
             headers={"Authorization": f"Bearer {token}"},
@@ -141,18 +148,13 @@ def main() -> None:
         if not summary:
             logger.warning("Keine Bund-Zusammenfassung für %s", day)
             return
-        screenshot = "/tmp/afd-monitor-screenshot.png"
-        ok = take_screenshot("http://localhost:8000/", screenshot)
-        if not ok:
-            ok = take_screenshot(settings.dashboard_public_url or "https://afd-monitor.de", screenshot)
-        if not ok:
-            screenshot = None
+        image, alt = make_card(db)
         for p, fn, maxlen in (("mastodon", post_mastodon, MASTODON_MAX), ("bluesky", post_bluesky, BLUESKY_MAX)):
             if p not in open_:
                 continue
             text = build_text(summary, maxlen)
             logger.info("%s (%d Z): %s", p, len(text), text[:80])
-            if fn(text, screenshot, settings):
+            if fn(text, image, alt, settings):
                 state[p] = {"art": "text", "zeit": datetime.now(timezone.utc).isoformat()}
                 social.save_state(db, day, state)
     finally:

@@ -1,88 +1,97 @@
 {% extends "base.html" %}
 {% block title %}Archiv — AfD-Monitor{% endblock %}
-{% block description %}Archivierte AfD-Posts inkl. Screenshots und Löschungsdokumentation{% endblock %}
+{% block description %}Archivierte AfD-Beiträge mit Kopie bei archive.org und dokumentierten Löschungen{% endblock %}
 
 {% block content %}
+<style>
+.arc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin:1rem 0 1.25rem}
+.arc-stats div{border:1px solid var(--border,#ddd);border-radius:10px;padding:.7rem .9rem}
+.arc-stats strong{display:block;font-size:1.5rem;line-height:1.1}
+.arc-stats span{font-size:.85rem;color:var(--muted,#555)}
+.arc-filter{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:1rem}
+.arc-filter select{padding:.35rem .5rem;border-radius:8px;border:1px solid var(--border,#ccc);font:inherit}
+.arc-item .arc-links{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.45rem}
+.arc-item .arc-links a{font-size:.85rem;padding:.25rem .6rem}
+.arc-note{font-size:.82rem;color:var(--muted,#555)}
+.arc-del{color:#b91c1c;font-weight:600}
+</style>
+
 <h1>Archiv</h1>
 <p class="meta">
-  Dokumentation öffentlicher AfD-Posts inkl. Screenshots.
-  Gelöschte Beiträge werden hier dauerhaft festgehalten.
+  Öffentliche Beiträge der AfD und ihres Umfelds, die gelöscht werden könnten, sichern wir doppelt:
+  als Screenshot bei uns und als Kopie in der <a href="https://web.archive.org/" target="_blank" rel="noopener">Wayback Machine</a>
+  des Internet Archive. Die Kopie dort ist öffentlich und unabhängig von uns überprüfbar.
+  Verschwindet ein Beitrag später, halten wir das hier fest.
+  <a href="/methodik">Wie wir arbeiten</a>
 </p>
 
-<div class="status-tabs">
-  <a href="/archiv" class="{{ 'active' if not filter else '' }}">Alle</a>
-  <a href="/archiv?filter=deleted"
-     class="{{ 'active' if filter == 'deleted' else '' }}">
-    🗑️ Gelöscht ({{ deleted_count }})
-  </a>
-  <a href="/archiv?filter=screenshot"
-     class="{{ 'active' if filter == 'screenshot' else '' }}">
-    📸 Mit Screenshot
-  </a>
+<div class="arc-stats" role="list">
+  <div role="listitem"><strong>{{ "{:,}".format(count_all).replace(",", ".") }}</strong><span>Beiträge archiviert</span></div>
+  <div role="listitem"><strong>{{ "{:,}".format(count_wayback).replace(",", ".") }}</strong><span>mit Kopie bei archive.org</span></div>
+  <div role="listitem"><strong>{{ "{:,}".format(count_pending).replace(",", ".") }}</strong><span>bei archive.org in Arbeit</span></div>
+  <div role="listitem"><strong>{{ "{:,}".format(count_deleted).replace(",", ".") }}</strong><span>später gelöscht</span></div>
 </div>
 
-{% if not archives %}
-  <p class="empty" style="margin-top:1rem;">
-    Noch keine archivierten Posts.
-    <code>docker compose run --rm app python3 scripts/run_archiver.py</code>
-  </p>
+<form class="arc-filter" method="get" action="/archiv">
+  <div class="status-tabs" style="margin:0">
+    {% for key, label in filters %}
+      <a href="/archiv{% if key or quelle %}?{% endif %}{% if key %}filter={{ key }}{% endif %}{% if key and quelle %}&amp;{% endif %}{% if quelle %}quelle={{ quelle }}{% endif %}"
+         class="{{ 'active' if filter == key else '' }}">{{ label }}{% if key == 'deleted' %} ({{ count_deleted }}){% endif %}</a>
+    {% endfor %}
+  </div>
+  {% if filter %}<input type="hidden" name="filter" value="{{ filter }}">{% endif %}
+  <label for="arc-quelle" class="arc-note">Quelle</label>
+  <select id="arc-quelle" name="quelle" onchange="this.form.submit()">
+    <option value="">alle</option>
+    {% for key, label in sources %}<option value="{{ key }}" {% if key == quelle %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit" class="btn-secondary">Anzeigen</button></noscript>
+</form>
+
+{% if not items %}
+  <p class="empty">Für diese Auswahl gibt es noch keine archivierten Beiträge.</p>
 {% else %}
-  <ul class="program-list" style="margin-top:1rem;">
-    {% for a in archives %}
-      <li>
+  <p class="arc-note">{{ total }} Einträge{% if pages > 1 %}, Seite {{ page }} von {{ pages }}{% endif %}</p>
+  <ul class="program-list">
+    {% for a in items %}
+      <li class="arc-item">
         <div class="program-header">
-          {% if a.is_deleted %}
-            <span class="badge badge-red">🗑️ Gelöscht</span>
-          {% else %}
-            <span class="badge badge-green">✓ Archiviert</span>
-          {% endif %}
-          <span class="source-tag">{{ a.post.source }}</span>
-          {% if a.post.category == 'umfeld' %}<span class="source-tag umfeld">Umfeld-Medium</span>{% endif %}
-          <strong>{{ a.post.channel_or_account }}</strong>
+          {% if a.deleted %}<span class="badge badge-red">Gelöscht</span>
+          {% elif a.wayback %}<span class="badge badge-green">Gesichert</span>
+          {% else %}<span class="badge">Archiviert</span>{% endif %}
+          <span class="source-tag">{{ a.source_label }}</span>
+          <strong>{{ a.channel }}</strong>
           <span class="meta" style="margin-left:auto;">
-            {{ a.archived_at.strftime("%d.%m.%Y %H:%M") }}
+            {% if a.published_at %}{{ a.published_at.strftime("%d.%m.%Y %H:%M") }}{% elif a.archived_at %}{{ a.archived_at.strftime("%d.%m.%Y %H:%M") }}{% endif %}
           </span>
         </div>
         <p class="change-summary" style="margin:.4rem 0;">
-          {% set t = a.post.text|plain %}{{ t[:250] }}{% if t|length > 250 %}…{% endif %}
+          {% set t = a.text|plain %}{{ t[:250] }}{% if t|length > 250 %}…{% endif %}
         </p>
-        <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:.4rem;">
-          {% if a.original_url %}
-            <a href="{{ (a.original_url) | safe_href }}" target="_blank" rel="noopener"
-               class="btn-secondary" style="font-size:.8rem;padding:.2rem .55rem;">
-              Original ↗
-            </a>
+        <div class="arc-links">
+          {% if a.wayback %}
+            <a href="{{ a.wayback | safe_href }}" target="_blank" rel="noopener" class="btn-primary">Kopie bei archive.org ↗</a>
+          {% elif a.pending %}
+            <span class="arc-note">Kopie bei archive.org wird erstellt …</span>
           {% endif %}
-          {% if a.archive_org_url %}
-            <a href="{{ (a.archive_org_url) | safe_href }}" target="_blank" rel="noopener"
-               class="btn-secondary" style="font-size:.8rem;padding:.2rem .55rem;">
-              🏛️ Wayback Machine
-            </a>
+          {% if a.original_url and not a.deleted %}
+            <a href="{{ a.original_url | safe_href }}" target="_blank" rel="noopener nofollow" class="btn-secondary">Original ↗</a>
           {% endif %}
-          {% if a.screenshot_path %}
-            <span class="meta" style="font-size:.8rem;">📸 Screenshot vorhanden</span>
-          {% endif %}
-          {% if a.is_deleted and a.deletion_detected_at %}
-            <span class="meta" style="font-size:.8rem;color:#b91c1c;">
-              Gelöscht erkannt: {{ a.deletion_detected_at.strftime("%d.%m.%Y") }}
-            </span>
+          {% if a.screenshot %}<span class="arc-note">Screenshot gesichert</span>{% endif %}
+          {% if a.deleted and a.deleted_at %}
+            <span class="arc-note arc-del">Gelöscht festgestellt am {{ a.deleted_at.strftime("%d.%m.%Y") }}</span>
           {% endif %}
         </div>
       </li>
     {% endfor %}
   </ul>
 
-  {% if total > per_page %}
-    <nav class="pagination">
-      {% if page > 1 %}
-        <a href="/archiv?page={{ page-1 }}{% if filter %}&filter={{ filter }}{% endif %}"
-           class="page-btn">&larr;</a>
-      {% endif %}
-      <span class="page-info">{{ page }} / {{ (total // per_page) + 1 }}</span>
-      {% if page * per_page < total %}
-        <a href="/archiv?page={{ page+1 }}{% if filter %}&filter={{ filter }}{% endif %}"
-           class="page-btn">&rarr;</a>
-      {% endif %}
+  {% if pages > 1 %}
+    {% set qs = ("&filter=" ~ filter if filter else "") ~ ("&quelle=" ~ quelle if quelle else "") %}
+    <nav class="pagination" aria-label="Seiten">
+      {% if page > 1 %}<a href="/archiv?page={{ page-1 }}{{ qs }}" class="page-btn" aria-label="Vorherige Seite">&larr;</a>{% endif %}
+      <span class="page-info">{{ page }} / {{ pages }}</span>
+      {% if page < pages %}<a href="/archiv?page={{ page+1 }}{{ qs }}" class="page-btn" aria-label="Nächste Seite">&rarr;</a>{% endif %}
     </nav>
   {% endif %}
 {% endif %}

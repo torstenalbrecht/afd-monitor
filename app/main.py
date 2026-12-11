@@ -2071,68 +2071,6 @@ def admin_changelog_delete(entry_id: str):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# ARCHIV
-# ═══════════════════════════════════════════════════════════════════════════════
-
-@app.get("/archiv", response_class=HTMLResponse)
-def archiv(request: Request, filter: str = "", page: int = 1):
-    per_page = 20
-    db = get_db()
-    try:
-        from sqlalchemy import text as _text
-        base_q = """
-            SELECT pa.id, pa.post_id, pa.archived_at, pa.screenshot_path,
-                   pa.original_url, pa.archive_org_url, pa.is_deleted,
-                   pa.deletion_detected_at,
-                   p.source, p.channel_or_account, p.text
-            FROM post_archives pa
-            JOIN posts p ON p.id = pa.post_id
-        """
-        where = ""
-        if filter == "deleted":
-            where = "WHERE pa.is_deleted = true"
-        elif filter == "screenshot":
-            where = "WHERE pa.screenshot_path IS NOT NULL"
-
-        count_q = f"SELECT COUNT(*) FROM post_archives pa JOIN posts p ON p.id = pa.post_id {where}"
-        total = db.execute(_text(count_q)).scalar() or 0
-
-        deleted_count = db.execute(_text(
-            "SELECT COUNT(*) FROM post_archives WHERE is_deleted = true"
-        )).scalar() or 0
-
-        rows = db.execute(_text(
-            f"{base_q} {where} ORDER BY pa.archived_at DESC LIMIT :limit OFFSET :offset"
-        ), {"limit": per_page, "offset": (page-1)*per_page}).fetchall()
-
-        # In einfache Objekte umwandeln
-        class ArchiveRow:
-            def __init__(self, row):
-                (self.id, self.post_id, self.archived_at, self.screenshot_path,
-                 self.original_url, self.archive_org_url, self.is_deleted,
-                 self.deletion_detected_at, source, channel, text) = row
-                class P:
-                    pass
-                self.post = P()
-                self.post.source = source
-                self.post.channel_or_account = channel
-                self.post.text = text or ""
-
-        archives = [ArchiveRow(r) for r in rows]
-    finally:
-        db.close()
-
-    return templates.TemplateResponse(request, "archiv.html", {
-        "archives":      archives,
-        "total":         total,
-        "per_page":      per_page,
-        "page":          page,
-        "filter":        filter,
-        "deleted_count": deleted_count,
-    })
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
 # FAKTENCHECKS
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -2465,6 +2403,8 @@ async def admin_social_post(
 
 from app import spenden as _spenden  # noqa: E402
 app.include_router(_spenden.init(templates))
+from app import archiv_page as _archiv_page  # noqa: E402
+app.include_router(_archiv_page.init(templates))
 from app import security_txt as _security_txt  # noqa: E402
 app.include_router(_security_txt.router)
 

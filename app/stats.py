@@ -32,7 +32,9 @@ logger = logging.getLogger(__name__)
 EXCLUDED_PREFIXES = ("/admin", "/static", "/api", "/healthz", "/feed", "/sitemap", "/robots", "/og/", "/newsletter/")
 BOT_RE = re.compile(
     r"bot\b|bot/|crawl|spider|slurp|facebookexternalhit|bingpreview|preview|curl/|wget|python-|httpx|"
-    r"headless|lighthouse|monitor|uptime|scrapy|go-http|java/|okhttp|libwww|feedfetcher|mediapartners",
+    r"headless|lighthouse|monitor|uptime|scrapy|go-http|java/|okhttp|libwww|feedfetcher|mediapartners|"
+    # Link-Vorschauen: jeder Fediverse-Server und Bluesky holen die verlinkte Seite einmal ab
+    r"mastodon|pleroma|akkoma|misskey|friendica|gotosocial|lemmy|http\.rb|cardyb|bluesky|whatsapp",
     re.IGNORECASE)
 SEARCH_ENGINES = frozenset({"google", "bing", "duckduckgo", "ecosia", "startpage", "qwant", "yandex", "brave",
                             "baidu", "yahoo", "metager", "swisscows", "t-online"})

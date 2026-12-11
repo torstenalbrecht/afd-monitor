@@ -420,11 +420,12 @@ def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = 
     return archived
 
 
-def retry_wayback(db: Session, limit: int = 40, budget: Budget = NO_LIMIT, wb: "Wayback" = None) -> int:
-    """Gescheiterte archive.org-Einreichungen erneut versuchen (aelteste Versuche zuerst)."""
+def retry_wayback(db: Session, limit: int = 150, budget: Budget = NO_LIMIT, wb: "Wayback" = None) -> int:
+    """Gescheiterte archive.org-Einreichungen erneut versuchen (aelteste Versuche zuerst), nur Quellen aus ARCHIVE_SOURCES."""
     rows = db.execute(text(f"""
         SELECT pa.id, pa.original_url
         FROM post_archives pa
+        JOIN posts p ON p.id = pa.post_id AND p.source = ANY(:sources)
         WHERE pa.archive_org_url IS NULL
           AND pa.original_url IS NOT NULL
           AND pa.is_deleted = false
@@ -434,7 +435,8 @@ def retry_wayback(db: Session, limit: int = 40, budget: Budget = NO_LIMIT, wb: "
           AND (pa.wayback_tried_at IS NULL OR pa.wayback_tried_at < NOW() - INTERVAL '{RETRY_AFTER}')
         ORDER BY pa.wayback_tried_at ASC NULLS FIRST
         LIMIT :limit
-    """), {"max": WAYBACK_MAX_ATTEMPTS, "limit": limit, "skip": "https://news.google.com/%"}).fetchall()
+    """), {"max": WAYBACK_MAX_ATTEMPTS, "limit": limit, "skip": "https://news.google.com/%",
+          "sources": archive_sources()}).fetchall()
     wb = wb or Wayback()
     if wb.paused:
         logger.info("archive.org gebremst -- erneute Versuche im naechsten Lauf")
