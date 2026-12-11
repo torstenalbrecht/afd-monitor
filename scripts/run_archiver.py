@@ -4,7 +4,8 @@
     docker compose run --rm app python3 scripts/run_archiver.py --status   # nur Zahlen anzeigen
 
 Mengen und Zeitbudget (.env, optional): ARCHIVE_LIMIT=120, ARCHIVE_RETRY_LIMIT=40, ARCHIVE_CHECK_LIMIT=200,
-ARCHIVE_MAX_MINUTES=75 (unter dem Job-Timeout von 90 Minuten in deploy/jobs.conf bleiben).
+ARCHIVE_MAX_MINUTES=45 (Job laeuft stuendlich mit 55 Minuten Timeout, deploy/jobs.conf),
+ARCHIVE_SOURCES=telegram,rss,tiktok,youtube,x,twitter (nur diese Quellen werden archiviert).
 """
 import logging, os, sys
 from pathlib import Path
@@ -13,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import text
 
 from app.db import SessionLocal
-from app.pipeline.archiver import Budget, Wayback, archive_new_posts, check_deleted_posts, resolve_jobs, retry_wayback
+from app.pipeline.archiver import Budget, Wayback, archive_sources, archive_new_posts, check_deleted_posts, resolve_jobs, retry_wayback
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -29,9 +30,9 @@ def env_int(name: str, default: int) -> int:
 STATUS_SQL = """
 SELECT
   (SELECT count(*) FROM posts p LEFT JOIN post_archives pa ON pa.post_id = p.id
-    WHERE p.url IS NOT NULL AND NOT p.is_filtered_out AND pa.id IS NULL
+    WHERE p.url IS NOT NULL AND NOT p.is_filtered_out AND pa.id IS NULL AND p.source = ANY(:src)
       AND p.published_at >= now() - interval '30 days')                              AS offen_30_tage,
-  (SELECT count(*) FROM posts p WHERE p.url IS NOT NULL AND NOT p.is_filtered_out
+  (SELECT count(*) FROM posts p WHERE p.url IS NOT NULL AND NOT p.is_filtered_out AND p.source = ANY(:src)
       AND p.published_at >= now() - interval '1 day')                                AS neu_24h,
   (SELECT count(*) FROM post_archives WHERE archive_org_url IS NULL AND wayback_attempts < 5
       AND wayback_job IS NULL)                                                       AS archive_org_offen,
@@ -46,11 +47,12 @@ if __name__ == "__main__":
     db = SessionLocal()
     try:
         if "--status" in sys.argv:
-            row = db.execute(text(STATUS_SQL)).mappings().first()
+            row = db.execute(text(STATUS_SQL), {"src": archive_sources()}).mappings().first()
+            print(f"{'quellen':24} {', '.join(archive_sources())}")
             for k, v in row.items():
                 print(f"{k:24} {v}")
             sys.exit(0)
-        budget = Budget(env_int("ARCHIVE_MAX_MINUTES", 75))
+        budget = Budget(env_int("ARCHIVE_MAX_MINUTES", 45))
         wb = Wayback()                                   # eine Bremse fuer den ganzen Lauf
         logger.info("=== archive.org: fertige Auftraege abholen ===")
         resolve_jobs(db, budget=budget)

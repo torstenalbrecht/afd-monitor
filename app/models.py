@@ -476,27 +476,3 @@ class NewsletterIssue(Base):
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     recipients: Mapped[int] = mapped_column(Integer, default=0)
     failed: Mapped[int] = mapped_column(Integer, default=0)
-
-
-class VideoDraft(Base):
-    """Presseschau als Video (KI-Sprecherfigur) fuer Instagram/X. Ein Entwurf je Presseschau-Tag.
-
-    status: draft (wartet auf Freigabe) | approved (freigegeben, Rendern steht an) | rendering | rendered | failed | rejected.
-    Gerendert wird nur nach Freigabe; jede Textaenderung setzt den Entwurf auf draft zurueck und verwirft das Video.
-    """
-    __tablename__ = "video_drafts"
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    day: Mapped[date] = mapped_column(Date, unique=True, index=True)
-    summary_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("daily_summaries.id"), nullable=True)
-    title: Mapped[str] = mapped_column(String(120), default="")
-    script_text: Mapped[str] = mapped_column(Text)
-    caption: Mapped[str] = mapped_column(Text, default="")
-    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)
-    problems: Mapped[Optional[str]] = mapped_column(Text, nullable=True)        # JSON-Liste der Pruefhinweise
-    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    video_file: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)   # Dateiname in VIDEO_OUTPUT_DIR
-    duration_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
-    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    rendered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

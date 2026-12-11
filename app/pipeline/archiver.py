@@ -1,6 +1,6 @@
 """Archiv-Pipeline: Screenshots, Wayback Machine (archive.org) und Loeschungserkennung.
 
-Je Lauf (Job archiver, alle 4 Stunden, scripts/run_archiver.py):
+Je Lauf (Job archiver, stuendlich, scripts/run_archiver.py; nur Quellen aus ARCHIVE_SOURCES):
 1. Neue Beitraege mit URL aus den letzten 30 Tagen: Screenshot (Playwright) und Einreichung bei archive.org
 2. Gescheiterte Einreichungen erneut versuchen: hoechstens WAYBACK_MAX_ATTEMPTS Mal, frühestens nach RETRY_AFTER
 3. Loeschpruefung reihum (die am laengsten nicht gepruefte zuerst):
@@ -63,11 +63,12 @@ def platform(url: str) -> str:
 
 
 def _nitter_hosts() -> set:
-    hosts = {"xitter.torstenalbrecht.com"}
+    hosts = set()                        # eigene Instanz nur ueber die .env, nie im Code (oeffentliches Repo)
     base = os.getenv("NITTER_BASE_URL", "")
     if base:
         hosts.add((urlparse(base).hostname or "").lower())
-    hosts |= {h.strip().lower() for h in os.getenv("NITTER_HOSTS", "").split(",") if h.strip()}
+    for var in ("NITTER_HOSTS", "NITTER_LINK_HOSTS"):   # NITTER_LINK_HOSTS: dieselbe Einstellung wie in app/config.py
+        hosts |= {h.strip().lower() for h in os.getenv(var, "").split(",") if h.strip()}
     return hosts - {""}
 
 
@@ -218,6 +219,13 @@ def is_document(url: str) -> bool:
     return urlparse(url or "").path.lower().endswith(DOC_EXT)
 
 
+def archive_sources() -> list:
+    """Quellen, deren Beitraege archiviert werden (Screenshot + archive.org). Presse, Bundestag, Landtage und
+    Spenden-Meldungen nicht: deren Seiten bleiben dauerhaft abrufbar oder werden anderweitig archiviert."""
+    raw = os.getenv("ARCHIVE_SOURCES", "telegram,rss,tiktok,youtube,x,twitter")
+    return [x.strip() for x in raw.split(",") if x.strip()]
+
+
 def _has_keys() -> bool:
     return bool(os.getenv("ARCHIVE_ORG_ACCESS_KEY") and os.getenv("ARCHIVE_ORG_SECRET"))
 
@@ -265,12 +273,6 @@ class Wayback:
     def submit(self, url: str) -> Optional[str]:
         if self.paused:
             return None
-        if not wait_for_slot():
-            self.fails += 1
-            if self.fails >= self.PAUSE_AFTER:
-                self.paused = True
-                logger.warning("archive.org: seit Minuten kein freier Platz -- Einreichungen im naechsten Lauf")
-            return None
         found, status = _submit_to_wayback(public_url(url))
         if isinstance(status, str) and status.startswith("blocked"):
             self.paused = True
@@ -294,9 +296,15 @@ def _submit_to_wayback(url: str):
     for attempt in range(3):
         try:
             if attempt:
-                wait = 15 * attempt
-                logger.info("Wayback Machine: HTTP %s, warte %ds (Versuch %d)", status or "-", wait, attempt + 1)
-                time.sleep(wait)
+                if status == 429 and _has_keys():
+                    # alle Plaetze des Kontos belegt: erst nachfragen, wenn archive.org es meldet (spart Anfragen)
+                    logger.info("Wayback Machine: alle Plaetze belegt, warte auf einen freien")
+                    if not wait_for_slot():
+                        return None, status
+                else:
+                    wait = 15 * attempt
+                    logger.info("Wayback Machine: HTTP %s, warte %ds (Versuch %d)", status or "-", wait, attempt + 1)
+                    time.sleep(wait)
             _throttle()
             r = httpx.post("https://web.archive.org/save", data={"url": url, "capture_all": "on"},
                            headers=_wayback_headers(), timeout=60, follow_redirects=True)
@@ -354,10 +362,11 @@ def archive_new_posts(db: Session, limit: int = ARCHIVE_BATCH, budget: Budget = 
         WHERE p.url IS NOT NULL
           AND p.is_filtered_out = false
           AND pa.id IS NULL
+          AND p.source = ANY(:sources)
           AND p.published_at >= NOW() - INTERVAL '30 days'
         ORDER BY p.published_at DESC
         LIMIT :limit
-    """), {"limit": limit}).fetchall()
+    """), {"limit": limit, "sources": archive_sources()}).fetchall()
 
     wb = wb or Wayback()
     archived = reused = 0

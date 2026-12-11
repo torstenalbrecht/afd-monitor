@@ -1,14 +1,11 @@
-"""Täglicher Social-Media-Post auf Mastodon und Bluesky.
+"""Täglicher Social-Media-Post auf Mastodon und Bluesky: Presseschau als Text mit Screenshot.
 
-Standard: das freigegebene Presseschau-Video (/admin/video), sobald es fertig gerendert ist. Der Job läuft dafür
-alle 15 Minuten (deploy/jobs.conf); gepostet wird je Tag und Plattform genau einmal (app/video/social.py).
-Ist bis SOCIAL_TEXT_FALLBACK_HOUR (Standard 21 Uhr) kein Video fertig, kommt wie früher der Text mit Screenshot.
-SOCIAL_VIDEO=false stellt auf den alten Ablauf zurück (nur Text).
-
-KI-Kennzeichnung gemäß EU AI Act Art. 50 in jedem Post. Screenshot-Fehler blockieren den Text-Post NICHT.
+Gepostet wird je Presseschau-Tag und Plattform genau einmal (app/social_state.py). Der Job darf deshalb
+öfter laufen (deploy/jobs.conf): Scheitert eine Plattform, holt ein späterer Lauf nur diese nach.
+KI-Kennzeichnung gemäß EU AI Act Art. 50 in jedem Post. Screenshot-Fehler blockieren den Post NICHT.
 
     python3 scripts/run_social_post.py            # normaler Lauf
-    python3 scripts/run_social_post.py --status   # nur anzeigen, was passieren würde
+    python3 scripts/run_social_post.py --status   # nur anzeigen, was erledigt ist
 """
 import logging, sys
 from datetime import date, datetime, timedelta, timezone
@@ -20,7 +17,7 @@ from sqlalchemy import select
 from app.db import SessionLocal
 from app.models import DailySummary
 from app.config import get_settings
-from app.video import social
+from app import social_state as social
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -63,9 +60,6 @@ def take_screenshot(url: str, path: str) -> bool:
 
 
 def post_mastodon(text: str, image_path, settings) -> bool:
-    if not settings.mastodon_api_base_url or not settings.mastodon_access_token:
-        logger.info("Mastodon nicht konfiguriert")
-        return False
     try:
         from mastodon import Mastodon
         m = Mastodon(api_base_url=settings.mastodon_api_base_url,
@@ -84,9 +78,6 @@ def post_mastodon(text: str, image_path, settings) -> bool:
 
 
 def post_bluesky(text: str, image_path, settings) -> bool:
-    if not settings.bluesky_handle or not settings.bluesky_app_password:
-        logger.info("Bluesky nicht konfiguriert")
-        return False
     try:
         import httpx
         resp = httpx.post(
@@ -129,54 +120,41 @@ def post_bluesky(text: str, image_path, settings) -> bool:
         return False
 
 
-def post_text(db, settings, day: date, state: dict) -> None:
-    """Alter Ablauf: Zusammenfassung als Text mit Screenshot, je offene Plattform einmal."""
-    summary = db.scalars(
-        select(DailySummary)
-        .where(DailySummary.summary_date == day)
-        .where(DailySummary.bundesland.is_(None))
-    ).first()
-    if not summary:
-        logger.warning("Keine Bund-Zusammenfassung für %s", day)
-        return
-    screenshot = "/tmp/afd-monitor-screenshot.png"
-    ok = take_screenshot("http://localhost:8000/", screenshot)
-    if not ok:
-        ok = take_screenshot(settings.dashboard_public_url or "https://afd-monitor.de", screenshot)
-    if not ok:
-        screenshot = None
-    on = social.configured(settings)
-    for p, fn, maxlen in (("mastodon", post_mastodon, MASTODON_MAX), ("bluesky", post_bluesky, BLUESKY_MAX)):
-        if p in state or not on[p]:
-            continue
-        text = build_text(summary, maxlen)
-        logger.info("%s (%d Z): %s", p, len(text), text[:80])
-        if fn(text, screenshot, settings):
-            state[p] = {"art": "text", "zeit": datetime.now(timezone.utc).isoformat()}
-            social.save_state(db, day, state)
-
-
 def main() -> None:
     settings = get_settings()
-    only_status = "--status" in sys.argv
     day = social.presseschau_day()
     db = SessionLocal()
     try:
         state = social.load_state(db, day)
         on = [p for p, ok in social.configured(settings).items() if ok]
-        draft, path = social.ready_video(db, day) if social.video_enabled() else (None, None)
-        what = social.decide(state, bool(path), social.now_hour(), social.fallback_hour(),
-                             social.video_enabled(), on)
-        info = draft.status if draft else "kein Entwurf"
-        logger.info("Presseschau %s: %s (Video: %s, erledigt: %s)", day, what, info, ", ".join(state) or "nichts")
-        if only_status or what in ("done", "wait"):
+        open_ = [p for p in on if p not in state]
+        logger.info("Presseschau %s: erledigt %s, offen %s", day, ", ".join(state) or "nichts", ", ".join(open_) or "nichts")
+        if "--status" in sys.argv or not open_:
+            if not on:
+                logger.warning("Weder Mastodon noch Bluesky eingerichtet — Zugangsdaten in der .env prüfen")
             return
-        if what == "video":
-            social.post_videos(db, settings, day, draft, path, state)
-        else:
-            post_text(db, settings, day, state)
-        if not any(p in state for p in on):
-            logger.warning("Kein Post gesendet — Credentials prüfen")
+        summary = db.scalars(
+            select(DailySummary)
+            .where(DailySummary.summary_date == day)
+            .where(DailySummary.bundesland.is_(None))
+        ).first()
+        if not summary:
+            logger.warning("Keine Bund-Zusammenfassung für %s", day)
+            return
+        screenshot = "/tmp/afd-monitor-screenshot.png"
+        ok = take_screenshot("http://localhost:8000/", screenshot)
+        if not ok:
+            ok = take_screenshot(settings.dashboard_public_url or "https://afd-monitor.de", screenshot)
+        if not ok:
+            screenshot = None
+        for p, fn, maxlen in (("mastodon", post_mastodon, MASTODON_MAX), ("bluesky", post_bluesky, BLUESKY_MAX)):
+            if p not in open_:
+                continue
+            text = build_text(summary, maxlen)
+            logger.info("%s (%d Z): %s", p, len(text), text[:80])
+            if fn(text, screenshot, settings):
+                state[p] = {"art": "text", "zeit": datetime.now(timezone.utc).isoformat()}
+                social.save_state(db, day, state)
     finally:
         db.close()
 

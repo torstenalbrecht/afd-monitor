@@ -90,7 +90,8 @@ def test_wait_for_slot(monkeypatch):
 
 def test_public_url(monkeypatch):
     monkeypatch.delenv("NITTER_BASE_URL", raising=False)
-    assert (A.public_url("https://xitter.torstenalbrecht.com/PetrBystronAfD/status/2130692559781650461#m")
+    monkeypatch.setenv("NITTER_HOSTS", "nitter.example.org")
+    assert (A.public_url("https://nitter.example.org/PetrBystronAfD/status/2130692559781650461#m")
             == "https://x.com/PetrBystronAfD/status/2130692559781650461")
     monkeypatch.setenv("NITTER_BASE_URL", "http://nitter:8080")
     assert A.public_url("http://nitter:8080/AfD/status/1") == "https://x.com/AfD/status/1"
@@ -106,7 +107,6 @@ def test_archivable():
 def test_sperre_stoppt_sofort(monkeypatch):
     calls = []
     monkeypatch.setattr(A, "_submit_to_wayback", lambda u: (calls.append(u), (None, "blocked: [Errno 111] refused"))[1])
-    monkeypatch.setattr(A, "wait_for_slot", lambda **k: True)
     wb = A.Wayback()
     wb.submit("https://t.me/a/1"); wb.submit("https://t.me/a/2")
     assert wb.paused and len(calls) == 1
@@ -141,3 +141,11 @@ def test_throttle(monkeypatch):
     A._last_request = 0.0
     A._throttle(); A._throttle()
     assert slept and 7.0 < slept[-1] <= 8.0
+
+
+def test_archive_sources(monkeypatch):
+    monkeypatch.delenv("ARCHIVE_SOURCES", raising=False)
+    src = A.archive_sources()
+    assert "telegram" in src and "rss" in src and "presse" not in src and "bundestag" not in src
+    monkeypatch.setenv("ARCHIVE_SOURCES", "telegram, presse")
+    assert A.archive_sources() == ["telegram", "presse"]
