@@ -1,0 +1,17 @@
+{# Erwartet: posts #}
+<ul class="search-results landing-posts">
+  {% for p in posts %}
+    <li class="search-result">
+      <div class="result-meta">
+        <span class="source-tag">{{ p.source }}</span>
+        {% if p.category == 'umfeld' %}<span class="source-tag umfeld">Umfeld-Medium</span>{% endif %}
+        <span class="channel">{{ p.channel_or_account }}</span>
+        <span class="published">{{ p.published_at.strftime("%d.%m.%Y %H:%M") }}</span>
+        {% if p.url %}<a href="{{ (p.url) | safe_href }}" target="_blank" rel="noopener noreferrer" class="result-link" aria-label="Original öffnen">&#8599;</a>{% endif %}
+      </div>
+      <div class="result-headline">{{ (p.text | plain) | truncate(280, true, "…") }}</div>
+    </li>
+  {% else %}
+    <li class="empty">Keine Beiträge.</li>
+  {% endfor %}
+</ul>
