@@ -3,6 +3,7 @@
    Vorlagen freigeben, Router fuer /material und /unterstuetzen einbinden, /material in robots.txt
 2. app/seo.py: /material in die Sitemap
 3. app/templates/index.html: Kasten „Den Monitor unterstützen“ unten auf der Startseite
+4. Liberapay: app/main.py liest LIBERAPAY_URL aus der .env, .env.example bekommt die Zeile
 Das Skript laesst sich gefahrlos mehrmals ausfuehren. Danach kann es geloescht werden."""
 import re
 from pathlib import Path
@@ -54,6 +55,32 @@ def index_html(s):
     return s, "Unterstützen-Kasten auf der Startseite"
 
 
+def liberapay_main(s):
+    if "LIBERAPAY_URL" in s:
+        return s, "Liberapay schon eingebunden"
+    a = 'templates.env.globals["donate_url"] = DONATE_URL'
+    assert a in s, "donate_url-Zeile fehlt -- erst Schritt 1 ausfuehren"
+    return s.replace(a, a + """
+# Regelmaessige Spenden ueber Liberapay; nur https://liberapay.com/<name> wird angenommen, leer = nicht anzeigen
+LIBERAPAY_URL = os.environ.get("LIBERAPAY_URL", "").strip().rstrip("/")
+if not re.fullmatch(r"https://(?:[a-z]{2}\\.)?liberapay\\.com/[A-Za-z0-9_.-]{1,32}", LIBERAPAY_URL):
+    LIBERAPAY_URL = ""
+templates.env.globals["liberapay_url"] = LIBERAPAY_URL""", 1), "LIBERAPAY_URL eingebunden"
+
+
+def env_example(s):
+    if "LIBERAPAY_URL" in s:
+        return s, "schon vorhanden"
+    return s.rstrip("\n") + """
+
+# Liberapay-Profil fuer regelmaessige Spenden (Knopf auf /unterstuetzen, im Kasten und in der Fusszeile).
+# Leer = nicht anzeigen. Beispiel: LIBERAPAY_URL=https://liberapay.com/afd-monitor
+LIBERAPAY_URL=
+""", "LIBERAPAY_URL ergaenzt"
+
+
 patch("app/main.py", main_py)
+patch("app/main.py", liberapay_main)
+patch(".env.example", env_example)
 patch("app/seo.py", seo_py)
 patch("app/templates/index.html", index_html)

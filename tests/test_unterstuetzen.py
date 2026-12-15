@@ -20,3 +20,18 @@ def test_unterstuetzen_page():
     assert "Spendenquittungen" in html
     assert "Allow: /unterstuetzen" in c.get("/robots.txt").text
     assert "Allow: /material" in c.get("/robots.txt").text
+
+
+def test_liberapay_nur_wenn_gesetzt():
+    from app import main
+    c = TestClient(main.app)
+    g = main.templates.env.globals
+    alt = g.get("liberapay_url", "")
+    try:
+        g["liberapay_url"] = ""
+        assert "liberapay.com" not in c.get("/unterstuetzen").text
+        g["liberapay_url"] = "https://liberapay.com/afd-monitor"
+        html = c.get("/unterstuetzen").text
+        assert "https://liberapay.com/afd-monitor/donate" in html and "Regelmäßig spenden" in html
+    finally:
+        g["liberapay_url"] = alt

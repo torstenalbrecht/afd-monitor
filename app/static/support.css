@@ -81,3 +81,11 @@ a.support-box-more:hover{text-decoration:underline;}
 .material-page a.material-dl:hover small{color:inherit;}
 @media(prefers-color-scheme:dark){.material-thumb{background:#1f2330;}.material-page a.material-dl:hover{color:#0b1020;}}
 @media(max-width:560px){.support-material{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;}}
+
+/* /unterstuetzen: einmalig oder regelmäßig */
+.support-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.2rem 0;}
+.support-way{display:flex;flex-direction:column;gap:.5rem;padding:1.1rem 1.15rem;border:1px solid var(--border);border-radius:10px;background:var(--card);}
+.support-way strong{font-size:1.05rem;}
+.support-way span{font-size:.92rem;color:var(--muted);line-height:1.45;flex:1;}
+.support-way .support-button{align-self:flex-start;}
+@media(max-width:700px){.support-ways{grid-template-columns:1fr;}}

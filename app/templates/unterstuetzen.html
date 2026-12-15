@@ -10,6 +10,7 @@
 
   <p class="support-hero">
     <a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer" class="support-button">&#9829; Jetzt spenden</a>
+    {% if liberapay_url %}<a href="{{ liberapay_url ~ '/donate' }}" target="_blank" rel="noopener noreferrer" class="support-button is-ghost">&#8635; Regelmäßig spenden</a>{% endif %}
     <a href="/material" class="support-button is-ghost">&#8595; Flyer &amp; Plakate herunterladen</a>
   </p>
 
@@ -46,11 +47,30 @@
     </ul>
     <p>Es gibt keine Werbung und kein Tracking, und das soll so bleiben. Jede Spende hilft, den Betrieb zu sichern und
       den Monitor auszubauen – auch kleine Beträge, gerade regelmäßig.</p>
+    {% if liberapay_url %}
+    <div class="support-ways">
+      <div class="support-way">
+        <strong>Einmalig</strong>
+        <span>Ein Betrag deiner Wahl, ohne Verpflichtung – über Whydonate.</span>
+        <a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer" class="support-button">&#9829; Jetzt spenden</a>
+      </div>
+      <div class="support-way">
+        <strong>Regelmäßig</strong>
+        <span>Wöchentlich, monatlich oder jährlich – über Liberapay. Liberapay ist ein gemeinnütziger
+          Verein und nimmt selbst keine Gebühr. Wer spendet, sehen wir nur, wenn du es willst. Jederzeit kündbar.</span>
+        <a href="{{ liberapay_url ~ '/donate' }}" target="_blank" rel="noopener noreferrer" class="support-button">&#8635; Regelmäßig spenden</a>
+      </div>
+    </div>
+    <p class="meta">Whydonate und Liberapay wickeln die Zahlung ab; dort gelten deren Bedingungen und
+      Datenschutzhinweise. Der AfD-Monitor ist kein gemeinnütziger Verein. Spendenquittungen können wir deshalb nicht
+      ausstellen.</p>
+    {% else %}
     <p class="support-cta">
       <a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer" class="support-button">&#9829; Jetzt spenden</a>
     </p>
     <p class="meta">Die Spende wird über Whydonate abgewickelt; dort gelten deren Bedingungen und Datenschutzhinweise.
       Der AfD-Monitor ist kein gemeinnütziger Verein. Spendenquittungen können wir deshalb nicht ausstellen.</p>
+    {% endif %}
     <p class="meta">Für Stiftungen und Förderer: Beschreibung, Zahlen und Arbeitsweise stehen auf der
       <a href="/presse">Presseseite</a> und in der <a href="/methodik">Methodik</a>. Für ein Gespräch erreichst du uns
       über die <a href="/kontakt">Kontaktseite</a>.</p>

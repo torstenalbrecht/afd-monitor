@@ -4,6 +4,7 @@
   <p>Unabhängig, werbefrei, ohne Tracking – getragen von Menschen, die ihn weitergeben und mitfinanzieren.</p>
   <div class="support-box-actions">
     {% if donate_url %}<a class="support-box-btn" href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer">&#9829; Spenden</a>{% endif %}
+    {% if liberapay_url %}<a class="support-box-btn is-ghost" href="{{ liberapay_url ~ '/donate' }}" target="_blank" rel="noopener noreferrer">&#8635; Monatlich</a>{% endif %}
     <a class="support-box-btn is-ghost" href="/material">Flyer &amp; Plakate</a>
     <a class="support-box-more" href="/unterstuetzen">Alle Wege &rarr;</a>
   </div>

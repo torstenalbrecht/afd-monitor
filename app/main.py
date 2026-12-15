@@ -1561,6 +1561,11 @@ def admin_newsletter_send(slug: str, test_to: str = Form(default=""), force: str
 
 DONATE_URL = "https://whydonate.com/de/fundraising/afd-monitor-demokratie-braucht-aufmerksamkeit"
 templates.env.globals["donate_url"] = DONATE_URL
+# Regelmaessige Spenden ueber Liberapay; nur https://liberapay.com/<name> wird angenommen, leer = nicht anzeigen
+LIBERAPAY_URL = os.environ.get("LIBERAPAY_URL", "").strip().rstrip("/")
+if not re.fullmatch(r"https://(?:[a-z]{2}\.)?liberapay\.com/[A-Za-z0-9_.-]{1,32}", LIBERAPAY_URL):
+    LIBERAPAY_URL = ""
+templates.env.globals["liberapay_url"] = LIBERAPAY_URL
 
 
 

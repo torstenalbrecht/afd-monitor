@@ -86,6 +86,7 @@
         ("", "Mitmachen", "head"), ("/unterstuetzen", "Unterstützen"), ("/material", "Flyer & Plakate"),
         ("/widerstand", "Demo-Termine")] %}
       {% if donate_url %}{% set about = about + [(donate_url, "Spenden", "ext")] %}{% endif %}
+      {% if liberapay_url %}{% set about = about + [(liberapay_url ~ "/donate", "Regelmäßig spenden", "ext")] %}{% endif %}
       {% set fns = namespace(items=[]) %}
       {% for key, label in [("mastodon", "Mastodon"), ("instagram", "Instagram"), ("bluesky", "Bluesky"), ("x", "X")] %}
         {% if so[key] %}{% set fns.items = fns.items + [(so[key], label, "me")] %}{% endif %}
@@ -187,6 +188,7 @@
       <a href="/unterstuetzen">Unterstützen</a>
       <a href="/material">Flyer &amp; Plakate</a>
       {% if donate_url %}<a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer">Spenden</a>{% endif %}
+      {% if liberapay_url %}<a href="{{ liberapay_url ~ '/donate' }}" target="_blank" rel="noopener noreferrer">Liberapay</a>{% endif %}
     </p>
     <div class="footer-links">
       <a href="/impressum">Impressum</a>
