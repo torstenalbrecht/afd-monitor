@@ -1,68 +1,70 @@
-# AfD-Monitor
+**English** · [Deutsch](README.de.md)
 
-Dokumentiert die öffentliche Kommunikation der AfD, ihrer Gliederungen und Mandatsträger: Social Media, Parlamente,
-Kommunen, Werbeanzeigen. Dazu kommen Auswertungen wie Koordinations- und Narrativ-Erkennung und der Abgleich mit
-unabhängigen Faktenchecks.
+# AfD Monitor
+
+Documents the public communication of the AfD (Alternative für Deutschland), its regional and local branches and its elected officials: social media, parliaments,
+municipalities, advertisements. On top of that come analyses such as coordination and narrative detection and matching against
+independent fact checks.
 
 - **Live:** <https://afd-monitor.de>
-- **Methodik** (Quellen, Schwellenwerte, KI-Einsatz, Grenzen): <https://afd-monitor.de/methodik>
-- **Lizenz:** [GNU AGPL-3.0](LICENSE). Wer den Code als Dienst betreibt, muss seine Änderungen ebenfalls veröffentlichen.
-- **Sicherheitslücken:** bitte vertraulich nach [SECURITY.md](SECURITY.md), nicht als Issue.
-- **Mitmachen:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Methodology** (sources, thresholds, use of AI, limits; in German): <https://afd-monitor.de/methodik>
+- **Licence:** [GNU AGPL-3.0](LICENSE). Anyone running the code as a service must publish their changes too.
+- **Security issues:** please report confidentially as described in [SECURITY.md](SECURITY.md), not as an issue.
+- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
-Nicht in diesem Repo: Zugangsdaten, die Liste der beobachteten Kanäle (liegt in der Datenbank), die Stichwortliste des
-Relevanzfilters (`.env`) und die gesammelten Daten.
+Not in this repo: credentials, the list of monitored channels (it lives in the database), the keyword list of the
+relevance filter (`.env`) and the collected data.
 
-## Quellen
+## Sources
 
-| Quelle | Zugang |
+| Source | Access |
 |---|---|
-| Telegram | Telethon (MTProto), nur öffentliche Kanäle |
-| X/Twitter | eigene Nitter-Instanz, RSS je Konto |
+| Telegram | Telethon (MTProto), public channels only |
+| X/Twitter | own Nitter instance, RSS per account |
 | TikTok | RSS-Bridge |
 | YouTube | YouTube Data API |
-| Websites, Presse | RSS (feedparser), Relevanzfilter per Stichwort |
-| Bundestag | DIP-API (Drucksachen, Anfragen, Plenarprotokolle) |
-| Landtage | öffentliche Parlamentsdokumentationen |
-| Kommunen | OParl-Schnittstellen der Ratsinformationssysteme (`app/refdata/oparl_endpoints.txt`) |
-| Abstimmungen, Nebeneinkünfte | abgeordnetenwatch.de API v2 (CC0) |
-| Werbeanzeigen | Meta Ad Library API (EU-Reichweitendaten) |
-| Faktenchecks | RSS der Redaktionen (CORRECTIV, tagesschau, dpa, AFP, BR24, ZDFheute, DW, Mimikama, Belltower …) |
+| Websites, press | RSS (feedparser), relevance filter by keyword |
+| Bundestag | DIP API (printed papers, questions, plenary minutes) |
+| State parliaments | public parliamentary documentation |
+| Municipalities | OParl interfaces of council information systems (`app/refdata/oparl_endpoints.txt`) |
+| Votes, side income | abgeordnetenwatch.de API v2 (CC0) |
+| Ads | Meta Ad Library API (EU reach data) |
+| Fact checks | RSS of the newsrooms (CORRECTIV, tagesschau, dpa, AFP, BR24, ZDFheute, DW, Mimikama, Belltower …) |
 
-## Architektur
+## Architecture
 
 ```
-Quellen → Collector-Worker → Redis-Queue → Dedupe & Filter → LLM-Zusammenfassung → PostgreSQL → Dashboard (FastAPI)
+Sources → collector workers → Redis queue → dedupe & filter → LLM summary → PostgreSQL → dashboard (FastAPI)
 ```
 
 ## Setup
 
 ```bash
-cp .env.example .env   # Werte eintragen (Telegram API-ID/Hash, DB, Redis, Anthropic-Key, DIP-Key)
+cp .env.example .env   # enter values (Telegram API ID/hash, DB, Redis, Anthropic key, DIP key)
 
-# Telegram-Session einmalig interaktiv erzeugen (lokal, außerhalb Docker —
-# siehe "Telegram API-ID/Hash bekommen" unten für den Weg zu den Zugangsdaten,
-# und "Lokale Python-Umgebung" falls scripts/telegram_login.py mit
-# ModuleNotFoundError abbricht)
+# Create the Telegram session once, interactively (locally, outside Docker –
+# see "Getting a Telegram API ID/hash" below for how to get the credentials,
+# and "Local Python environment" if scripts/telegram_login.py fails with
+# ModuleNotFoundError)
 mkdir -p data/telegram-session
 python scripts/telegram_login.py
 
 docker compose up -d db redis
 docker compose run --rm app alembic upgrade head
 docker compose up -d app
-docker compose run --rm app python scripts/run_pipeline_hourly.py   # einmaliger Testlauf
+docker compose run --rm app python scripts/run_pipeline_hourly.py   # one-off test run
 ```
 
-Dashboard danach unter http://localhost:8000. Für den Dauerbetrieb siehe
-Abschnitt "Dauerbetrieb auf einem Server" weiter unten.
+The dashboard is then at http://localhost:8000. For continuous operation see the
+section "Continuous operation on a server" below.
 
-### Lokale Python-Umgebung
+### Local Python environment
 
-Alle Scripts unter `scripts/` laufen normalerweise IM Container (`docker
-compose run --rm app python scripts/...`). Eine Ausnahme:
-`telegram_login.py` braucht einen interaktiven Login (SMS-/App-Code eintippen)
-und läuft deshalb lokal auf deinem Rechner, nicht im Container — dafür
-brauchst du eine lokale Python-Umgebung mit den Projekt-Abhängigkeiten:
+All scripts under `scripts/` normally run INSIDE the container (`docker
+compose run --rm app python scripts/...`). One exception:
+`telegram_login.py` needs an interactive login (typing in an SMS/app code)
+and therefore runs locally on your machine, not in the container. For that
+you need a local Python environment with the project's dependencies:
 
 ```bash
 python3 -m venv .venv
@@ -71,42 +73,42 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 python scripts/telegram_login.py
-deactivate                       # wenn fertig
+deactivate                       # when done
 ```
 
-`.venv/` ist bereits in `.gitignore` — landet nicht im Repo. Ohne aktivierte
-venv (oder mit fehlenden Paketen) bricht der Login-Versuch mit
-`ModuleNotFoundError: No module named 'telethon'` ab — dann fehlt entweder der
-`source .venv/bin/activate`-Schritt oder `pip install -r requirements.txt`
-wurde noch nicht ausgeführt.
+`.venv/` is already in `.gitignore`, so it doesn't end up in the repo. Without an activated
+venv (or with missing packages) the login attempt fails with
+`ModuleNotFoundError: No module named 'telethon'`; then either the
+`source .venv/bin/activate` step is missing or `pip install -r requirements.txt`
+hasn't been run yet.
 
-### Telegram API-ID/Hash bekommen
+### Getting a Telegram API ID/hash
 
-1. https://my.telegram.org öffnen, mit der gewünschten Nummer einloggen (Code kommt per Telegram-App).
-2. "API development tools" auswählen.
-3. Neue Anwendung anlegen (Titel/Kurzname frei wählbar, z.B. "afd-monitor").
-4. `api_id` und `api_hash` werden sofort angezeigt → in `.env` als `TELEGRAM_API_ID`/`TELEGRAM_API_HASH` eintragen.
-5. Danach `scripts/telegram_login.py` wie oben ausführen — erzeugt die Session-Datei, die der Collector danach ohne erneute Bestätigung nutzt.
+1. Open https://my.telegram.org and sign in with the number you want to use (the code arrives in the Telegram app).
+2. Choose "API development tools".
+3. Create a new application (title/short name of your choice, e.g. "afd-monitor").
+4. `api_id` and `api_hash` are shown immediately → enter them in `.env` as `TELEGRAM_API_ID`/`TELEGRAM_API_HASH`.
+5. Then run `scripts/telegram_login.py` as above. It creates the session file the collector then uses without further confirmation.
 
-## Migrationen
+## Migrations
 
 ```bash
-alembic upgrade head        # legt posts, daily_summaries, summary_items an
-alembic revision -m "..."   # weitere Migrationen von Hand oder autogenerate
+alembic upgrade head        # creates posts, daily_summaries, summary_items
+alembic revision -m "..."   # further migrations by hand or autogenerate
 ```
 
-## Tägliche Zusammenfassung
+## Daily summary
 
 ```bash
 python scripts/run_summary.py
 ```
 
-Nimmt alle relevanten, noch nicht zusammengefassten Posts, gruppiert sie nach
-Quelle und lässt sie von Claude zu einer thematisch gebündelten, sachlichen
-Zusammenfassung verdichten (`app/pipeline/summarize.py`). Der System-Prompt
-verpflichtet explizit auf Paraphrase statt Zitat und auf einen separaten,
-deskriptiven Abschnitt für strafrechtlich auffällige Inhalte. Jeder verarbeitete
-Post wird über `summary_items` verknüpft, damit nichts doppelt einfließt.
+Takes all relevant posts that haven't been summarised yet, groups them by
+source and has Claude condense them into a factual summary bundled by topic
+(`app/pipeline/summarize.py`). The system prompt explicitly
+requires paraphrasing instead of quoting and a separate,
+descriptive section for content that may be criminally relevant. Every processed
+post is linked via `summary_items`, so nothing is included twice.
 
 ## Dashboard
 
@@ -114,242 +116,239 @@ Post wird über `summary_items` verknüpft, damit nichts doppelt einfließt.
 uvicorn app.main:app --reload
 ```
 
-- `/` — Liste aller Tageszusammenfassungen (neueste zuerst)
-- `/summaries/2026-08-11` — Detailansicht: gerenderte Zusammenfassung + Liste der
-  zugrunde liegenden Quellen mit Link zum Original
-- `/healthz` — für Podman-Healthcheck / Uptime-Monitoring
+- `/` – list of all daily summaries (newest first)
+- `/summaries/2026-08-11` – detail view: rendered summary + list of the
+  underlying sources with links to the originals
+- `/healthz` – for the Podman health check / uptime monitoring
 
-Die App selbst hat **kein eigenes Login**. Für den produktiven Betrieb analog zur
-bestehenden Infra absichern: Cloudflare Tunnel als Ingress + Keycloak-OIDC-Proxy
-(z.B. oauth2-proxy) davor, nicht in der FastAPI-App selbst implementieren.
+The app itself has **no login of its own**. For production, secure it in line with
+the existing infrastructure: Cloudflare Tunnel as ingress + a Keycloak OIDC proxy
+(e.g. oauth2-proxy) in front of it, not implemented inside the FastAPI app itself.
 
-## Link-Follower
+## Link follower
 
 ```bash
 python scripts/run_link_follower.py
 ```
 
-Findet Links in gesammelten Posts (`app/pipeline/link_follower.py`), ruft die
-Zielseite ab, extrahiert den Volltext (trafilatura) und lässt das LLM eine
-kurze, neutrale Charakterisierung schreiben. Bewusste Grenzen:
+Finds links in collected posts (`app/pipeline/link_follower.py`), fetches the
+target page, extracts the full text (trafilatura) and has the LLM write a
+short, neutral characterisation. Deliberate limits:
 
-- Nur ein Hop tief, keine rekursive Weiterverfolgung.
-- Plattformen hinter Login-Wällen (t.me, Facebook/Instagram/X) werden
-  übersprungen, nicht mit Anti-Bot-Tricks umgangen.
-- `extracted_text` ist nur für die interne Analyse gedacht — im Dashboard wird
-  nur `llm_note` angezeigt, nie der Original-Volltext (Urheberrecht).
-- Größen- (`MAX_CONTENT_BYTES`) und Zeitlimits pro Request, damit ein einzelner
-  defekter Download den Lauf nicht blockiert.
+- Only one hop deep, no recursive following.
+- Platforms behind login walls (t.me, Facebook/Instagram/X) are
+  skipped, not circumvented with anti-bot tricks.
+- `extracted_text` is for internal analysis only; the dashboard
+  only shows `llm_note`, never the original full text (copyright).
+- Size (`MAX_CONTENT_BYTES`) and time limits per request, so a single
+  broken download doesn't block the run.
 
-## Ausdrücklich nicht enthalten: automatisiertes Gruppen-Beitreten
+## Explicitly not included: automated group joining
 
-Der Telegram-Collector liest jeden Kanal/jede Gruppe aus, die unter
-`TELEGRAM_CHANNELS` eingetragen ist — inklusive geschlossener Gruppen, denen der
-Account regulär beigetreten ist. Es gibt bewusst **keinen** Agenten, der
-automatisiert Beitrittsanfragen stellt: Massen-Auto-Join verstößt gegen
-Telegrams ToS, gefährdet den Account, und das verdeckte Dokumentieren privater
-Gruppenkommunikation ist datenschutz- und forschungsethisch etwas anderes als
-das Sammeln öffentlicher Posts. Gruppenbeitritt bleibt eine bewusste, manuelle
-Entscheidung — danach übernimmt der bestehende Collector.
+The Telegram collector reads every channel/group listed in
+`TELEGRAM_CHANNELS`, including closed groups that the
+account has joined in the regular way. There is deliberately **no** agent that
+sends join requests automatically: mass auto-joining violates
+Telegram's ToS, endangers the account, and covertly documenting private
+group communication is, in terms of privacy and research ethics, something different from
+collecting public posts. Joining a group remains a conscious, manual
+decision; after that the existing collector takes over.
 
-## Landesgruppen-Monitoring
+## Monitoring by federal state
 
-Kanäle/Feeds werden über `app/regions.py` (`TELEGRAM_CHANNEL_BUNDESLAND`,
-`RSS_FEED_BUNDESLAND`) einem Bundesland zugeordnet — bewusst von Hand gepflegt,
-nicht automatisch erkannt. Nicht zugeordnete Quellen gelten als bundesweit.
+Channels/feeds are assigned to a federal state via `app/regions.py` (`TELEGRAM_CHANNEL_BUNDESLAND`,
+`RSS_FEED_BUNDESLAND`), deliberately maintained by hand,
+not detected automatically. Unassigned sources count as national.
 
 ```bash
-python scripts/run_summary.py --bundesland SN        # nur Sachsen
-python scripts/run_summary.py --all-bundeslaender     # Bund + alle Länder mit neuen Posts
+python scripts/run_summary.py --bundesland SN        # Saxony only
+python scripts/run_summary.py --all-bundeslaender     # federal level + all states with new posts
 ```
 
-Dashboard: `/?bundesland=SN` filtert die Übersicht entsprechend.
+Dashboard: `/?bundesland=SN` filters the overview accordingly.
 
-## Wahlprogramm-Diff-Tracker
+## Party programme diff tracker
 
 ```bash
 python scripts/run_program_tracker.py
 ```
 
-Beobachtete Dokumente stehen in `app/program_sources.py` (von Hand einzutragen —
-URLs offizieller Programme ändern sich zu selten, um das automatisch zu
-entdecken). Bei jeder inhaltlichen Änderung wird ein Unified-Diff gespeichert
-plus eine kurze LLM-Einordnung, was sich verschoben hat. Hash + Zeitstempel
-jeder Version dienen zugleich als Beweissicherung. Ansicht: `/programme`.
+Monitored documents are listed in `app/program_sources.py` (entered by hand;
+URLs of official programmes change too rarely to make discovering them
+automatically worthwhile). For every change in content a unified diff is stored
+plus a short LLM assessment of what has shifted. The hash + timestamp
+of each version also serve as preservation of evidence. View: `/programme`.
 
-## Bundestag/DIP-Anbindung
+## Bundestag/DIP integration
 
-Offizielle, kostenlose API des Bundestags für parlamentarische Aktivitäten
-(Reden, Anfragen, Anträge) — keine rechtlichen Grauzonen, strukturierte
-Primärquelle. API-Key formlos anfordern: infoline.id3@bundestag.de (siehe
-https://dip.bundestag.de/über-dip/hilfe/api). In `.env` als `DIP_API_KEY`
-eintragen; der Collector filtert serverseitig nach Datum und clientseitig
-zusätzlich nach "AfD" im Text, um robust gegen API-Änderungen zu bleiben.
+The Bundestag's official, free API for parliamentary activities
+(speeches, questions, motions): no legal grey areas, a structured
+primary source. Request an API key informally: infoline.id3@bundestag.de (see
+https://dip.bundestag.de/über-dip/hilfe/api). Enter it in `.env` as `DIP_API_KEY`;
+the collector filters by date on the server side and additionally
+by "AfD" in the text on the client side, to stay robust against API changes.
 
-## Trend-Dashboard
+## Trend dashboard
 
-`/trends` zeigt die Häufigkeit gematchter Keywords pro Tag als Liniendiagramm
-(Chart.js, clientseitig geladen) — nützlich, um zu sehen, wenn ein Thema
-plötzlich in mehreren Quellen gleichzeitig auftaucht.
+`/trends` shows the frequency of matched keywords per day as a line chart
+(Chart.js, loaded client-side), useful for spotting when a topic
+suddenly appears in several sources at the same time.
 
-## Untersuchungs-Agent (agentische Schicht)
+## Investigation agent (agentic layer)
 
 ```bash
 python scripts/run_agent_investigation.py
 ```
 
-Der Unterschied zu allen anderen LLM-Aufrufen im Projekt: hier entscheidet das
-Modell selbst, welche Tools es in welcher Reihenfolge aufruft, bis es
-`finish_investigation` aufruft — nicht unser Code ruft das Modell für eine
-einzelne, feste Aufgabe auf. Verfügbare Tools (`app/agent/tools.py`):
+The difference from all other LLM calls in the project: here the
+model itself decides which tools to call in which order until it calls
+`finish_investigation`, rather than our code calling the model for a
+single, fixed task. Available tools (`app/agent/tools.py`):
 
-- `fetch_link` — Kontext aus einem im Post verlinkten Artikel nachladen
-- `search_similar_posts` — prüfen, ob ein Thema schon dokumentiert ist
-- `propose_candidate_source` — schlägt eine neue Quelle vor, **aktiviert aber
-  nichts** — landet nur in der Review-Warteschlange (`/candidates`)
-- `finish_investigation` — schließt ab, liefert Relevanz + Einordnung
+- `fetch_link` – load context from an article linked in the post
+- `search_similar_posts` – check whether a topic is already documented
+- `propose_candidate_source` – proposes a new source but **activates
+  nothing**; it only lands in the review queue (`/candidates`)
+- `finish_investigation` – completes the investigation, returns relevance + assessment
 
-Harte Grenzen, die bewusst nicht konfigurierbar sind:
-- `MAX_STEPS = 6` pro Post — kein unbegrenzter Loop.
-- Kein Tool zum Beitreten von Gruppen, Senden von Nachrichten oder Ändern der
-  Collector-Konfiguration — die einzige Möglichkeit, neue Quellen zu wirken zu
-  bringen, führt über die manuelle Freigabe unter `/candidates` UND den
-  anschließenden manuellen Eintrag in `app/regions.py`.
-- Abgerufener Web-Inhalt (`fetch_link`) wird nur als Tool-Ergebnis-Text
-  zurückgegeben, nie als neue Systemanweisung interpretiert — begrenzt den
-  Schaden durch Prompt-Injection-Versuche in fremden Seiten.
+Hard limits that are deliberately not configurable:
+- `MAX_STEPS = 6` per post, no unbounded loop.
+- No tool for joining groups, sending messages or changing the
+  collector configuration; the only way to make new sources take
+  effect goes through manual approval under `/candidates` AND the
+  subsequent manual entry in `app/regions.py`.
+- Fetched web content (`fetch_link`) is only returned as tool result text,
+  never interpreted as a new system instruction, which limits the
+  damage from prompt injection attempts in third-party pages.
 
-### Kostenoptimierung: Haiku-Triage + Batch API
+### Cost optimisation: Haiku triage + Batch API
 
-Zwei unabhängige Hebel, zusammen deutliche Kostensenkung ohne Qualitätsverlust:
+Two independent levers that together cut costs significantly without loss of quality:
 
-**Haiku-Vorstufe** (`app/agent/triage.py`): Bevor ein Post den vollen,
-mehrschrittigen Sonnet-Agenten durchläuft, prüft eine einzelne, günstige
-Haiku-Anfrage, ob das überhaupt nötig ist. Nur Posts, bei denen Haiku selbst
-unsicher ist oder die einen Link enthalten, werden eskaliert — alle anderen
-sind mit der Haiku-Einschätzung fertig (`agent_steps_taken = 0` markiert das
-in der DB). `run_agent_investigation.py` und die stündliche Pipeline rufen
-Triage vor dem vollen Agenten auf; escalierte Posts bleiben einfach "pending"
-(kein neues DB-Feld nötig) und werden danach ganz normal weiterverarbeitet.
+**Haiku pre-stage** (`app/agent/triage.py`): before a post goes through the full,
+multi-step Sonnet agent, a single, cheap
+Haiku request checks whether that is necessary at all. Only posts where Haiku itself
+is unsure or that contain a link are escalated; all others
+are done with the Haiku assessment (`agent_steps_taken = 0` marks this
+in the DB). `run_agent_investigation.py` and the hourly pipeline run
+triage before the full agent; escalated posts simply stay "pending"
+(no new DB field needed) and are then processed further as usual.
 
-**Message Batches API** (`app/llm_batch.py`): Keiner der LLM-Aufrufe reagiert
-auf eine Live-Nutzeranfrage — alles läuft in den stündlichen/täglichen
-Batch-Jobs. Deshalb nutzen Zusammenfassung, Link-Charakterisierung,
-Programm-Diff-Einordnung und Haiku-Triage die Anthropic Message Batches API
-statt einzelner synchroner Aufrufe — halbe Token-Kosten bei identischem
-Ergebnis. Ausgenommen ist nur der interaktive Sonnet-Tool-Use-Loop selbst, der
-sein eigenes Zwischenergebnis braucht, um den nächsten Schritt zu entscheiden
-— das passt nicht zum Batch-Modell. Bewusste Vereinfachung: `submit_and_wait()`
-wartet synchron innerhalb des jeweiligen Cron-Laufs auf das Ergebnis (mit
-Timeout, siehe Docstring in `app/llm_batch.py`) statt Batches über mehrere
-Läufe hinweg zu verfolgen — bei den hier üblichen Batch-Größen in der Praxis
-meist eine Sache von Minuten.
+**Message Batches API** (`app/llm_batch.py`): none of the LLM calls responds
+to a live user request; everything runs in the hourly/daily
+batch jobs. That's why summary, link characterisation,
+programme diff assessment and Haiku triage use the Anthropic Message Batches API
+instead of individual synchronous calls: half the token cost for the same
+result. The only exception is the interactive Sonnet tool-use loop itself, which
+needs its own intermediate result to decide the next step,
+which doesn't fit the batch model. Deliberate simplification: `submit_and_wait()`
+waits synchronously within the respective cron run for the result (with a
+timeout, see the docstring in `app/llm_batch.py`) instead of tracking batches across several
+runs; with the batch sizes typical here that is usually a matter of minutes in practice.
 
-### Lokale Modelle mit Ollama
+### Local models with Ollama
 
-`LLM_PROVIDER=ollama` in `.env` schaltet die vier Ein-Antwort-Bausteine
-(Triage, Zusammenfassung, Link-Charakterisierung, Programm-Diffs) auf ein
-lokales Ollama-Modell um — keine Token-Kosten mehr für diese Bausteine.
+`LLM_PROVIDER=ollama` in `.env` switches the four single-response building blocks
+(triage, summary, link characterisation, programme diffs) to a
+local Ollama model, so these building blocks no longer cost tokens.
 
-**Was NICHT betroffen ist**: der Untersuchungs-Agent (`investigation_agent.py`)
-braucht weiterhin `ANTHROPIC_API_KEY`, unabhängig von `LLM_PROVIDER` — sein
-mehrschrittiger Tool-Use-Loop ist nicht auf Ollama portiert (siehe Hinweis
-oben). Beide Provider können also parallel laufen: Ollama für die günstigen,
-häufigen Aufgaben, Sonnet nur für die eskalierten Fälle im Agenten.
+**What is NOT affected**: the investigation agent (`investigation_agent.py`)
+still needs `ANTHROPIC_API_KEY`, regardless of `LLM_PROVIDER`; its
+multi-step tool-use loop isn't ported to Ollama (see the note
+above). So both providers can run in parallel: Ollama for the cheap,
+frequent tasks, Sonnet only for the escalated cases in the agent.
 
-**Setup**, zwei Varianten:
+**Setup**, two variants:
 
-1. **Ollama im selben Docker-Compose-Stack** (auskommentierter Service in
+1. **Ollama in the same Docker Compose stack** (commented-out service in
    `docker-compose.yml`): `docker compose --profile ollama up -d ollama`,
-   dann `OLLAMA_BASE_URL=http://ollama:11434` in `.env`. Für GPU-Beschleunigung
-   den `deploy:`-Block im Compose-File aktiv lassen (braucht NVIDIA Container
-   Toolkit auf dem Host); ohne GPU einfach weglassen — läuft dann auf CPU,
-   spürbar langsamer, aber ohne zusätzliche Voraussetzungen.
-2. **Ollama direkt auf dem Host** (z.B. wenn er schon für andere Projekte
-   läuft): `app`-Service in `docker-compose.yml` braucht zusätzlich
-   `extra_hosts: ["host.docker.internal:host-gateway"]`, und in `.env`:
+   then `OLLAMA_BASE_URL=http://ollama:11434` in `.env`. For GPU acceleration
+   keep the `deploy:` block in the Compose file active (needs the NVIDIA Container
+   Toolkit on the host); without a GPU just leave it out. It then runs on the CPU,
+   noticeably slower, but without additional requirements.
+2. **Ollama directly on the host** (e.g. if it already runs for other projects):
+   the `app` service in `docker-compose.yml` additionally needs
+   `extra_hosts: ["host.docker.internal:host-gateway"]`, and in `.env`:
    `OLLAMA_BASE_URL=http://host.docker.internal:11434`.
 
-Modelle vorher auf dem Ollama-Host ziehen: `ollama pull llama3.1:8b` und
-`ollama pull llama3.2:3b` (oder andere, in `OLLAMA_MODEL_DEFAULT` /
-`OLLAMA_MODEL_TRIAGE` eingetragene Modelle).
+Pull the models on the Ollama host first: `ollama pull llama3.1:8b` and
+`ollama pull llama3.2:3b` (or other models entered in `OLLAMA_MODEL_DEFAULT` /
+`OLLAMA_MODEL_TRIAGE`).
 
-**Qualitäts-Hinweis, ehrlich gesagt**: Ein lokales 3B-8B-Modell ist bei der
-Triage-Klassifikation vermutlich brauchbar, bei der eigentlichen
-Tageszusammenfassung (die journalistisch Bestand haben soll) aber spürbar
-schwächer als Sonnet — insbesondere beim sauberen Paraphrasieren statt Zitieren
-und beim Erkennen des "Auffälligkeiten"-Abschnitts. Deshalb lässt sich der
-Provider stufenweise umstellen: `LLM_PROVIDER_TRIAGE=ollama` bei
-`LLM_PROVIDER=anthropic` schickt nur die Triage lokal, Zusammenfassung/
-Link-Charakterisierung/Programm-Diffs bleiben bei Sonnet — ein sinnvoller
-erster Schritt, bevor man dem lokalen Modell auch die inhaltlich
-anspruchsvolleren Aufgaben anvertraut.
+**A note on quality, to be honest**: a local 3B–8B model is probably usable for
+triage classification, but noticeably weaker than Sonnet for the actual
+daily summary (which should hold up journalistically), especially at cleanly paraphrasing instead of quoting
+and at recognising the "irregularities" section. That's why the
+provider can be switched step by step: `LLM_PROVIDER_TRIAGE=ollama` with
+`LLM_PROVIDER=anthropic` sends only triage locally; summary/
+link characterisation/programme diffs stay with Sonnet. A sensible
+first step before entrusting the local model with the more demanding tasks.
 
-## Dauerbetrieb auf einem Server (Docker + cloudflared)
+## Continuous operation on a server (Docker + cloudflared)
 
-Alles bisher Genannte sind manuelle Einzel-Aufrufe. Für den Dauerbetrieb:
-`docker compose` für die drei Dauerdienste (db, redis, app), zwei
-host-level-systemd-Timer für die Batch-Pipelines, und der bereits laufende
-`cloudflared`-Service zeigt per Ingress-Regel auf `localhost:8000`.
+Everything so far consists of manual one-off calls. For continuous operation:
+`docker compose` for the three permanent services (db, redis, app), two
+host-level systemd timers for the batch pipelines, and the already running
+`cloudflared` service points to `localhost:8000` via an ingress rule.
 
 **Setup:**
 
 ```bash
-# Auf dem Server, z.B. unter /opt/afd-monitor
-git clone <dein-repo> /opt/afd-monitor && cd /opt/afd-monitor
-cp .env.example .env   # POSTGRES_PASSWORD, ANTHROPIC_API_KEY etc. eintragen
-                        # DATABASE_URL/REDIS_URL auf db/redis (Compose-Service-Namen) lassen
+# On the server, e.g. under /opt/afd-monitor
+git clone <your-repo> /opt/afd-monitor && cd /opt/afd-monitor
+cp .env.example .env   # enter POSTGRES_PASSWORD, ANTHROPIC_API_KEY etc.
+                        # leave DATABASE_URL/REDIS_URL pointing at db/redis (Compose service names)
 
-# Telegram-Session einmalig lokal erzeugen (siehe Setup oben), dann auf den
-# Server übertragen — der Ordner muss vor dem ersten docker compose up existieren:
+# Create the Telegram session once locally (see Setup above), then copy it to the
+# server; the folder must exist before the first docker compose up:
 mkdir -p data/telegram-session
 scp -r ./data/telegram-session/* server:/opt/afd-monitor/data/telegram-session/
 
 docker compose up -d db redis
-docker compose run --rm app alembic upgrade head   # einmalig
+docker compose run --rm app alembic upgrade head   # once
 docker compose up -d app
 
-# systemd-Timer für die Batch-Pipelines installieren
+# Install systemd timers for the batch pipelines
 sudo cp deploy/systemd/afd-monitor-*.service deploy/systemd/afd-monitor-*.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now afd-monitor-hourly.timer afd-monitor-daily.timer
 ```
 
-Die `.service`-Units in `deploy/systemd/` erwarten das Repo unter
-`/opt/afd-monitor` (`WorkingDirectory=`) — Pfad anpassen, falls du einen
-anderen nutzt.
+The `.service` units in `deploy/systemd/` expect the repo under
+`/opt/afd-monitor` (`WorkingDirectory=`); adjust the path if you use a
+different one.
 
-**cloudflared**: dein bestehender Host-Service muss nur eine zusätzliche
-Ingress-Regel bekommen, siehe `deploy/cloudflared/ingress-snippet.yml` — die
-App selbst bindet nur an `127.0.0.1:8000`, ist also ohne den Tunnel gar nicht
-von außen erreichbar.
+**cloudflared**: your existing host service only needs one additional
+ingress rule, see `deploy/cloudflared/ingress-snippet.yml`. The
+app itself only binds to `127.0.0.1:8000`, so without the tunnel it isn't reachable
+from outside at all.
 
-**Updates deployen** (nachdem das einmalige Setup oben steht): statt die
-Schritte händisch zu wiederholen, übernimmt das `deploy.sh` + `Makefile`:
+**Deploying updates** (once the one-time setup above is in place): instead of
+repeating the steps by hand, `deploy.sh` + `Makefile` take care of it:
 
 ```bash
-# Lokal, einmalig:
-cp deploy.env.example deploy.env   # DEPLOY_HOST, DEPLOY_PATH eintragen
+# Locally, once:
+cp deploy.env.example deploy.env   # enter DEPLOY_HOST, DEPLOY_PATH
 
-make deploy                # deployt DEPLOY_BRANCH (Standard: main)
-make deploy REF=mein-tag   # deployt einen bestimmten Branch oder Tag
+make deploy                # deploys DEPLOY_BRANCH (default: main)
+make deploy REF=my-tag     # deploys a specific branch or tag
 ```
 
-`deploy.sh` verbindet sich per SSH zum Server und führt dort aus: `git fetch`
-+ Checkout des angegebenen Refs, `docker compose build`, Dauerdienste neu
-starten, `alembic upgrade head` (idempotent, überspringt sich selbst wenn
-nichts Neues ansteht), alte Images aufräumen. Das Makefile bündelt außerdem
-alle Pipeline-Scripts für manuelle Testläufe (`make hourly`, `make daily`,
-`make agent`, …) und lokale Dev-Commands (`make logs`, `make shell`, `make
-migrate`) — `make help` zeigt die volle Liste. `deploy.env` ist bewusst
-gitignored, da dort Server-Zugangsdaten stehen.
+`deploy.sh` connects to the server via SSH and runs there: `git fetch`
++ checkout of the given ref, `docker compose build`, restart of the permanent
+services, `alembic upgrade head` (idempotent, skips itself if
+there is nothing new), cleanup of old images. The Makefile also bundles
+all pipeline scripts for manual test runs (`make hourly`, `make daily`,
+`make agent`, …) and local dev commands (`make logs`, `make shell`, `make
+migrate`); `make help` shows the full list. `deploy.env` is deliberately
+gitignored, since it contains server credentials.
 
-**Wichtig**: `deploy.sh` deckt nur Updates ab, nicht das Erst-Setup — es
-erwartet, dass das Repo, `.env` und die Telegram-Session auf dem Server schon
-existieren (siehe Setup-Block oben). Für einen komplett neuen Server bleibt
-der manuelle Weg oben der richtige.
+**Important**: `deploy.sh` only covers updates, not the initial setup. It
+expects the repo, `.env` and the Telegram session to already exist on the server
+(see the setup block above). For a completely new server the
+manual route above remains the right one.
 
-Status/Logs prüfen:
+Checking status/logs:
 
 ```bash
 systemctl list-timers 'afd-monitor-*'
@@ -357,16 +356,16 @@ journalctl -u afd-monitor-hourly.service -n 50
 docker compose logs -f app
 ```
 
-Backups: da du bereits age+rclone für andere Dienste nutzt, würde ich das
-Postgres-Volume (`db-data` im Compose-File) genauso einbinden — z.B. per
-`pg_dump` in einen Cron-Job vor dem rclone-Sync, statt das rohe Volume zu
-sichern (konsistenter bei laufender DB).
+Backups: since age+rclone is already used for other services, include the
+Postgres volume (`db-data` in the Compose file) the same way, e.g. via
+`pg_dump` in a cron job before the rclone sync, rather than backing up the raw volume
+(more consistent while the DB is running).
 
-## Rechtliches (Kurzfassung)
+## Legal (summary)
 
-- Nur öffentlich zugängliche Kanäle/Feeds, keine privaten Gruppen ohne bewusste,
-  manuelle Beitrittsentscheidung.
-- Speicherung personenbezogener Daten (Account-Namen, Post-Inhalte) unterliegt der
-  DSGVO — Zweckbindung und Löschfristen sind in `app/pipeline/retention.py` (folgt)
-  zu implementieren, bevor das Tool produktiv/öffentlich läuft.
-- Kein Scraping hinter Login-Wällen, keine ToS-Umgehung.
+- Only publicly accessible channels/feeds, no private groups without a conscious,
+  manual decision to join.
+- Storing personal data (account names, post content) is subject to the
+  GDPR; purpose limitation and retention periods are to be implemented in `app/pipeline/retention.py` (to follow)
+  before the tool runs in production/publicly.
+- No scraping behind login walls, no circumvention of terms of service.
