@@ -182,6 +182,7 @@
 
 {# ── Unten: Newsletter + anonymer Hinweis ───────────────────────────────── #}
 <section class="home-bottom">
+  {% set sb_id = "home" %}{% include "partials/support_box.html" %}
   {% set nl_id = "home" %}
   {% include "partials/newsletter_box.html" %}
   {% if leaks().on %}

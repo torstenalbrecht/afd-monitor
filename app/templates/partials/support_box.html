@@ -1,0 +1,10 @@
+{# Hinweis „Unterstützen“: Startseite, Presseschau, Blog, Material. Ohne Spendenlink nur Material + Unterstützen. #}
+<aside class="support-box" aria-labelledby="support-box-h-{{ sb_id|default('b') }}">
+  <h2 id="support-box-h-{{ sb_id|default('b') }}">&#9829; Den Monitor unterstützen</h2>
+  <p>Unabhängig, werbefrei, ohne Tracking – getragen von Menschen, die ihn weitergeben und mitfinanzieren.</p>
+  <div class="support-box-actions">
+    {% if donate_url %}<a class="support-box-btn" href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer">&#9829; Spenden</a>{% endif %}
+    <a class="support-box-btn is-ghost" href="/material">Flyer &amp; Plakate</a>
+    <a class="support-box-more" href="/unterstuetzen">Alle Wege &rarr;</a>
+  </div>
+</aside>

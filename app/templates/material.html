@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Flyer & Plakate — AfD-Monitor{% endblock %}
+{% block description %}Flyer, Plakate und Bilder des AfD-Monitors zum Herunterladen: ausdrucken, aushängen, verteilen, teilen.{% endblock %}
+{% block og_title %}Flyer & Plakate zum Herunterladen — AfD-Monitor{% endblock %}
+{% block content %}
+<article class="legal-page statement-page material-page">
+  <a href="/unterstuetzen" class="back">&larr; Unterstützen</a>
+  <h1>Flyer &amp; Plakate</h1>
+  <p class="lead">Der AfD-Monitor wird bekannt, wenn Menschen ihn weitergeben. Hier liegt alles zum Ausdrucken, Aushängen
+    und Teilen – kostenlos, ohne Anmeldung.</p>
+
+  <nav class="material-jump" aria-label="Bereiche">
+    {% for g in gruppen %}<a href="#{{ g.key }}">{{ g.titel }}</a>{% endfor %}
+    <a href="#drucken">Tipps zum Drucken</a>
+  </nav>
+
+  {% for g in gruppen %}
+  <section id="{{ g.key }}">
+    <h2>{{ g.titel }}</h2>
+    <p class="meta">{{ g.text }}</p>
+    <ul class="material-grid">
+      {% for e in g.eintraege %}
+      <li class="material-card{% if e.quer %} is-quer{% endif %}">
+        {% if e.vorschau %}
+        <a href="{{ e.dateien[0].url }}" class="material-thumb" target="_blank" rel="noopener">
+          <img src="{{ e.vorschau }}" alt="Vorschau: {{ e.titel }}" loading="lazy" decoding="async">
+        </a>
+        {% endif %}
+        <div class="material-body">
+          <strong>{{ e.titel }}</strong>
+          <span>{{ e.text }}</span>
+          <div class="material-files">
+            {% for d in e.dateien %}
+            <a href="{{ d.url }}" download class="material-dl">&#8595; {{ d.label }} <small>{{ d.art }}, {{ d.groesse }}</small></a>
+            {% endfor %}
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+
+  <section id="drucken">
+    <h2>Tipps zum Drucken und Verteilen</h2>
+    <dl class="support-list">
+      <dt>In Originalgröße drucken</dt>
+      <dd>Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, nicht „An Seite anpassen“. Dann passen die QR-Codes und die
+        Schnittmarken.</dd>
+      <dt>Flyer am Heimdrucker</dt>
+      <dd>„4 auf A4“ beidseitig drucken, Wenden an der langen Kante, danach an den Schnittmarken schneiden. Im Copyshop
+        lassen sich die einzelnen A5- und A6-Dateien direkt verwenden. Die Dateien haben keinen Beschnitt; ein schmaler weißer
+        Rand beim Drucken ist normal.</dd>
+      <dt>V.i.S.d.P.</dt>
+      <dd>Wer Plakate oder Flyer in der Öffentlichkeit verteilt, sollte auf der freien Zeile eintragen, wer für die
+        Verbreitung verantwortlich ist (Name und Anschrift).</dd>
+      <dt>Wo aufhängen?</dt>
+      <dd>Schwarze Bretter, Pinnwände und Aushangflächen – mit Erlaubnis der Hausverwaltung oder des Vereins.
+        Wildes Plakatieren an Laternen, Wänden und Stromkästen ist in den meisten Städten nicht erlaubt.</dd>
+      <dt>Nutzung</dt>
+      <dd>Du darfst alles frei ausdrucken, verteilen und teilen. Bitte verändere die Inhalte nicht. Für eigene Fassungen
+        (andere Sprache, eigene Stadt) <a href="/kontakt">melde dich</a>.</dd>
+    </dl>
+  </section>
+
+  {% if donate_url %}
+  <p class="support-cta">Druck und Papier zahlst du selbst – den Server dahinter tragen Spenden.
+    <a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer">&#9829; Den Betrieb mitfinanzieren</a></p>
+  {% endif %}
+</article>
+{% endblock %}

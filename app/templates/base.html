@@ -32,6 +32,7 @@
   {% block head_extra %}{% endblock %}
   <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
   <link rel="stylesheet" href="/static/layout.css?v={{ static_v }}">
+  <link rel="stylesheet" href="/static/support.css?v={{ static_v }}">
   <script>
     function getCsrfToken(){
       return document.cookie.split("; ").find(r=>r.startsWith("csrf_token="))?.split("=")[1]||"";
@@ -81,8 +82,10 @@
       {% set so = social() %}
       {% set about = [("/methodik", "Methodik"), ("/presse", "Presse"), ("/kontakt", "Kontakt")] %}
       {% if source_repo_url() %}{% set about = about + [(source_repo_url(), "Quellcode", "ext")] %}{% endif %}
-      {% set about = about + [("/changelog", "Changelog"), ("/unterstuetzen", "Unterstützen"),
-        ("/in-eigener-sache", "In eigener Sache"), ("", "Mitmachen", "head"), ("/widerstand", "Demo-Termine")] %}
+      {% set about = about + [("/changelog", "Changelog"), ("/in-eigener-sache", "In eigener Sache"),
+        ("", "Mitmachen", "head"), ("/unterstuetzen", "Unterstützen"), ("/material", "Flyer & Plakate"),
+        ("/widerstand", "Demo-Termine")] %}
+      {% if donate_url %}{% set about = about + [(donate_url, "Spenden", "ext")] %}{% endif %}
       {% set fns = namespace(items=[]) %}
       {% for key, label in [("mastodon", "Mastodon"), ("instagram", "Instagram"), ("bluesky", "Bluesky"), ("x", "X")] %}
         {% if so[key] %}{% set fns.items = fns.items + [(so[key], label, "me")] %}{% endif %}
@@ -102,7 +105,7 @@
           ("/kommunen", "Kommunen"), ("/anfragen", "Anfragen"), ("/programme", "Programme")]},
         {"label": "Einordnung", "match": ["/faktenchecks", "/narrative", "/reaktionen", "/blog"], "items": [
           ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks"), ("/reaktionen", "Reaktionen"), ("/blog", "Blog")]},
-        {"label": "Über", "match": ["/methodik", "/presse", "/kontakt", "/changelog", "/unterstuetzen", "/in-eigener-sache", "/widerstand"], "items": about},
+        {"label": "Über", "match": ["/methodik", "/presse", "/kontakt", "/changelog", "/unterstuetzen", "/material", "/in-eigener-sache", "/widerstand"], "items": about},
       ] %}
       {% if newsletter_on() %}
         {% set nav_groups = nav_groups + [{"label": "Newsletter", "match": ["/newsletter"], "cls": "nav-nl", "items": [("/newsletter", "Newsletter")]}] %}
@@ -111,6 +114,7 @@
       <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
       <nav class="nav" aria-label="Hauptnavigation">
         <div class="nav-quick">
+          <a href="/unterstuetzen" class="nav-quick-support">&#9829; Unterstützen</a>
           {% if leaks().on %}<a href="/hinweis" class="nav-quick-leak">&#128274; Hinweis geben</a>{% endif %}
           {% if newsletter_on() %}<a href="/newsletter" class="nav-quick-nl">Newsletter</a>{% endif %}
         </div>
@@ -141,6 +145,7 @@
       <form class="nav-search" action="/search" method="get" role="search">
         <input type="search" name="q" placeholder="Suche" aria-label="Suche" minlength="2">
       </form>
+      <a href="/unterstuetzen" class="header-support{% if path in ('/unterstuetzen', '/material') %} is-active{% endif %}" title="Den AfD-Monitor unterstützen: spenden, Flyer verteilen, mitmachen" aria-label="Unterstützen">&#9829;<span class="support-label"> Unterstützen</span></a>
       {% if leaks().on %}<a href="/hinweis" class="leak-btn header-leak" title="Anonym Hinweise und Dokumente schicken (GlobaLeaks)" aria-label="Hinweis geben">&#128274;<span class="leak-label"> Hinweis geben</span></a>{% endif %}
     </div>
   </header>
@@ -177,6 +182,12 @@
   {% endblock %}
 
   <footer>
+    <p class="footer-support">
+      <strong>&#9829; Unabhängig und werbefrei – dank Menschen wie dir.</strong>
+      <a href="/unterstuetzen">Unterstützen</a>
+      <a href="/material">Flyer &amp; Plakate</a>
+      {% if donate_url %}<a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer">Spenden</a>{% endif %}
+    </p>
     <div class="footer-links">
       <a href="/impressum">Impressum</a>
       <a href="/datenschutz">Datenschutz</a>

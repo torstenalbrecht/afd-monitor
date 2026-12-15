@@ -1,33 +1,106 @@
 {% extends "base.html" %}
 {% block title %}Unterstützen — AfD-Monitor{% endblock %}
-{% block description %}So kannst du den AfD-Monitor unterstützen: Kanäle und Fehler melden, mitentwickeln, den Monitor bekannt machen oder den Betrieb mit einer Spende sichern.{% endblock %}
+{% block description %}So kannst du den AfD-Monitor unterstützen: spenden, Flyer und Plakate verteilen, Kanäle und Fehler melden oder mitentwickeln.{% endblock %}
 {% block content %}
 {% set repo = source_repo_url() %}{% set so = social() %}
 <article class="legal-page statement-page support-page">
   <h1>Unterstützen</h1>
   <p class="lead">Der AfD-Monitor ist ein unabhängiges, werbefreies Projekt. Er lebt davon, dass Menschen Hinweise geben,
-    ihn weitererzählen und den Betrieb mittragen. Drei Wege, wie du helfen kannst:</p>
+    ihn weitererzählen und den Betrieb mittragen.</p>
 
+  <p class="support-hero">
+    <a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer" class="support-button">&#9829; Jetzt spenden</a>
+    <a href="/material" class="support-button is-ghost">&#8595; Flyer &amp; Plakate herunterladen</a>
+  </p>
+
+  <p>Drei Wege, wie du helfen kannst:</p>
   <nav class="support-tiles" aria-label="Wege der Unterstützung">
-    <a href="#weiterentwickeln" class="support-tile">
-      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-      <strong>Weiterentwickeln</strong>
-      <span>Quellen vorschlagen, Fehler melden, mitprogrammieren</span>
-    </a>
-    <a href="#verbreiten" class="support-tile">
-      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>
-      <strong>Verbreiten</strong>
-      <span>Teilen, verlinken, Plakat aufhängen</span>
-    </a>
     <a href="#finanzieren" class="support-tile">
       <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
            stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
       <strong>Finanzieren</strong>
       <span>Server, Auswertung und Weiterentwicklung sichern</span>
     </a>
+    <a href="#verbreiten" class="support-tile">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>
+      <strong>Verbreiten</strong>
+      <span>Flyer verteilen, Plakat aufhängen, teilen, verlinken</span>
+    </a>
+    <a href="#weiterentwickeln" class="support-tile">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <strong>Weiterentwickeln</strong>
+      <span>Quellen vorschlagen, Fehler melden, mitprogrammieren</span>
+    </a>
   </nav>
+
+  <section id="finanzieren">
+    <h2>Finanzieren</h2>
+    <p>Der Monitor läuft rund um die Uhr. Das kostet laufend Geld:</p>
+    <ul>
+      <li><strong>Server</strong> für Datensammlung, Datenbank und Website</li>
+      <li><strong>Sprachmodelle</strong> für die Vorprüfung neuer Beiträge und die tägliche Presseschau</li>
+      <li><strong>Mailserver</strong> für den Newsletter, dazu Domain und Backups</li>
+      <li><strong>Arbeitszeit</strong> für Betrieb, Korrekturen und neue Auswertungen</li>
+    </ul>
+    <p>Es gibt keine Werbung und kein Tracking, und das soll so bleiben. Jede Spende hilft, den Betrieb zu sichern und
+      den Monitor auszubauen – auch kleine Beträge, gerade regelmäßig.</p>
+    <p class="support-cta">
+      <a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer" class="support-button">&#9829; Jetzt spenden</a>
+    </p>
+    <p class="meta">Die Spende wird über Whydonate abgewickelt; dort gelten deren Bedingungen und Datenschutzhinweise.
+      Der AfD-Monitor ist kein gemeinnütziger Verein. Spendenquittungen können wir deshalb nicht ausstellen.</p>
+    <p class="meta">Für Stiftungen und Förderer: Beschreibung, Zahlen und Arbeitsweise stehen auf der
+      <a href="/presse">Presseseite</a> und in der <a href="/methodik">Methodik</a>. Für ein Gespräch erreichst du uns
+      über die <a href="/kontakt">Kontaktseite</a>.</p>
+  </section>
+
+  <section id="verbreiten">
+    <h2>Verbreiten</h2>
+    {% if material %}
+    <ul class="support-material">
+      {% for m in material %}
+      <li><a href="/material#{{ m.key }}"><img src="{{ m.vorschau }}" alt="" loading="lazy" decoding="async"><span>{{ m.titel }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <dl class="support-list">
+      <dt>Flyer verteilen, Plakat aushängen</dt>
+      <dd>Flyer in A5 und A6, Plakate in A4 bis A6 und ein Plakat mit Abreißzetteln – für Infostand, Briefkasten,
+        Schwarzes Brett in Uni, Stadtteilzentrum, Verein oder Betrieb. Alles als PDF, auch zum Selbstdrucken mehrerer
+        Flyer auf einem A4-Bogen: <a href="/material">Flyer &amp; Plakate herunterladen</a>.</dd>
+
+      <dt>Antwortbilder</dt>
+      <dd>„Hinschauen. Protokollieren. Widerstand.“ – Bilder für Antworten unter Beiträgen der AfD, hell und dunkel,
+        <a href="/material#bilder">quadratisch und im Querformat</a>.</dd>
+
+      {% if newsletter_on() %}
+      <dt>Newsletter</dt>
+      <dd><a href="/newsletter">Tagesbericht oder Wochenbericht per Mail bestellen</a> – und an Menschen weiterleiten,
+        die sich dafür interessieren.</dd>
+      {% endif %}
+
+      {% if so.mastodon or so.instagram or so.bluesky or so.x %}
+      <dt>Folgen und teilen</dt>
+      <dd>
+        {% if so.mastodon %}<a href="{{ so.mastodon | safe_href }}" target="_blank" rel="me noopener noreferrer">Mastodon</a>{% endif %}
+        {% if so.instagram %}{% if so.mastodon %} · {% endif %}<a href="{{ so.instagram | safe_href }}" target="_blank" rel="me noopener noreferrer">Instagram</a>{% endif %}
+        {% if so.bluesky %}{% if so.mastodon or so.instagram %} · {% endif %}<a href="{{ so.bluesky | safe_href }}" target="_blank" rel="me noopener noreferrer">Bluesky</a>{% endif %}
+        {% if so.x %}{% if so.mastodon or so.instagram or so.bluesky %} · {% endif %}<a href="{{ so.x | safe_href }}" target="_blank" rel="me noopener noreferrer">X</a>{% endif %}
+        – jeder geteilte Beitrag bringt den Monitor zu Menschen, die ihn noch nicht kennen.
+      </dd>
+      {% endif %}
+
+      <dt>Seiten teilen</dt>
+      <dd>Die Seiten für <a href="/bundesland">dein Bundesland</a>, für <a href="/thema">einzelne Themen</a> und die
+        tägliche Presseschau eignen sich gut zum Teilen; sie bringen beim Teilen ein eigenes Vorschaubild mit.</dd>
+
+      <dt>Verlinken</dt>
+      <dd>Ein Link auf deiner Website, im Newsletter deines Bündnisses oder in deiner Linksammlung hilft, dass der
+        Monitor gefunden wird. Textbausteine, Grafiken und Zahlen stehen auf der <a href="/presse">Presseseite</a>.</dd>
+    </dl>
+  </section>
 
   <section id="weiterentwickeln">
     <h2>Weiterentwickeln</h2>
@@ -55,62 +128,6 @@
       <dd>Recherche, Datenjournalismus, Sprachmodelle, Gestaltung, Recht: Wenn du dich in einem dieser Bereiche auskennst
         und mithelfen möchtest, <a href="/kontakt">melde dich</a>.</dd>
     </dl>
-  </section>
-
-  <section id="verbreiten">
-    <h2>Verbreiten</h2>
-    <dl class="support-list">
-      {% if newsletter_on() %}
-      <dt>Newsletter</dt>
-      <dd><a href="/newsletter">Tagesbericht oder Wochenbericht per Mail bestellen</a> – und an Menschen weiterleiten,
-        die sich dafür interessieren.</dd>
-      {% endif %}
-
-      {% if so.mastodon or so.instagram or so.bluesky or so.x %}
-      <dt>Folgen und teilen</dt>
-      <dd>
-        {% if so.mastodon %}<a href="{{ so.mastodon | safe_href }}" target="_blank" rel="me noopener noreferrer">Mastodon</a>{% endif %}
-        {% if so.instagram %}{% if so.mastodon %} · {% endif %}<a href="{{ so.instagram | safe_href }}" target="_blank" rel="me noopener noreferrer">Instagram</a>{% endif %}
-        {% if so.bluesky %}{% if so.mastodon or so.instagram %} · {% endif %}<a href="{{ so.bluesky | safe_href }}" target="_blank" rel="me noopener noreferrer">Bluesky</a>{% endif %}
-        {% if so.x %}{% if so.mastodon or so.instagram or so.bluesky %} · {% endif %}<a href="{{ so.x | safe_href }}" target="_blank" rel="me noopener noreferrer">X</a>{% endif %}
-        – jeder geteilte Beitrag bringt den Monitor zu Menschen, die ihn noch nicht kennen.
-      </dd>
-      {% endif %}
-
-      <dt>Seiten teilen</dt>
-      <dd>Die Seiten für <a href="/bundesland">dein Bundesland</a>, für <a href="/thema">einzelne Themen</a> und die
-        tägliche Presseschau eignen sich gut zum Teilen; sie bringen beim Teilen ein eigenes Vorschaubild mit.</dd>
-
-      <dt>Plakat aushängen</dt>
-      <dd>Ein DIN-A4-Plakat für Schwarze Bretter in Uni, Stadtteilzentrum, Verein oder Betrieb – mit QR-Code und
-        Abreißzetteln.{% if plakat %} <a href="/static/plakat-a4.pdf" download>Plakat herunterladen (PDF)</a>{% else %}
-        Schreib uns über die <a href="/kontakt">Kontaktseite</a>, wir schicken dir die Druckvorlage.{% endif %}</dd>
-
-      <dt>Verlinken</dt>
-      <dd>Ein Link auf deiner Website, im Newsletter deines Bündnisses oder in deiner Linksammlung hilft, dass der
-        Monitor gefunden wird. Textbausteine, Grafiken und Zahlen stehen auf der <a href="/presse">Presseseite</a>.</dd>
-    </dl>
-  </section>
-
-  <section id="finanzieren">
-    <h2>Finanzieren</h2>
-    <p>Der Monitor läuft rund um die Uhr. Das kostet laufend Geld:</p>
-    <ul>
-      <li><strong>Server</strong> für Datensammlung, Datenbank und Website</li>
-      <li><strong>Sprachmodelle</strong> für die Vorprüfung neuer Beiträge und die tägliche Presseschau</li>
-      <li><strong>Mailserver</strong> für den Newsletter, dazu Domain und Backups</li>
-      <li><strong>Arbeitszeit</strong> für Betrieb, Korrekturen und neue Auswertungen</li>
-    </ul>
-    <p>Es gibt keine Werbung und kein Tracking, und das soll so bleiben. Jede Spende hilft, den Betrieb zu sichern und
-      den Monitor auszubauen – auch kleine Beträge, gerade regelmäßig.</p>
-    <p class="support-cta">
-      <a href="{{ donate_url | safe_href }}" target="_blank" rel="noopener noreferrer" class="support-button">&#9829; Jetzt spenden</a>
-    </p>
-    <p class="meta">Die Spende wird über Whydonate abgewickelt; dort gelten deren Bedingungen und Datenschutzhinweise.
-      Der AfD-Monitor ist kein gemeinnütziger Verein. Spendenquittungen können wir deshalb nicht ausstellen.</p>
-    <p class="meta">Für Stiftungen und Förderer: Beschreibung, Zahlen und Arbeitsweise stehen auf der
-      <a href="/presse">Presseseite</a> und in der <a href="/methodik">Methodik</a>. Für ein Gespräch erreichst du uns
-      über die <a href="/kontakt">Kontaktseite</a>.</p>
   </section>
 </article>
 {% endblock %}

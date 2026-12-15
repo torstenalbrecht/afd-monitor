@@ -15,8 +15,8 @@ def test_unterstuetzen_page():
     for anchor in ('id="weiterentwickeln"', 'id="verbreiten"', 'id="finanzieren"'):
         assert anchor in html
     assert main.DONATE_URL in html and "Jetzt spenden" in html
-    assert 'href="/unterstuetzen"' in html                      # Menü „Über AfD-Monitor“
+    assert 'href="/unterstuetzen"' in html                      # Kopfzeile, Menü, Fußzeile
+    assert 'href="/material"' in html
     assert "Spendenquittungen" in html
-    plakat = os.path.isfile(os.path.join(os.path.dirname(main.__file__), "static", "plakat-a4.pdf"))
-    assert ("plakat-a4.pdf" in html) == plakat
     assert "Allow: /unterstuetzen" in c.get("/robots.txt").text
+    assert "Allow: /material" in c.get("/robots.txt").text
