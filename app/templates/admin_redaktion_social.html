@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Social-Post — Redaktion{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+{% include "partials/redaktion_style.html" %}
+<a href="/admin/redaktion" class="back">&larr; Redaktion</a>
+<h1>Social-Post</h1>
+<p class="meta">Posts entstehen nur aus einer <strong>veröffentlichten</strong> bundesweiten Presseschau und gehen erst raus,
+  wenn du sie hier abschickst. Text, Bild und Alternativtext kannst du vorher ändern.</p>
+
+{% if ergebnis %}
+  {% for p, (ok, msg) in ergebnis.items() %}
+    <p class="{{ 'red-ok' if ok else 'red-err' }}">{% if p %}<strong>{{ p | capitalize }}:</strong> {% endif %}{{ msg }}</p>
+  {% endfor %}
+{% endif %}
+
+{% if not tag %}
+  <p class="empty">Noch keine veröffentlichte bundesweite Presseschau. Erst unter <a href="/admin/redaktion">Redaktion</a>
+    veröffentlichen.</p>
+{% else %}
+<form method="get" action="/admin/redaktion/social" class="red-field">
+  <label for="datum">Presseschau</label>
+  <select id="datum" name="datum" onchange="this.form.submit()">
+    {% for d in tage %}<option value="{{ d.isoformat() }}" {% if d == tag %}selected{% endif %}>{{ d.strftime("%d.%m.%Y") }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit">wählen</button></noscript>
+</form>
+
+<form method="post" action="/admin/redaktion/social">
+  <input type="hidden" name="datum" value="{{ tag.isoformat() }}">
+  {% for p, lim in limits.items() %}
+  <div class="red-field">
+    <label for="text_{{ p }}">
+      <input type="checkbox" name="plattform" value="{{ p }}"
+        {% if not eingerichtet.get(p) %}disabled{% elif p not in state %}checked{% endif %}>
+      {{ p | capitalize }}
+      {% if not eingerichtet.get(p) %}<span class="meta">– nicht eingerichtet (Zugangsdaten in der .env)</span>
+      {% elif p in state %}<span class="meta">– zu diesem Tag schon gepostet am {{ state[p].zeit[:16] | replace("T", " ") }} UTC; Haken setzen, um erneut zu posten</span>{% endif %}
+    </label>
+    <textarea id="text_{{ p }}" name="text_{{ p }}" rows="8" data-max="{{ lim }}">{{ texte.get(p, "") }}</textarea>
+    <span class="red-count" data-for="text_{{ p }}"></span>
+  </div>
+  {% endfor %}
+
+  <div class="red-field">
+    <label><input type="checkbox" name="bild" value="1" checked> Statistik-Bild anhängen</label>
+    <img src="/admin/redaktion/social/karte.png" alt="" style="max-width:100%;width:600px;border:1px solid var(--border);border-radius:8px;" onerror="this.style.display='none'">
+  </div>
+  <div class="red-field">
+    <label for="alt">Alternativtext zum Bild</label>
+    <textarea id="alt" name="alt" rows="4">{{ alt }}</textarea>
+  </div>
+  <div class="red-actions">
+    <button type="submit" class="red-primary" onclick="return confirm('Jetzt auf den ausgewählten Plattformen posten?')">Jetzt posten</button>
+  </div>
+</form>
+<p class="meta">Für Instagram und X: Text oben kopieren und das Bild über Rechtsklick speichern.</p>
+<script>
+  document.querySelectorAll(".red-count").forEach(function (c) {
+    var t = document.getElementById(c.dataset.for), max = +t.dataset.max;
+    function upd() { var n = [...t.value].length; c.textContent = n + " / " + max + " Zeichen"; c.classList.toggle("zu-lang", n > max); }
+    t.addEventListener("input", upd); upd();
+  });
+</script>
+{% endif %}
+{% endblock %}

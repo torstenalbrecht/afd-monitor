@@ -55,6 +55,11 @@ class DailySummary(Base):
     total_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)   # alle Beitraege des Zeitraums
     summary_text: Mapped[str] = mapped_column(Text)
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    # Redaktion (app/redaktion.py): neue Presseschauen sind Entwuerfe, oeffentlich erst nach Freigabe
+    entwurf: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    ki_hinweis: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")   # Altbestand: ungeprueft veroeffentlicht
+    veroeffentlicht_am: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    bearbeitet_am: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     items: Mapped[List["SummaryItem"]] = relationship(back_populates="summary")
 
 
@@ -476,3 +481,18 @@ class NewsletterIssue(Base):
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     recipients: Mapped[int] = mapped_column(Integer, default=0)
     failed: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ── Presseschau-Entwuerfe sind oeffentlich unsichtbar ────────────────────────
+# Jede ORM-Abfrage auf DailySummary sieht nur freigegebene Presseschauen (entwurf = false).
+# Wer Entwuerfe braucht (Redaktion, Generator, Reparatur, Blog-Agent), setzt execution_options(entwuerfe=True).
+from sqlalchemy import event as _event                      # noqa: E402
+from sqlalchemy.orm import Session as _Session, with_loader_criteria as _with_loader_criteria  # noqa: E402
+
+
+@_event.listens_for(_Session, "do_orm_execute")
+def _nur_freigegebene_presseschau(state):
+    if (state.is_select and not state.is_column_load and not state.is_relationship_load
+            and not state.execution_options.get("entwuerfe", False)):
+        state.statement = state.statement.options(
+            _with_loader_criteria(DailySummary, DailySummary.entwurf.is_(False), include_aliases=True))

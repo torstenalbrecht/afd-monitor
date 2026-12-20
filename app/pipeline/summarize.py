@@ -152,7 +152,7 @@ def generate_daily_summaries(
                 exists = db.scalar(select(DailySummary.id).where(
                     DailySummary.summary_date == day,
                     DailySummary.bundesland.is_(None) if land is None else DailySummary.bundesland == land,
-                ).limit(1))
+                ).limit(1).execution_options(entwuerfe=True))
                 if exists:
                     continue
             groups = group_duplicates(day_posts)
@@ -196,6 +196,7 @@ def generate_daily_summaries(
             post_count=len(scope["covered"]),
             total_count=scope["total"],
             summary_text=text,
+            entwurf=True,              # erst nach Freigabe unter /admin/redaktion oeffentlich
         )
         db.add(summary)
         db.flush()

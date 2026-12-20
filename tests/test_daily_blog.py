@@ -81,11 +81,11 @@ def test_run_dry_run_and_draft_by_default(db, monkeypatch, tmp_path):
     body = "## Lage\n\nAm Tag erschienen 12 Beitraege. " + "Das ist ein ausfuehrlicher Absatz. " * 25
     _fake_llm(monkeypatch, json.dumps({"title": "Tagesbericht 13.10.", "excerpt": "Kurz.", "body_md": body}))
     dry = B.run(db, DAY, dry_run=True)
-    assert dry["status"] == "published" and not list(tmp_path.iterdir())   # Trockenlauf schreibt nichts
+    assert dry["status"] == "draft" and not list(tmp_path.iterdir())   # Trockenlauf schreibt nichts
     res = B.run(db, DAY)
-    assert res["status"] == "published"
-    text = (tmp_path / f"{DAY}-afd-monitor-tagesbericht.md").read_text()
-    assert text.startswith("---\ntitle: Tagesbericht 13.10.\n") and "tags: [afd-monitor]" in text and "Art. 50" in text
+    assert res["status"] == "draft"                                    # immer nur Entwurf, auch mit BLOG_AUTO_PUBLISH
+    text = next(tmp_path.rglob(f"{DAY}-afd-monitor-tagesbericht.md")).read_text()
+    assert text.startswith("---\ntitle: Tagesbericht 13.10.\n") and "tags: [afd-monitor]" in text and "Art. 50" not in text
     assert B.run(db, DAY)["status"] == "uebersprungen"                       # nur ein Beitrag pro Tag
 
 

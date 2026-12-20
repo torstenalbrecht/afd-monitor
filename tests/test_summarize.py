@@ -219,7 +219,7 @@ def test_direct_first_then_batch_and_incomplete_raises(db, monkeypatch):
         S.generate_daily_summaries(db, bundeslaender=[None, "BY"])
     assert len(direct_calls) == 2 and len(batch_calls) == 1          # nur der Rest geht in den Batch
     from app import models as m
-    assert db.query(m.DailySummary).count() == 1                      # was klappte, ist gespeichert
+    assert db.query(m.DailySummary).execution_options(entwuerfe=True).count() == 1   # was klappte, ist gespeichert (als Entwurf)
 
 
 def test_ollama_still_uses_submit_and_wait(db, fake_llm, monkeypatch):

@@ -13,12 +13,15 @@
 
 <div class="summary-text">{{ summary_html }}</div>
 
+{% if summary.ki_hinweis %}
+{# Nur Presseschauen ohne Einzelpruefung: Altbestand vor der Umstellung oder ungeprueft freigegebene Laender-Fassungen #}
 <div class="ki-hinweis">
   <strong>KI-generierter Inhalt:</strong> Diese Zusammenfassung wurde automatisch
   mit Anthropic Claude (Haiku) aus öffentlichen Social-Media-Beiträgen erstellt.
   Sie wurde nicht redaktionell geprüft und gibt nicht die Meinung der Redaktion wieder.
   Gemäß EU AI Act Art. 50 als KI-generiert gekennzeichnet.
 </div>
+{% endif %}
 
 {% set sb_id = "ps" %}{% include "partials/support_box.html" %}
 

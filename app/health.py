@@ -171,7 +171,7 @@ def _stage_for_posts(db: Session, now: datetime) -> list:
 def _job_last(db: Session, key: str):
     from app import models as m
     q = {
-        "summary": select(func.max(m.DailySummary.generated_at)),
+        "summary": select(func.max(m.DailySummary.generated_at)).execution_options(entwuerfe=True),
         "channel_stats": select(func.max(m.ChannelStat.recorded_at)),
         "youtube": select(func.max(m.YoutubeVideo.collected_at)),
     }

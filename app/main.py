@@ -1221,7 +1221,7 @@ def og_summary(summary_date: date, bundesland: str = None):
     if not s:
         raise HTTPException(404)
     where = f" · {bundesland}" if bundesland else ""
-    return _png(og.render(f"Presseschau vom {summary_date:%d.%m.%Y}{where}", "KI-gestützte Tagesauswertung",
+    return _png(og.render(f"Presseschau vom {summary_date:%d.%m.%Y}{where}", "Tagesauswertung",
                           og.fmt(s.total_count or s.post_count or 0),
                           "Beiträge ausgewertet" if s.total_count else "ausgewertete Beiträge"))
 
@@ -2298,113 +2298,11 @@ async def admin_persons_edit_post(
     return RedirectResponse("/admin/persons", status_code=303)
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# SOCIAL DRAFT
-# ═══════════════════════════════════════════════════════════════════════════════
-
-@app.get("/admin/social-draft", response_class=HTMLResponse)
-def admin_social_draft(request: Request, datum: str = ""):
-    from app.models import DailySummary
-    from datetime import date, timedelta
-    db = get_db()
-    try:
-        target = date.today() - timedelta(days=1)
-        if datum:
-            try: target = date.fromisoformat(datum)
-            except ValueError: pass
-        summary = db.scalars(
-            select(DailySummary)
-            .where(DailySummary.summary_date == target)
-            .where(DailySummary.bundesland.is_(None))
-        ).first()
-        dates = []
-        for i in range(7):
-            d = date.today() - timedelta(days=i)
-            if db.scalars(select(DailySummary)
-                          .where(DailySummary.summary_date == d)
-                          .where(DailySummary.bundesland.is_(None))).first():
-                dates.append(d)
-    finally:
-        db.close()
-    HASHTAGS = "#AfD #Monitoring #Demokratie #Journalismus"
-    KI_LABEL  = "🤖 KI-generiert (Anthropic Claude) gemäß EU AI Act Art. 50"
-    mastodon_text = bluesky_text = x_text = ig_text = ""
-    if summary:
-        from datetime import timedelta as td
-        t = summary.summary_date
-        header = (
-            f"AfD-Monitor {date.today().strftime('%d.%m.%Y')}\n\n"
-            f"Presseschau: AfD und ihr Umfeld "
-            f"({(t - td(days=1)).strftime('%-d.')}\u2013"
-            f"{t.strftime('%-d. %B %Y')})\n\n"
-        )
-        for max_len, attr in [(480,"mastodon"),(295,"bluesky"),(280,"x"),(2200,"ig")]:
-            ht = "#AfD #Monitoring" if attr == "x" else HASHTAGS
-            footer = f"\n\n{KI_LABEL}\n{ht}\nhttps://afd-monitor.de"
-            body_max = max_len - len(header) - len(footer) - 3
-            body = summary.summary_text[:body_max] + "\u2026" if len(summary.summary_text) > body_max else summary.summary_text
-            text = header + body + footer
-            if attr == "mastodon": mastodon_text = text
-            elif attr == "bluesky": bluesky_text = text
-            elif attr == "x": x_text = text
-            else: ig_text = text
-    return templates.TemplateResponse(request, "admin_social_draft.html", {
-        "summary": summary, "target": target, "dates": dates,
-        "mastodon_text": mastodon_text, "bluesky_text": bluesky_text,
-        "x_text": x_text, "ig_text": ig_text,
-    })
-
-
-@app.post("/admin/social-draft/post")
-async def admin_social_post(
-    request: Request,
-    mastodon_text: str = Form(default=""),
-    bluesky_text:  str = Form(default=""),
-    post_mastodon: str = Form(default=""),
-    post_bluesky:  str = Form(default=""),
-):
-    from app.config import get_settings
-    settings = get_settings()
-    results = []
-    if post_mastodon and mastodon_text.strip():
-        try:
-            from mastodon import Mastodon
-            m = Mastodon(api_base_url=settings.mastodon_api_base_url,
-                         access_token=settings.mastodon_access_token)
-            m.status_post(mastodon_text.strip()[:480])
-            results.append("\u2705 Mastodon: gepostet")
-        except Exception as exc:
-            results.append(f"\u274c Mastodon: {exc}")
-    if post_bluesky and bluesky_text.strip():
-        try:
-            import httpx as _httpx
-            from datetime import datetime as _dt
-            resp = _httpx.post("https://bsky.social/xrpc/com.atproto.server.createSession",
-                json={"identifier": settings.bluesky_handle,
-                      "password": settings.bluesky_app_password})
-            resp.raise_for_status()
-            session = resp.json()
-            _httpx.post("https://bsky.social/xrpc/com.atproto.repo.createRecord",
-                headers={"Authorization": f"Bearer {session['accessJwt']}"},
-                json={"repo": session["did"], "collection": "app.bsky.feed.post",
-                      "record": {"$type": "app.bsky.feed.post",
-                                 "text": bluesky_text.strip()[:295],
-                                 "createdAt": _dt.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                 "langs": ["de"]}}).raise_for_status()
-            results.append("\u2705 Bluesky: gepostet")
-        except Exception as exc:
-            results.append(f"\u274c Bluesky: {exc}")
-    if not post_mastodon and not post_bluesky:
-        results.append("\u26a0\ufe0f Keine Plattform ausgewaehlt")
-    return templates.TemplateResponse(request, "admin_social_draft.html", {
-        "summary": None, "target": None, "dates": [],
-        "mastodon_text": mastodon_text, "bluesky_text": bluesky_text,
-        "x_text": "", "ig_text": "", "results": results,
-    })
-
 
 from app import spenden as _spenden  # noqa: E402
 app.include_router(_spenden.init(templates))
+from app import redaktion as _redaktion  # noqa: E402
+app.include_router(_redaktion.init(templates))
 from app import archiv_page as _archiv_page  # noqa: E402
 app.include_router(_archiv_page.init(templates))
 from app import security_txt as _security_txt  # noqa: E402
@@ -2455,7 +2353,7 @@ def feed_presseschau(bundesland: str = ""):
 <rss version="2.0"><channel>
   <title>AfD-Monitor Presseschau{bl_label}</title>
   <link>{base}</link>
-  <description>Tägliche KI-gestützte Auswertung öffentlicher AfD-Kanäle.</description>
+  <description>Tägliche Presseschau zu öffentlichen AfD-Kanälen.</description>
   <language>de</language><ttl>240</ttl>
 {items}</channel></rss>'''
     return Response(content=xml, media_type="application/rss+xml; charset=utf-8")

@@ -4,12 +4,12 @@ Ablauf (jeder Schritt einzeln pruefbar):
 1. collect_facts   -- deterministisch aus der Datenbank, KEINE KI. Das Ergebnis ist die einzige Wissensquelle des Modells.
 2. generate        -- das Modell schreibt Titel, Anreisser und Text als JSON, nur auf Basis der Fakten.
 3. validate        -- Code prueft den Text: erfundene Zahlen, fremde Links, Laenge, verbotene Formulierungen.
-4. publish         -- Entwurf (Standard) oder veroeffentlicht (nur wenn BLOG_AUTO_PUBLISH=true UND keine Pruefung angeschlagen hat).
+4. publish         -- immer als Entwurf; geprueft, bearbeitet und veroeffentlicht wird von Hand unter /admin/redaktion.
 
 Leitplanken:
 - Nur Kennzahlen und oeffentliche Kanaele, keine Einzelpersonen-Profile, keine Reply-Texte oder Handles von Nutzern.
 - Einstufungen ("rechtsextrem" o. ae.) nur, wenn sie in den Fakten als Quellenaussage stehen; sonst verboten.
-- Die KI-Kennzeichnung haengt der Code an, nicht das Modell.
+- Die Schlusszeile haengt der Code an, nicht das Modell.
 - Pro Tag hoechstens ein Beitrag (AppState-Schluessel blog:<datum>).
 
 Aufruf:
@@ -32,9 +32,6 @@ from app.textclean import html_to_text
 
 logger = logging.getLogger(__name__)
 
-KI_LABEL = ("*Dieser Beitrag wurde mit Hilfe von KI (Anthropic Claude) aus den automatisch erhobenen Tagesdaten "
-            "des AfD-Monitors erstellt und von einer Person freigegeben oder automatisch geprueft "
-            "(Kennzeichnung gemäß EU AI Act Art. 50).*")
 MIN_BODY, MAX_BODY = 600, 9000
 FORBIDDEN = re.compile(r"\b(rechtsextrem\w*|faschist\w*|nazi\w*|verfassungsfeindlich\w*)\b", re.I)
 
@@ -125,7 +122,7 @@ def collect_facts(db: Session, day: date) -> dict:
     facts: dict = {"datum": day.isoformat(), "links": []}
 
     summary = db.scalars(select(DailySummary).where(DailySummary.summary_date == day)
-                         .where(DailySummary.bundesland.is_(None))).first()
+                         .where(DailySummary.bundesland.is_(None)).execution_options(entwuerfe=True)).first()
     facts["zusammenfassung"] = summary.summary_text if summary else None
     facts["beitraege_in_zusammenfassung"] = summary.post_count if summary else 0
 
@@ -320,11 +317,10 @@ def run(db: Session, day: Optional[date] = None, dry_run: bool = False, force: b
         url = f"{s.site_url.rstrip('/')}/summaries/{day.isoformat()}"
         post["body_md"] = SATIRE_LABEL.format(date=f"{day:%d.%m.%Y}", url=url) + "\n\n" + post["body_md"].strip()
         post["extra_tags"] = ["satire"]
-    post["body_md"] = post["body_md"].rstrip() + "\n\n---\n\n" + KI_LABEL + "\n\n" + monitor_footer()
+    post["body_md"] = post["body_md"].rstrip() + "\n\n---\n\n" + monitor_footer()
     post["day"] = day
     post["kind"] = kind
-    auto = s.blog_satire_auto_publish if satire else s.blog_auto_publish
-    status = "published" if (auto and not problems) else "draft"
+    status = "draft"   # nie automatisch live: Freigabe unter /admin/redaktion (Probleme stehen im Ergebnis)
     result = {"status": status, "probleme": problems, "titel": post["title"], "text": post["body_md"]}
     if dry_run:
         return result

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }} — Redaktion{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+{% include "partials/redaktion_style.html" %}
+<a href="/admin/redaktion" class="back">&larr; Redaktion</a>
+<h1>{{ labels.get(p.kind, "Beitrag") }} {{ p.day.strftime("%d.%m.%Y") }}</h1>
+<p class="meta">
+  {% if p.status == "published" %}veröffentlicht · <a href="/blog/{{ p.slug }}" target="_blank" rel="noopener">öffentliche Seite</a>
+  {% else %}<span class="red-badge">Entwurf</span> – öffentlich nicht sichtbar{% endif %}
+  · <a href="/admin/blog">alle Blogbeiträge</a>
+</p>
+
+{% if msg == "veroeffentlichen" %}<p class="red-ok">Veröffentlicht. Per Mail verschicken kannst du ihn unter <a href="/admin/blog">Blog</a> → „verschicken“.</p>
+{% elif msg == "speichern" %}<p class="red-ok">Gespeichert.</p>
+{% elif msg == "zurueckziehen" %}<p class="red-warn">Zurückgezogen – der Beitrag ist wieder ein Entwurf.</p>
+{% elif msg == "leer" %}<p class="red-err">Titel und Text dürfen nicht leer sein.</p>{% endif %}
+
+<p class="meta">Prüfe Zahlen, Links und Zuspitzungen im Kommentar. Mit dem Veröffentlichen übernimmst du die
+  redaktionelle Verantwortung für den Beitrag.</p>
+
+<form method="post" action="/admin/redaktion/blog/{{ p.slug }}">
+  <div class="red-field"><label for="title">Titel</label>
+    <input type="text" id="title" name="title" value="{{ p.title }}" maxlength="300" required></div>
+  <div class="red-field"><label for="excerpt">Anriss</label>
+    <textarea id="excerpt" name="excerpt" rows="2">{{ p.excerpt or "" }}</textarea></div>
+  <div class="red-grid">
+    <div>
+      <label for="body"><strong>Text (Markdown)</strong></label>
+      <textarea id="body" name="body" required>{{ p.body_md }}</textarea>
+    </div>
+    <div>
+      <strong>Vorschau</strong> <span class="meta">(Stand der letzten Speicherung)</span>
+      <div class="red-preview blog-body">{{ html }}</div>
+    </div>
+  </div>
+  <div class="red-actions">
+    <button type="submit" name="aktion" value="speichern">Speichern</button>
+    {% if p.status != "published" %}
+    <button type="submit" name="aktion" value="veroeffentlichen" class="red-primary">Speichern und veröffentlichen</button>
+    {% else %}
+    <button type="submit" name="aktion" value="zurueckziehen" class="red-danger"
+      onclick="return confirm('Beitrag zurückziehen? Er verschwindet aus dem Blog.')">Zurückziehen</button>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

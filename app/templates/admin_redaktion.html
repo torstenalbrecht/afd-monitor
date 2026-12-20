@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Redaktion — AfD-Monitor{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+{% include "partials/redaktion_style.html" %}
+<h1>Redaktion</h1>
+<p class="meta">Presseschau und Blog-Tagesbericht entstehen jeden Morgen als <strong>Entwurf</strong>. Öffentlich wird
+  nur, was du hier geprüft und veröffentlicht hast. Social-Posts gehen nur raus, wenn du sie unter
+  <a href="/admin/redaktion/social">Social</a> abschickst.</p>
+{% if msg.startswith("laender-") %}<p class="red-ok">{{ msg[8:] }} Länder-Presseschau(en) veröffentlicht.</p>{% endif %}
+
+<h2>Presseschau</h2>
+{% if not tage %}<p class="empty">In den letzten Tagen wurde keine Presseschau erzeugt.</p>{% endif %}
+{% for tag, liste in tage.items() %}
+  {% set offen = liste | selectattr("entwurf") | list %}
+  <h3>{{ tag.strftime("%d.%m.%Y") }}
+    <span class="meta">· {{ liste | length }} Fassungen, {{ offen | length }} Entwürfe</span></h3>
+  <table class="admin-table red-table">
+    <thead><tr><th>Bereich</th><th>Status</th><th class="num">Beiträge</th><th>erzeugt</th><th></th></tr></thead>
+    <tbody>
+    {% for s in liste %}
+      <tr class="{{ 'red-draft' if s.entwurf else '' }}">
+        <td>{{ land(s.bundesland) }}</td>
+        <td>{% if s.entwurf %}<span class="red-badge">Entwurf</span>{% else %}veröffentlicht{% if s.veroeffentlicht_am %} {{ s.veroeffentlicht_am.strftime("%d.%m. %H:%M") }}{% endif %}{% endif %}</td>
+        <td class="num">{{ s.total_count or s.post_count }}</td>
+        <td>{{ s.generated_at.strftime("%d.%m. %H:%M") if s.generated_at else "" }}</td>
+        <td><a href="/admin/redaktion/presseschau/{{ s.id }}">{{ "prüfen und veröffentlichen" if s.entwurf else "ansehen / bearbeiten" }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% set laender_offen = offen | selectattr("bundesland") | list %}
+  {% if laender_offen %}
+  <form method="post" action="/admin/redaktion/presseschau-tag/{{ tag.isoformat() }}" class="red-inline"
+        onsubmit="return confirm('{{ laender_offen | length }} Länder-Presseschauen ohne Einzelprüfung veröffentlichen? Sie erscheinen dann mit dem Hinweis „KI-generierter Inhalt“.')">
+    <button type="submit">Alle {{ laender_offen | length }} Länder-Entwürfe ungeprüft veröffentlichen (mit KI-Hinweis)</button>
+  </form>
+  {% endif %}
+{% endfor %}
+
+<h2>Blog</h2>
+{% if not blog %}<p class="empty">Keine Blogbeiträge in den letzten zwei Wochen.</p>{% else %}
+<table class="admin-table red-table">
+  <thead><tr><th>Tag</th><th>Titel</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for p in blog %}
+    <tr class="{{ 'red-draft' if p.status != 'published' else '' }}">
+      <td>{{ p.day.strftime("%d.%m.%Y") }}</td>
+      <td>{{ p.title }}</td>
+      <td>{% if p.status == "published" %}veröffentlicht{% else %}<span class="red-badge">Entwurf</span>{% endif %}</td>
+      <td><a href="/admin/redaktion/blog/{{ p.slug }}">{{ "prüfen und veröffentlichen" if p.status != "published" else "ansehen / bearbeiten" }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<p class="meta">Newsletter-Versand eines veröffentlichten Beitrags: <a href="/admin/blog">Blog</a> → „verschicken“.</p>
+
+<h2>Social</h2>
+{% if not social_tage %}<p class="empty">Noch keine veröffentlichte bundesweite Presseschau, zu der gepostet werden könnte.</p>{% else %}
+<ul class="red-list">
+  {% for tag, state in social_tage %}
+  <li><a href="/admin/redaktion/social?datum={{ tag.isoformat() }}">Presseschau {{ tag.strftime("%d.%m.%Y") }}</a> –
+    {% if state %}gepostet: {{ state.keys() | join(", ") }}{% else %}noch nicht gepostet{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

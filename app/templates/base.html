@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}AfD-Monitor{% endblock %}</title>
-  <meta name="description" content="{% block description %}Tagesaktuelle KI-gestuetzte Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
+  <meta name="description" content="{% block description %}Tagesaktuelle Auswertung oeffentlicher AfD-Kanaele nach Bundesland.{% endblock %}">
   <meta name="author" content="Toddi Albrecht">
   {% if social().creator %}<meta name="fediverse:creator" content="{{ social().creator }}">{% endif %}
   {% if social().mastodon %}<link rel="me" href="{{ (social().mastodon) | safe_href }}">{% endif %}
@@ -154,6 +154,7 @@
   {# ── Admin-Nav ────────────────────────────────────────────────────────── #}
   {% if request.url.path.startswith('/admin') %}
   <nav class="admin-nav">
+    <a href="/admin/redaktion"><strong>&#9998; Redaktion</strong></a>
     <a href="/admin/channels">Kanaele</a>
     <a href="/admin/candidates">Kandidaten</a>
     <a href="/admin/programmes">Programme</a>
@@ -168,7 +169,6 @@
     <a href="/admin/blog">Blog</a>
     <a href="/admin/newsletter">Newsletter</a>
     <a href="/admin/changelog">Changelog</a>
-    <a href="/admin/social-draft">&#128247; Social Draft</a>
   </nav>
   {% endif %}
 
@@ -201,9 +201,8 @@
       zur Partei. Er dokumentiert ihre öffentliche Kommunikation mit Quellenangaben – <a href="/methodik">so arbeiten wir</a>.
     </p>
     <p class="footer-ki">
-      🤖 Teile dieser Website werden mit KI-Unterstützung erstellt (Anthropic Claude, Ollama/Llama).
-      KI-generierte Inhalte sind entsprechend gekennzeichnet.
-      <a href="/datenschutz#ki">Mehr erfahren</a>
+      Presseschau und Blog werden redaktionell geprüft. Einzelne automatische Kurztexte, etwa zu YouTube-Videos,
+      entstehen mit KI-Unterstützung. <a href="/methodik#ki">Wie wir Sprachmodelle einsetzen</a>
     </p>
   </footer>
 

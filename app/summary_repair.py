@@ -26,7 +26,7 @@ def _day_cond(day: date, from_day: date = None):
 
 def scopes_for(db, day: date, from_day: date = None) -> list:
     """Alle Bereiche (None = Bund, sonst Kuerzel) mit einer Zusammenfassung an diesem Tag (bzw. in diesem Zeitraum)."""
-    return sorted(set(db.scalars(select(DailySummary.bundesland).where(_day_cond(day, from_day)))),
+    return sorted(set(db.scalars(select(DailySummary.bundesland).where(_day_cond(day, from_day)).execution_options(entwuerfe=True))),
                   key=lambda x: (x is not None, x or ""))
 
 
@@ -34,7 +34,7 @@ def delete_summary(db, day: date, bundesland=None, all_scopes: bool = False, fro
     cond = _day_cond(day, from_day)
     if not all_scopes:
         cond = cond & (DailySummary.bundesland.is_(None) if bundesland is None else DailySummary.bundesland == bundesland)
-    ids = list(db.scalars(select(DailySummary.id).where(cond)))
+    ids = list(db.scalars(select(DailySummary.id).where(cond).execution_options(entwuerfe=True)))
     if not ids:
         return 0
     db.execute(delete(SummaryItem).where(SummaryItem.summary_id.in_(ids)))
@@ -56,7 +56,7 @@ def list_summaries(db, days: int = 10) -> list:
          .where(DailySummary.summary_date >= since)
          .group_by(DailySummary.id)
          .order_by(DailySummary.summary_date.desc(), DailySummary.bundesland.asc().nulls_first()))
-    return list(db.execute(q))
+    return list(db.execute(q.execution_options(entwuerfe=True)))
 
 
 def main() -> int:
@@ -86,7 +86,7 @@ def main() -> int:
         scopes = scopes_for(db, day, from_day) if a.all else [a.bundesland]
         if a.dry_run:
             rows = list(db.execute(select(DailySummary.bundesland, DailySummary.post_count)
-                                   .where(_day_cond(day, from_day))))
+                                   .where(_day_cond(day, from_day)).execution_options(entwuerfe=True)))
             rows = [r for r in rows if a.all or r[0] == a.bundesland]
             print(f"[dry-run] wuerde {len(rows)} Zusammenfassung(en) loeschen: {[(b or 'Bund', n) for b, n in rows]}")
             return 0
