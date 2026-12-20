@@ -188,7 +188,7 @@ def publish_gitlab(post: dict, status: str) -> str:
 
 
 def publish_monitor(post: dict, status: str) -> str:
-    """Eigener Blog unter afd-monitor.de/blog (Tabelle blog_posts)."""
+    """Tabelle blog_posts: Entwuerfe und freigegebene Berichte, nur im Admin sichtbar (kein oeffentlicher Blog)."""
     from app.blog.store import upsert
     from app.db import SessionLocal
     with SessionLocal() as db:
@@ -196,8 +196,8 @@ def publish_monitor(post: dict, status: str) -> str:
                      excerpt=_line(post.get("excerpt", "")), kind=post.get("kind", "tagesbericht"),
                      tags=tags(post.get("extra_tags", ())), status=status)
         slug_, final = row.slug, row.status
-    url = f"{get_settings().site_url.rstrip('/')}/blog/{slug_}"
-    return url if final == "published" else f"{url} (Entwurf, freigeben unter /admin/blog)"
+    url = f"{get_settings().site_url.rstrip('/')}/admin/redaktion/blog/{slug_}"
+    return f"{url} (freigegeben)" if final == "published" else f"{url} (Entwurf)"
 
 
 PUBLISHERS = {"monitor": publish_monitor, "local": publish_local, "file": publish_file, "gitlab": publish_gitlab}

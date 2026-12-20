@@ -83,14 +83,16 @@ def test_weekly_report_and_newsletter(env, monkeypatch):
     c, S, monday = env
     from app.blog import weekly
     from app.config import get_settings
-    monkeypatch.setattr(get_settings(), "blog_publisher", "monitor")
+    monkeypatch.setattr(get_settings(), "blog_publisher", "")
     with S() as db:
-        res = weekly.run(db, monday)
-        assert weekly.run(db, monday)["status"] == "uebersprungen"
-    assert res["status"] == "published" and "12 Beiträge" in res["titel"] and "migration" in res["titel"]
+        assert weekly.run(db, monday)["status"] == "aus"                      # ohne Publisher (Timer-Aufruf) nichts
+        res = weekly.run(db, monday, publisher="monitor")                      # so ruft der Admin-Knopf auf
+        assert weekly.run(db, monday, publisher="monitor")["status"] == "uebersprungen"
+    assert res["status"] == "draft" and "12 Beiträge" in res["titel"] and "migration" in res["titel"]
     assert "3 Kanäle, 4 Beiträge" in res["text"] and "ohne KI" in res["text"]
     slug = f"{monday.isoformat()}-afd-monitor-wochenbericht"
-    assert c.get(f"/blog/{slug}").status_code == 200 and "Wochenbericht" in c.get("/blog?art=wochenbericht").text
+    assert c.get(f"/admin/blog/{slug}").status_code == 200
+    assert c.get(f"/blog/{slug}", follow_redirects=False).headers["location"] == f"/summaries/{monday.isoformat()}"
     nl = c.get(f"/admin/blog/{slug}/newsletter").text
-    assert "ref=newsletter" in nl and "<script" not in nl and "style=" in nl
-    assert "Im Browser lesen" in c.get(f"/admin/blog/{slug}/newsletter?format=txt").text
+    assert "ref=newsletter" in nl and "<script" not in nl and "style=" in nl and "/blog/" not in nl
+    assert "Mehr auf" in c.get(f"/admin/blog/{slug}/newsletter?format=txt").text

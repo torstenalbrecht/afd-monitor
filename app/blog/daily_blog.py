@@ -4,7 +4,8 @@ Ablauf (jeder Schritt einzeln pruefbar):
 1. collect_facts   -- deterministisch aus der Datenbank, KEINE KI. Das Ergebnis ist die einzige Wissensquelle des Modells.
 2. generate        -- das Modell schreibt Titel, Anreisser und Text als JSON, nur auf Basis der Fakten.
 3. validate        -- Code prueft den Text: erfundene Zahlen, fremde Links, Laenge, verbotene Formulierungen.
-4. publish         -- immer als Entwurf; geprueft, bearbeitet und veroeffentlicht wird von Hand unter /admin/redaktion.
+4. speichern       -- immer als Entwurf; erzeugt wird per Knopf unter /admin/redaktion, dort auch geprueft und freigegeben.
+                       Oeffentlich gibt es den Blog nicht mehr; freigegebene Tagesberichte gehen nur per Newsletter raus.
 
 Leitplanken:
 - Nur Kennzahlen und oeffentliche Kanaele, keine Einzelpersonen-Profile, keine Reply-Texte oder Handles von Nutzern.
@@ -291,15 +292,17 @@ def monitor_footer() -> str:
 # ── 4. Lauf ──────────────────────────────────────────────────────────────────
 
 def run(db: Session, day: Optional[date] = None, dry_run: bool = False, force: bool = False,
-        satire: bool = False) -> dict:
+        satire: bool = False, publisher: Optional[str] = None) -> dict:
+    """publisher gesetzt (Admin: "monitor"): erzeugt unabhaengig von BLOG_PUBLISHER und BLOG_SATIRE."""
     s = get_settings()
+    target = publisher or s.blog_publisher
     day = day or (datetime.now(timezone.utc).date() - timedelta(days=1))
     kind = "satire" if satire else "tagesbericht"
     tone = "satire" if satire else s.blog_tone
     key = f"blog-satire:{day.isoformat()}" if satire else f"blog:{day.isoformat()}"
-    if satire and not s.blog_satire and not dry_run:
+    if satire and not s.blog_satire and not dry_run and not publisher:
         return {"status": "aus", "hinweis": "BLOG_SATIRE ist nicht eingeschaltet"}
-    if not s.blog_publisher and not dry_run:
+    if not target and not dry_run:
         return {"status": "aus", "hinweis": "BLOG_PUBLISHER ist leer"}
     if not force and db.get(AppState, key):
         return {"status": "uebersprungen", "hinweis": f"Fuer {day} existiert schon ein Beitrag"}
@@ -326,7 +329,7 @@ def run(db: Session, day: Optional[date] = None, dry_run: bool = False, force: b
         return result
 
     from app.blog.publishers import publish_all
-    results, errors = publish_all(s.blog_publisher, post, status)
+    results, errors = publish_all(target, post, status)
     result["ziel"] = ", ".join(results)
     result["fehler"] = errors          # z. B. GitLab-Spiegel gescheitert, obwohl lokal deployt wurde
     for e in errors:

@@ -6,18 +6,29 @@
 <a href="/admin/redaktion" class="back">&larr; Redaktion</a>
 <h1>{{ labels.get(p.kind, "Beitrag") }} {{ p.day.strftime("%d.%m.%Y") }}</h1>
 <p class="meta">
-  {% if p.status == "published" %}veröffentlicht · <a href="/blog/{{ p.slug }}" target="_blank" rel="noopener">öffentliche Seite</a>
-  {% else %}<span class="red-badge">Entwurf</span> – öffentlich nicht sichtbar{% endif %}
-  · <a href="/admin/blog">alle Blogbeiträge</a>
+  {% if p.status == "published" %}freigegeben{% else %}<span class="red-badge">Entwurf</span>{% endif %}
+  · nicht öffentlich (kein Blog) · <a href="/admin/blog">alle Berichte</a>
+  · <a href="/admin/blog/{{ p.slug }}/newsletter" target="_blank" rel="noopener">Mail-Vorschau</a>
 </p>
 
-{% if msg == "veroeffentlichen" %}<p class="red-ok">Veröffentlicht. Per Mail verschicken kannst du ihn unter <a href="/admin/blog">Blog</a> → „verschicken“.</p>
+{% if msg == "veroeffentlichen" %}<p class="red-ok">Freigegeben.{% if p.kind in ("tagesbericht", "wochenbericht") %} Unten kannst du ihn per Newsletter verschicken.{% endif %}</p>
 {% elif msg == "speichern" %}<p class="red-ok">Gespeichert.</p>
-{% elif msg == "zurueckziehen" %}<p class="red-warn">Zurückgezogen – der Beitrag ist wieder ein Entwurf.</p>
+{% elif msg == "zurueckziehen" %}<p class="red-warn">Freigabe zurückgenommen – der Bericht ist wieder ein Entwurf.</p>
 {% elif msg == "leer" %}<p class="red-err">Titel und Text dürfen nicht leer sein.</p>{% endif %}
 
-<p class="meta">Prüfe Zahlen, Links und Zuspitzungen im Kommentar. Mit dem Veröffentlichen übernimmst du die
-  redaktionelle Verantwortung für den Beitrag.</p>
+<p class="meta">Prüfe Zahlen, Links und Zuspitzungen im Kommentar. Mit der Freigabe übernimmst du die
+  redaktionelle Verantwortung für den Bericht.</p>
+
+{% if p.status == "published" and p.kind in ("tagesbericht", "wochenbericht") %}
+<form method="post" action="/admin/blog/{{ p.slug }}/newsletter/send" class="red-nl"
+      onsubmit="return this.test_to.value || confirm('An alle mit {{ labels.get(p.kind) }} verschicken?')">
+  <strong>Newsletter:</strong>
+  <input type="email" name="test_to" placeholder="Testadresse (leer = an alle)" aria-label="Testadresse">
+  <button type="submit" class="red-primary">Verschicken</button>
+</form>
+{% elif p.kind == "satire" %}
+<p class="meta">Satire wird nicht per Mail verschickt. Zum Weiterverwenden den Text oben kopieren.</p>
+{% endif %}
 
 <form method="post" action="/admin/redaktion/blog/{{ p.slug }}">
   <div class="red-field"><label for="title">Titel</label>
@@ -37,10 +48,10 @@
   <div class="red-actions">
     <button type="submit" name="aktion" value="speichern">Speichern</button>
     {% if p.status != "published" %}
-    <button type="submit" name="aktion" value="veroeffentlichen" class="red-primary">Speichern und veröffentlichen</button>
+    <button type="submit" name="aktion" value="veroeffentlichen" class="red-primary">Speichern und freigeben</button>
     {% else %}
     <button type="submit" name="aktion" value="zurueckziehen" class="red-danger"
-      onclick="return confirm('Beitrag zurückziehen? Er verschwindet aus dem Blog.')">Zurückziehen</button>
+      onclick="return confirm('Freigabe zurücknehmen? Der Bericht wird wieder ein Entwurf.')">Freigabe zurücknehmen</button>
     {% endif %}
   </div>
 </form>

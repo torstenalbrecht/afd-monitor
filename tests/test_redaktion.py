@@ -1,4 +1,4 @@
-"""Redaktion: Presseschau-Entwuerfe sind oeffentlich unsichtbar, Freigabe von Hand, Blog bearbeiten, Social nur von Hand."""
+"""Redaktion: Presseschau-Entwuerfe sind oeffentlich unsichtbar, Freigabe von Hand, Berichte per Knopf, Social nur von Hand."""
 import os
 from datetime import date, timedelta
 
@@ -87,19 +87,85 @@ def test_bulk_laender_publish_keeps_ki_hint_and_skips_bund(env):
     assert c.get(f"/summaries/{TAG.isoformat()}").status_code == 404
 
 
-def test_blog_edit_and_publish(env):
+def test_blog_edit_and_release(env):
     c, S = env
     from app.blog import store
     with S() as db:
         store.upsert(db, slug=f"{TAG.isoformat()}-afd-monitor-tagesbericht", title="Entwurfstitel", body_md="## Text\n\nalt",
                      day=TAG, kind="tagesbericht", tags=["afd-monitor"], status="draft")
     slug = f"{TAG.isoformat()}-afd-monitor-tagesbericht"
-    assert c.get(f"/blog/{slug}").status_code == 404
-    assert "Entwurfstitel" in c.get(f"/admin/redaktion/blog/{slug}").text
+    page = c.get(f"/admin/redaktion/blog/{slug}").text
+    assert "Entwurfstitel" in page and "/newsletter/send" not in page          # Versand erst nach Freigabe
     c.post(f"/admin/redaktion/blog/{slug}", data={"aktion": "veroeffentlichen", "title": "Neuer Titel",
                                                   "excerpt": "Kurz", "body": "## Text\n\nneu"})
-    r = c.get(f"/blog/{slug}")
-    assert r.status_code == 200 and "Neuer Titel" in r.text and "neu" in r.text
+    page = c.get(f"/admin/redaktion/blog/{slug}").text
+    assert "Neuer Titel" in page and "freigegeben" in page and f"/admin/blog/{slug}/newsletter/send" in page
+    assert c.get(f"/blog/{slug}", follow_redirects=False).status_code == 301   # kein oeffentlicher Blog
+    with S() as db:
+        assert store.by_slug(db, slug).status == "published"
+
+
+def test_generate_by_button_runs_in_background(env, monkeypatch):
+    c, S = env
+    from app import redaktion as R
+    from app.blog import daily_blog, weekly
+    calls = []
+
+    def fake_daily(db, day, force=False, satire=False, publisher=None):
+        calls.append(("daily", day, force, satire, publisher))
+        return {"status": "draft", "titel": "Satire: Test", "probleme": ["Zahl 7 nicht in den Fakten"],
+                "ziel": f"https://afd-monitor.de/admin/redaktion/blog/{day.isoformat()}-afd-monitor-satire (Entwurf)"}
+
+    def fake_weekly(db, monday, force=False, publisher=None):
+        calls.append(("weekly", monday, force, publisher))
+        return {"status": "uebersprungen", "hinweis": "Wochenbericht existiert schon"}
+
+    monkeypatch.setattr(daily_blog, "run", fake_daily)
+    monkeypatch.setattr(weekly, "run", fake_weekly)
+    gestartet = []
+    monkeypatch.setattr(R, "_starten", lambda *a: gestartet.append(a))           # Thread erst einmal nicht starten
+
+    r = c.post("/admin/redaktion/erzeugen", data={"art": "satire", "datum": TAG.isoformat(), "neu": "1"},
+               follow_redirects=False)
+    assert r.status_code == 303 and "gestartet" in r.headers["location"]
+    page = c.get("/admin/redaktion").text
+    assert "wird erzeugt" in page and 'http-equiv="refresh"' in page
+    r = c.post("/admin/redaktion/erzeugen", data={"art": "tagesbericht", "datum": TAG.isoformat()}, follow_redirects=False)
+    assert "laeuft" in r.headers["location"] and len(gestartet) == 1           # nie zwei Laeufe gleichzeitig
+
+    R._erzeugen(*gestartet[0])                                                 # was der Thread tun wuerde
+    assert calls == [("daily", TAG, True, True, "monitor")]
+    page = c.get("/admin/redaktion").text
+    assert "ist als Entwurf da" in page and f"/admin/redaktion/blog/{TAG.isoformat()}-afd-monitor-satire" in page
+    assert "Zahl 7 nicht in den Fakten" in page and 'http-equiv="refresh"' not in page
+
+    # Wochenbericht: beliebiger Tag -> Montag der Woche; Hinweis bei "uebersprungen"
+    gestartet.clear()
+    mittwoch = date(2026, 11, 18)
+    c.post("/admin/redaktion/erzeugen", data={"art": "wochenbericht", "datum": mittwoch.isoformat()})
+    R._erzeugen(*gestartet[0])
+    assert calls[-1] == ("weekly", date(2026, 11, 16), False, "monitor")
+    assert "neu erzeugen" in c.get("/admin/redaktion").text
+
+    # heute oder Zukunft geht fuer Tagesberichte nicht, kaputtes Datum auch nicht
+    for d in (date.today().isoformat(), "kaputt"):
+        r = c.post("/admin/redaktion/erzeugen", data={"art": "tagesbericht", "datum": d}, follow_redirects=False)
+        assert "msg=datum" in r.headers["location"]
+    assert c.post("/admin/redaktion/erzeugen", data={"art": "blog"}).status_code == 400
+
+
+def test_generate_error_is_shown(env, monkeypatch):
+    c, S = env
+    from app import redaktion as R
+    from app.blog import daily_blog
+
+    def kaputt(*a, **k):
+        raise RuntimeError("Modell nicht erreichbar")
+    monkeypatch.setattr(daily_blog, "run", kaputt)
+    monkeypatch.setattr(R, "_starten", lambda *a: R._erzeugen(*a))           # synchron
+    c.post("/admin/redaktion/erzeugen", data={"art": "tagesbericht", "datum": TAG.isoformat()})
+    page = c.get("/admin/redaktion").text
+    assert "Modell nicht erreichbar" in page and "fehler" in page
 
 
 def test_social_only_from_published_and_only_by_hand(env, monkeypatch):

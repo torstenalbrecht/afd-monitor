@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Redaktion — AfD-Monitor{% endblock %}
 {% block robots %}noindex, nofollow{% endblock %}
+{% block head_extra %}{% if job_laeuft %}<meta http-equiv="refresh" content="20">{% endif %}{% endblock %}
 {% block content %}
 {% include "partials/redaktion_style.html" %}
 <h1>Redaktion</h1>
-<p class="meta">Presseschau und Blog-Tagesbericht entstehen jeden Morgen als <strong>Entwurf</strong>. Öffentlich wird
-  nur, was du hier geprüft und veröffentlicht hast. Social-Posts gehen nur raus, wenn du sie unter
-  <a href="/admin/redaktion/social">Social</a> abschickst.</p>
+<p class="meta">Die Presseschau entsteht jeden Morgen als <strong>Entwurf</strong>; öffentlich wird nur, was du hier
+  geprüft und veröffentlicht hast. Tagesbericht, Wochenbericht und Satire erzeugst du unten per Knopf – sie sind nicht
+  öffentlich, freigegebene Tages- und Wochenberichte verschickst du per Newsletter. Social-Posts gehen nur raus, wenn du
+  sie unter <a href="/admin/redaktion/social">Social</a> abschickst.</p>
 {% if msg.startswith("laender-") %}<p class="red-ok">{{ msg[8:] }} Länder-Presseschau(en) veröffentlicht.</p>{% endif %}
 
 <h2>Presseschau</h2>
@@ -38,23 +40,57 @@
   {% endif %}
 {% endfor %}
 
-<h2>Blog</h2>
-{% if not blog %}<p class="empty">Keine Blogbeiträge in den letzten zwei Wochen.</p>{% else %}
+<h2 id="erzeugen">Berichte erzeugen</h2>
+{% if msg == "gestartet" %}<p class="red-ok">Gestartet. Die Seite lädt sich neu, bis der Entwurf fertig ist.</p>
+{% elif msg == "laeuft" %}<p class="red-warn">Es läuft schon eine Erzeugung – bitte warten, bis sie fertig ist.</p>
+{% elif msg == "datum" %}<p class="red-err">Ungültiges Datum: Tagesbericht und Satire nur für abgeschlossene Tage, keine Wochen in der Zukunft.</p>{% endif %}
+{% if job %}
+  {% set jl = arten.get(job.art, job.art) %}
+  {% if job_laeuft %}
+    <p class="red-warn">{{ jl }} für {{ job.tag }} wird erzeugt (gestartet {{ job.start[11:16] }} UTC) …</p>
+  {% elif job.status == "fertig" %}
+    <p class="red-ok">{{ jl }} für {{ job.tag }} ist als Entwurf da{% if job.titel %}: „{{ job.titel }}“{% endif %}.
+      {% if job.slug %}<a href="/admin/redaktion/blog/{{ job.slug }}">Jetzt prüfen</a>{% endif %}</p>
+    {% if job.probleme %}<p class="red-warn">Automatische Prüfung: {{ job.probleme | join(" · ") }}</p>{% endif %}
+    {% if job.fehler %}<p class="red-err">{{ job.fehler | join(" · ") }}</p>{% endif %}
+  {% elif job.status == "laeuft" %}
+    <p class="red-err">{{ jl }} für {{ job.tag }} wurde nicht fertig (abgebrochen, z. B. durch einen Neustart). Bitte neu starten.</p>
+  {% else %}
+    <p class="{{ 'red-warn' if job.status in ('uebersprungen', 'aus') else 'red-err' }}">{{ jl }} für {{ job.tag }}:
+      {{ job.status }}{% if job.hinweis %} – {{ job.hinweis }}{% endif %}{% if job.status == "uebersprungen" and not job.neu %}
+      (zum Überschreiben „neu erzeugen“ ankreuzen){% endif %}</p>
+  {% endif %}
+{% endif %}
+<form method="post" action="/admin/redaktion/erzeugen" class="red-inline red-erzeugen">
+  <label>Art
+    <select name="art">{% for k, v in arten.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  <label>Tag <input type="date" name="datum" value="{{ gestern.isoformat() }}" max="{{ heute.isoformat() }}"></label>
+  <label><input type="checkbox" name="neu" value="1"> neu erzeugen (vorhandenen Entwurf ersetzen)</label>
+  <button type="submit" class="red-primary" {% if job_laeuft %}disabled{% endif %}>Erzeugen</button>
+</form>
+<p class="meta">Tagesbericht und Satire: zum gewählten Tag, mit Sprachmodell. Wochenbericht: Woche, in der der Tag
+  liegt (Montag bis Sonntag), nur Zahlen, ohne KI. Ergebnis ist immer ein Entwurf. Ein freigegebener Tagesbericht wurde
+  bereits verschickt? Dann ersetzt „neu erzeugen“ zwar den Text, verschickt wird er aber nicht noch einmal.</p>
+
+<h2>Berichte</h2>
+{% if not blog %}<p class="empty">Keine Berichte in den letzten zwei Wochen.</p>{% else %}
 <table class="admin-table red-table">
-  <thead><tr><th>Tag</th><th>Titel</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th>Tag</th><th>Art</th><th>Titel</th><th>Status</th><th></th></tr></thead>
   <tbody>
   {% for p in blog %}
     <tr class="{{ 'red-draft' if p.status != 'published' else '' }}">
       <td>{{ p.day.strftime("%d.%m.%Y") }}</td>
+      <td>{{ labels.get(p.kind, p.kind) }}</td>
       <td>{{ p.title }}</td>
-      <td>{% if p.status == "published" %}veröffentlicht{% else %}<span class="red-badge">Entwurf</span>{% endif %}</td>
-      <td><a href="/admin/redaktion/blog/{{ p.slug }}">{{ "prüfen und veröffentlichen" if p.status != "published" else "ansehen / bearbeiten" }}</a></td>
+      <td>{% if p.status == "published" %}freigegeben{% else %}<span class="red-badge">Entwurf</span>{% endif %}</td>
+      <td><a href="/admin/redaktion/blog/{{ p.slug }}">{{ "prüfen und freigeben" if p.status != "published" else "ansehen / verschicken" }}</a></td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 {% endif %}
-<p class="meta">Newsletter-Versand eines veröffentlichten Beitrags: <a href="/admin/blog">Blog</a> → „verschicken“.</p>
+<p class="meta">Ältere Berichte und Newsletter-Fassungen: <a href="/admin/blog">alle Berichte</a> ·
+  <a href="/admin/newsletter">Newsletter</a></p>
 
 <h2>Social</h2>
 {% if not social_tage %}<p class="empty">Noch keine veröffentlichte bundesweite Presseschau, zu der gepostet werden könnte.</p>{% else %}

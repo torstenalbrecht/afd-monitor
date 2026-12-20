@@ -1226,20 +1226,6 @@ def og_summary(summary_date: date, bundesland: str = None):
                           "Beiträge ausgewertet" if s.total_count else "ausgewertete Beiträge"))
 
 
-@app.get("/og/blog/{slug}.png")
-def og_blog(slug: str):
-    from app import og
-    from app.blog import store
-    db = get_db()
-    try:
-        p = store.by_slug(db, slug)
-    finally:
-        db.close()
-    if not p:
-        raise HTTPException(404)
-    return _png(og.render(p.title, f"Blog · {store.KIND_LABEL.get(p.kind, 'Beitrag')} · {p.day:%d.%m.%Y}"))
-
-
 @app.get("/statistik", response_class=HTMLResponse)
 def statistik_page(request: Request):
     from app.stats_public import public_stats
@@ -1303,61 +1289,26 @@ def admin_daten_konten(request: Request, q: str = "", quelle: str = "", sort: st
     return templates.TemplateResponse(request, "admin_konten.html", {"d": d})
 
 
-# ── Blog (afd-monitor.de/blog) ──────────────────────────────────────────────
+# ── Blog: oeffentlich abgeschaltet ───────────────────────────────────────────
+# Berichte (Tages-, Wochenbericht, Satire) gibt es nur noch im Admin (/admin/redaktion) und per Newsletter.
+# Alte Links laufen nicht ins Leere: Berichte zeigen auf die Presseschau desselben Tages, Stellungnahmen auf
+# /in-eigener-sache.
 
-@app.get("/blog", response_class=HTMLResponse)
-def blog_index(request: Request, seite: int = 1, tag: str = "", art: str = ""):
-    from app.blog import store
-    seite = max(1, min(seite, 1000))
-    tag = re.sub(r"[^\w-]", "", tag)[:40]
-    db = get_db()
-    try:
-        posts, total = store.published(db, seite, tag, art)
-    finally:
-        db.close()
-    pages = max(1, -(-total // store.PAGE_SIZE))
-    return templates.TemplateResponse(request, "blog_list.html", {
-        "posts": posts, "seite": seite, "pages": pages, "tag": tag, "art": art if art in store.KIND_LABEL else "",
-        "labels": store.KIND_LABEL, "tag_list": store.tag_list})
+@app.get("/blog")
+def blog_index():
+    return RedirectResponse("/", status_code=301)
 
 
 @app.get("/blog/feed.xml")
 def blog_feed():
-    from app.blog import store
-    from app.seo import SITE
-    db = get_db()
-    try:
-        posts, _ = store.published(db, 1)
-    finally:
-        db.close()
-    items = ""
-    for p in posts:
-        url = f"{SITE}/blog/{p.slug}"
-        when = (p.published_at or datetime(p.day.year, p.day.month, p.day.day, tzinfo=timezone.utc))
-        items += (f"  <item><title>{_rss_escape(p.title)}</title><link>{_rss_escape(url)}</link>"
-                  f"<guid isPermaLink=\"true\">{_rss_escape(url)}</guid>"
-                  f"<pubDate>{when.strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate>"
-                  f"<description>{_rss_escape(p.excerpt or '')}</description></item>\n")
-    xml = (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n'
-           f'  <title>AfD-Monitor Blog</title>\n  <link>{SITE}/blog</link>\n'
-           f'  <description>Tagesberichte und Einordnungen des AfD-Monitors.</description>\n'
-           f'  <language>de</language>\n{items}</channel></rss>\n')
-    return Response(xml, media_type="application/rss+xml; charset=utf-8")
+    return PlainTextResponse("Den Blog des AfD-Monitors gibt es nicht mehr. Presseschau als Feed: /feed/presseschau.rss\n",
+                             status_code=410)
 
 
-@app.get("/blog/{slug}", response_class=HTMLResponse)
-def blog_post(request: Request, slug: str):
-    from app.blog import store
-    db = get_db()
-    try:
-        post = store.by_slug(db, slug)
-    finally:
-        db.close()
-    if not post:
-        raise HTTPException(404)
-    return templates.TemplateResponse(request, "blog_post.html", {
-        "post": post, "body": _tc.safe_markdown(post.body_md), "labels": store.KIND_LABEL,
-        "tags": store.tag_list(post.tags), "preview": False})
+@app.get("/blog/{slug}")
+def blog_post(slug: str):
+    m = re.fullmatch(r"(\d{4}-\d{2}-\d{2})-afd-monitor-(?:tagesbericht|wochenbericht|satire)", slug)
+    return RedirectResponse(f"/summaries/{m.group(1)}" if m else "/in-eigener-sache", status_code=301)
 
 
 @app.get("/admin/blog", response_class=HTMLResponse)
@@ -1400,7 +1351,7 @@ def admin_blog_newsletter(slug: str, format: str = "html"):
         db.close()
     if not post:
         raise HTTPException(404)
-    url = f"{SITE}/blog/{post.slug}"
+    url = f"{SITE}/"          # Berichte sind nicht oeffentlich: Link auf die Startseite
     if format == "txt":
         return PlainTextResponse(newsletter_text(post.title, post.body_md, url))
     return HTMLResponse(newsletter_html(post.title, post.body_md, url))

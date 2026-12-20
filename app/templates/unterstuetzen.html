@@ -101,13 +101,11 @@
         die sich dafür interessieren.</dd>
       {% endif %}
 
-      {% if so.mastodon or so.instagram or so.bluesky or so.x %}
+      {% if so.mastodon or so.bluesky %}
       <dt>Folgen und teilen</dt>
       <dd>
         {% if so.mastodon %}<a href="{{ so.mastodon | safe_href }}" target="_blank" rel="me noopener noreferrer">Mastodon</a>{% endif %}
-        {% if so.instagram %}{% if so.mastodon %} · {% endif %}<a href="{{ so.instagram | safe_href }}" target="_blank" rel="me noopener noreferrer">Instagram</a>{% endif %}
-        {% if so.bluesky %}{% if so.mastodon or so.instagram %} · {% endif %}<a href="{{ so.bluesky | safe_href }}" target="_blank" rel="me noopener noreferrer">Bluesky</a>{% endif %}
-        {% if so.x %}{% if so.mastodon or so.instagram or so.bluesky %} · {% endif %}<a href="{{ so.x | safe_href }}" target="_blank" rel="me noopener noreferrer">X</a>{% endif %}
+        {% if so.bluesky %}{% if so.mastodon %} · {% endif %}<a href="{{ so.bluesky | safe_href }}" target="_blank" rel="me noopener noreferrer">Bluesky</a>{% endif %}
         – jeder geteilte Beitrag bringt den Monitor zu Menschen, die ihn noch nicht kennen.
       </dd>
       {% endif %}

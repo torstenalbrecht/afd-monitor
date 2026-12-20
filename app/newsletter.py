@@ -1,7 +1,7 @@
 """Newsletter mit Double-Opt-in, Versand ueber den eigenen Mailserver (SMTP).
 
-Zwei Ausgaben, frei kombinierbar: Tagesbericht (jeden Morgen, sobald der Blog-Tagesbericht veroeffentlicht ist)
-und Wochenbericht (montags). Satire wird nie verschickt.
+Zwei Ausgaben, frei kombinierbar: Tagesbericht und Wochenbericht. Beide werden unter /admin/redaktion erzeugt,
+geprueft, freigegeben und von dort verschickt (kein automatischer Versand mehr). Satire wird nie verschickt.
 
 Ablauf:
   1. Anmeldung auf /newsletter -> Bestaetigungsmail mit Link (Token). Ohne Klick kein Versand.
@@ -261,7 +261,7 @@ def send_issue(db: Session, slug: Optional[str] = None, test_to: Optional[str] =
     if not test_to and not force and db.scalars(select(NewsletterIssue).where(NewsletterIssue.slug == post.slug)).first():
         return {"status": "uebersprungen", "hinweis": f"{post.slug} wurde schon verschickt"}
 
-    url = f"{_site()}/blog/{post.slug}"
+    url = f"{_site()}/"     # Berichte sind nicht oeffentlich (kein Blog mehr): Link auf die Startseite
     html, text = newsletter_html(post.title, post.body_md, url), newsletter_text(post.title, post.body_md, url)
     if test_to:
         recipients = [(clean_email(test_to), "test")]

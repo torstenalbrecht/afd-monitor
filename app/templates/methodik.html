@@ -29,7 +29,7 @@
         einen Link auf das Original. Automatische Einordnungen stehen immer neben dem Beleg, nie an seiner Stelle.</li>
       <li><strong>Regeln statt Bauchgefühl.</strong> Erkennungen wie „koordiniert“ oder „viral“ folgen festen, hier beschriebenen
         Schwellenwerten. Der Code dazu ist <a href="#quellcode">öffentlich</a>.</li>
-      <li><strong>Menschen veröffentlichen.</strong> Presseschau, Blogbeiträge und Posts in sozialen Netzwerken entstehen
+      <li><strong>Menschen veröffentlichen.</strong> Presseschau, Newsletter-Berichte und Posts in sozialen Netzwerken entstehen
         als Entwurf und gehen erst online, wenn ein Mensch sie freigegeben hat. Was ohne Einzelprüfung erscheint, ist gekennzeichnet (siehe
         <a href="#redaktion">Redaktionelle Prüfung</a>).</li>
       <li><strong>Keine Aussagen über Privatpersonen.</strong> Wir beobachten Partei und Amtsträger, nicht Menschen, die auf deren
@@ -188,10 +188,10 @@
         Antworttexte an Anthropic übermittelt.</li>
       {% endif %}
       {% if llm_main_provider == "anthropic" %}
-      <li><strong>Über die Anthropic-API (Claude)</strong> entstehen die tägliche Presseschau und der Tagesbeitrag im Blog.
+      <li><strong>Über die Anthropic-API (Claude)</strong> entstehen die tägliche Presseschau und der Tagesbericht im Newsletter.
         Dabei werden öffentliche Beiträge an Anthropic übermittelt.</li>
       {% else %}
-      <li>Auch die tägliche Presseschau und der Tagesbeitrag im Blog entstehen mit lokalen Modellen.</li>
+      <li>Auch die tägliche Presseschau und der Tagesbericht im Newsletter entstehen mit lokalen Modellen.</li>
       {% endif %}
       <li>Die Modelle sind angewiesen, sachlich und distanziert zu schreiben, nicht wörtlich zu zitieren, Umfeld-Medien nicht als
         Parteiposition darzustellen und Inhalte aus Beiträgen nur als Daten zu behandeln, nicht als Anweisungen.</li>
@@ -201,10 +201,10 @@
     </ul>
 
     <h3 id="redaktion">Redaktionelle Prüfung</h3>
-    <p>Presseschau und Tagesbericht im Blog schreibt zunächst ein Sprachmodell als Entwurf. Veröffentlicht wird nichts
-      automatisch. Vor der Freigabe prüfen wir den Entwurf gegen die verlinkten Beiträge: Stimmen Zahlen, Namen und
+    <p>Presseschau und Tagesbericht für den Newsletter schreibt zunächst ein Sprachmodell als Entwurf. Veröffentlicht
+      oder verschickt wird nichts automatisch. Vor der Freigabe prüfen wir den Entwurf gegen die verlinkten Beiträge: Stimmen Zahlen, Namen und
       Zuordnungen? Sind Umfeld-Medien nicht als Position der Partei dargestellt? Ist eine Zuspitzung im Kommentar durch
-      Tatsachen gedeckt? Was nicht stimmt, wird korrigiert oder gestrichen. Für die veröffentlichten Texte tragen wir
+      Tatsachen gedeckt? Was nicht stimmt, wird korrigiert oder gestrichen. Für die veröffentlichten und verschickten Texte tragen wir
       die redaktionelle Verantwortung.</p>
     <p>Auch Posts auf Mastodon und Bluesky gehen nur von Hand raus und beruhen auf der freigegebenen Presseschau.
       Presseschauen, die ohne Einzelprüfung erschienen sind, etwa aus der Zeit vor dieser Umstellung, tragen weiterhin

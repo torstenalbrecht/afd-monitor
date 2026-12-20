@@ -40,7 +40,6 @@ JOB_STAGES = [
     ("youtube", "YouTube-Videos (zuletzt neues Video)", 72, 24 * 7),
     ("faktenchecks", "Faktenchecks", 48, 24 * 7),
     ("reactions", "Reaktions-Messung", 12, 48),
-    ("blog", "Blog-Beitraege", 30, 72),
     ("abgeordnetenwatch", "abgeordnetenwatch (Mandate/Abstimmungen)", 36, 96),
     ("meta_ads", "Meta-Werbebibliothek", 36, 96),
     ("oparl", "Kommunalparlamente (OParl)", 36, 96),
@@ -190,9 +189,6 @@ def _job_last(db: Session, key: str):
         return _scalar(db, text("SELECT updated_at FROM app_state WHERE key = 'lastrun:meta_ads'"))
     if key == "oparl":
         return _scalar(db, text("SELECT max(updated_at) FROM app_state WHERE key LIKE 'oparl:%'"))
-    if key == "blog":
-        # app_state-Schluessel "blog:<datum>", von app.blog.daily_blog.run() geschrieben
-        return _scalar(db, text("SELECT max(updated_at) FROM app_state WHERE key LIKE 'blog:%'"))
     return _scalar(db, q[key])
 
 

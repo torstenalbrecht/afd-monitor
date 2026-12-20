@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Newsletter — AfD-Monitor{% endblock %}
-{% block description %}Der AfD-Monitor per E-Mail: der Tagesbericht jeden Morgen und/oder der Wochenbericht am Montag. Kostenlos, ohne Tracking.{% endblock %}
+{% block description %}Der AfD-Monitor per E-Mail: der Tagesbericht zum Vortag und/oder der Wochenbericht. Kostenlos, ohne Tracking.{% endblock %}
 {% block robots %}{{ "noindex, nofollow" if state else "index, follow" }}{% endblock %}
 {% block content %}
 <article class="legal-page statement-page newsletter-page">
@@ -11,15 +11,15 @@
   {% elif state == "confirmed" %}
     <p class="nl-msg nl-ok"><strong>Danke, du bist angemeldet.</strong> In jeder Ausgabe steht ein Link, über den du
       die Auswahl ändern oder abbestellen kannst.</p>
-    <p><a href="/blog">Bisherige Berichte im Blog lesen</a></p>
+    <p>Bis zur ersten Ausgabe: die tägliche <a href="/archiv">Presseschau</a> mit allen Quellen.</p>
   {% elif state == "manage" %}
     {% if not sub.active %}<p class="nl-msg">Du bist gerade abgemeldet. Wähle unten aus, um wieder etwas zu bekommen.</p>{% endif %}
     <form method="post" action="/newsletter/einstellungen/{{ token }}" class="nl-form nl-form-page">
       <fieldset class="nl-fieldset"><legend>Was möchtest du bekommen?</legend>
         <label class="nl-consent"><input type="checkbox" name="taeglich" value="1" {% if sub.daily and sub.active %}checked{% endif %}>
-          <span><strong>Tagesbericht</strong> – jeden Morgen der Bericht zum Vortag aus dem Blog</span></label>
+          <span><strong>Tagesbericht</strong> – der redaktionell geprüfte Bericht zum Vortag</span></label>
         <label class="nl-consent"><input type="checkbox" name="woechentlich" value="1" {% if sub.weekly and sub.active %}checked{% endif %}>
-          <span><strong>Wochenbericht</strong> – montags die Zahlen der Vorwoche</span></label>
+          <span><strong>Wochenbericht</strong> – die Zahlen der Vorwoche</span></label>
       </fieldset>
       <button type="submit">Auswahl speichern</button>
     </form>
@@ -55,9 +55,9 @@
       <input type="text" name="website" class="nl-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <fieldset class="nl-fieldset"><legend>Was möchtest du bekommen?</legend>
         <label class="nl-consent"><input type="checkbox" name="taeglich" value="1">
-          <span><strong>Tagesbericht</strong> – jeden Morgen der Bericht zum Vortag, wie er im <a href="/blog?art=tagesbericht">Blog</a> steht</span></label>
+          <span><strong>Tagesbericht</strong> – der redaktionell geprüfte Bericht zum Vortag, nur per Mail</span></label>
         <label class="nl-consent"><input type="checkbox" name="woechentlich" value="1" checked>
-          <span><strong>Wochenbericht</strong> – montags die Zahlen der Vorwoche: Beiträge, Themen, Kampagnen, Parlamente, Faktenchecks</span></label>
+          <span><strong>Wochenbericht</strong> – die Zahlen der Vorwoche: Beiträge, Themen, Kampagnen, Parlamente, Faktenchecks</span></label>
       </fieldset>
       <label class="nl-consent"><input type="checkbox" name="zustimmung" value="1" required>
         Ich möchte die gewählten Ausgaben per E-Mail bekommen. Abbestellen geht jederzeit mit einem Klick.</label>
@@ -68,14 +68,13 @@
       <li>Wir speichern nur die E-Mail-Adresse und wann du dich an-, ab- oder bestätigt hast. Keine IP-Adresse.</li>
       <li>Kein Öffnungs- oder Klick-Tracking, keine Zählpixel, kein externer Versanddienst – die Mails kommen von unserem eigenen Server.</li>
       <li>Ohne Bestätigung (Double-Opt-in) schicken wir nichts; unbestätigte Adressen löschen wir nach 7 Tagen.</li>
-      <li>Satire aus dem Blog verschicken wir nicht per Mail.</li>
       <li>Auswahl ändern oder abbestellen über den Link in jeder Mail; danach löschen wir die Adresse innerhalb von 30 Tagen.</li>
     </ul>
     <p class="meta">Details in der <a href="/datenschutz#newsletter">Datenschutzerklärung</a>. Lieber ohne Mail?
-      Es gibt auch den <a href="/blog/feed.xml">RSS-Feed</a>.</p>
+      Die Presseschau gibt es auch als <a href="/feed/presseschau.rss">RSS-Feed</a>.</p>
     {% else %}
-    <p>Der Newsletter ist noch nicht eingerichtet. Bis dahin gibt es den Wochenbericht im <a href="/blog?art=wochenbericht">Blog</a>
-      und per <a href="/blog/feed.xml">RSS-Feed</a>.</p>
+    <p>Der Newsletter ist noch nicht eingerichtet. Bis dahin gibt es die tägliche <a href="/archiv">Presseschau</a>,
+      auch als <a href="/feed/presseschau.rss">RSS-Feed</a>.</p>
     {% endif %}
   {% endif %}
 </article>

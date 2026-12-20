@@ -25,7 +25,7 @@ STATIC_PAGES = [
     ("/anfragen", None), ("/cross-partei", None), ("/coordination", None),
     ("/youtube", None), ("/programme", None), ("/archiv", None),
     ("/changelog", "changelog"), ("/kontakt", None),
-    ("/abstimmungen", None), ("/werbung", None), ("/reaktionen", None), ("/kommunen", None), ("/in-eigener-sache", None), ("/methodik", None), ("/blog", "blog"), ("/statistik", "summary"), ("/presse", None), ("/unterstuetzen", None), ("/material", None),
+    ("/abstimmungen", None), ("/werbung", None), ("/reaktionen", None), ("/kommunen", None), ("/in-eigener-sache", None), ("/methodik", None), ("/statistik", "summary"), ("/presse", None), ("/unterstuetzen", None), ("/material", None),
 ]
 
 
@@ -83,11 +83,7 @@ def collect_entries(db: Session) -> list:
         select(Person.slug, Person.updated_at).where(Person.active.is_(True))
         .order_by(Person.slug)))) or []
 
-    blog = _safe(db, lambda: list(db.execute(
-        text("SELECT slug, coalesce(updated_at, published_at) FROM blog_posts WHERE status = 'published' "
-             "ORDER BY day DESC LIMIT 2000")))) or []
     lastmods = {
-        "blog": _as_date(max((b[1] for b in blog if b[1]), default=None)),
         "summary": _as_date(max((s.generated_at for s in summaries if s.generated_at), default=None)),
         "persons": _as_date(max((p.updated_at for p in persons if p.updated_at), default=None)),
         "demos": _as_date(_safe(db, lambda: db.scalar(
@@ -111,7 +107,6 @@ def collect_entries(db: Session) -> list:
                 for c, lm in sorted(city_rows) if slugify_city(c)]
     entries += [Entry(f"/summaries/{s.summary_date.isoformat()}", _as_date(s.generated_at)) for s in summaries]
     entries += [Entry(f"/persons/{p.slug}", _as_date(p.updated_at)) for p in persons]
-    entries += [Entry(f"/blog/{b[0]}", _as_date(b[1])) for b in blog]
     from app.landing import LAND_BY_SLUG, themes
     entries += [Entry("/bundesland"), Entry("/thema")]
     entries += [Entry(f"/bundesland/{slug}", lastmods.get("summary")) for slug in sorted(LAND_BY_SLUG)]

@@ -25,29 +25,43 @@ def env(monkeypatch):
     return TestClient(main.app), S
 
 
-def test_publisher_monitor_writes_draft_and_admin_publishes(env, monkeypatch):
+def test_publisher_monitor_writes_draft_and_admin_releases(env, monkeypatch):
     c, S = env
     from app.blog import publishers as P
+    from app.models import BlogPost
     post = {"title": "Tagesbericht <b>13.10.</b>", "excerpt": "Kurz", "day": date(2026, 10, 13),
             "body_md": "## Die Fakten\n\nText mit <script>alert(1)</script> und [Link](javascript:x).", "kind": "tagesbericht"}
     out = P.publish_all("monitor", post, "draft")[0][0]
-    assert "/blog/2026-10-13-afd-monitor-tagesbericht" in out and "Entwurf" in out
-    assert c.get("/blog/2026-10-13-afd-monitor-tagesbericht").status_code == 404      # Entwurf nicht oeffentlich
-    assert "Noch keine" in c.get("/blog").text
+    assert "/admin/redaktion/blog/2026-10-13-afd-monitor-tagesbericht" in out and "Entwurf" in out
     prev = c.get("/admin/blog/2026-10-13-afd-monitor-tagesbericht")
     assert prev.status_code == 200 and "noindex" in prev.text
+    assert "<script>alert" not in prev.text and "javascript:x" not in prev.text and "<b>13.10.</b>" not in prev.text
     assert c.post("/admin/blog/2026-10-13-afd-monitor-tagesbericht/publish", follow_redirects=False).status_code == 303
-    r = c.get("/blog/2026-10-13-afd-monitor-tagesbericht")
-    assert r.status_code == 200 and "<script>alert" not in r.text and "javascript:x" not in r.text
-    assert "<b>13.10.</b>" not in r.text                                              # Titel ohne HTML
-    lst = c.get("/blog").text
-    assert "2026-10-13-afd-monitor-tagesbericht" in lst and 'href="/blog"' in lst      # Nav-Link
-    feed = c.get("/blog/feed.xml")
-    assert feed.status_code == 200 and "<item>" in feed.text and "afd-monitor-tagesbericht" in feed.text
-    assert "/blog/2026-10-13-afd-monitor-tagesbericht" in c.get("/sitemap.xml").text
-    # spaeterer Entwurf mit gleichem Slug stuft einen veroeffentlichten Beitrag nicht zurueck
+    with S() as db:
+        assert db.query(BlogPost).one().status == "published"
+    # spaeterer Entwurf mit gleichem Slug stuft einen freigegebenen Bericht nicht zurueck
     P.publish_all("monitor", post, "draft")
-    assert c.get("/blog/2026-10-13-afd-monitor-tagesbericht").status_code == 200
+    with S() as db:
+        assert db.query(BlogPost).one().status == "published"
+
+
+def test_public_blog_is_gone(env):
+    c, S = env
+    from app.blog import store
+    with S() as db:
+        store.upsert(db, slug="2026-10-13-afd-monitor-tagesbericht", title="Tagesbericht", body_md="x",
+                     day=date(2026, 10, 13), kind="tagesbericht", tags=["afd-monitor"], status="published")
+    r = c.get("/blog", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/"
+    r = c.get("/blog/2026-10-13-afd-monitor-tagesbericht", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/summaries/2026-10-13"
+    r = c.get("/blog/2026-10-22-afd-monitor-gehackte-mails", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/in-eigener-sache"
+    assert c.get("/blog/feed.xml").status_code == 410
+    assert c.get("/og/blog/2026-10-13-afd-monitor-tagesbericht.png").status_code == 404
+    assert "/blog" not in c.get("/sitemap.xml").text
+    page = c.get("/methodik").text
+    assert 'href="/blog' not in page and ">Blog</a>" not in page
 
 
 def test_satire_filter_and_import(env, tmp_path):
@@ -63,8 +77,10 @@ def test_satire_filter_and_import(env, tmp_path):
         assert row.kind == "beitrag" and row.status == "published"
         store.upsert(db, slug="2026-10-23-afd-monitor-satire", title="Satire: X", body_md="y", day=date(2026, 10, 23),
                      kind="satire", tags=["afd-monitor", "satire"], status="published")
-    assert "Satire: X" in c.get("/blog?art=satire").text and "Warum wir" not in c.get("/blog?art=satire").text
-    assert "Warum wir" in c.get("/blog?tag=in-eigener-sache").text
+        satire, _ = store.published(db, 1, kind="satire")
+        assert [p.title for p in satire] == ["Satire: X"]
+        eigen, _ = store.published(db, 1, tag="in-eigener-sache")
+        assert [p.title for p in eigen] == ["Warum wir die Mails nicht auswerten"]
 
 
 def test_admin_blog_requires_login(env, monkeypatch):

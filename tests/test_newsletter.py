@@ -67,9 +67,11 @@ def test_double_opt_in_send_and_unsubscribe(env):
 
     page = c.get("/newsletter")
     assert page.status_code == 200 and 'name="email"' in page.text
-    blog = c.get("/blog").text
-    assert 'class="nav-link  " ' not in blog and '<a href="/newsletter" class="nav-link' in blog   # Header neben Blog
-    assert blog.index('>Blog</a>') < blog.index('>Newsletter</a>') < blog.index('Widerstand')
+    seite = c.get("/methodik").text
+    assert 'class="nav-link  " ' not in seite and '<a href="/newsletter" class="nav-link' in seite
+    nav = seite.split('aria-label="Hauptnavigation"', 1)[1]
+    assert nav.index("Einordnung") < nav.index(">In eigener Sache</a>") < nav.index("Über")
+    assert ">Blog</a>" not in nav and ">Instagram</a>" not in nav and ">X</a>" not in nav
     r = c.post("/newsletter", data={"email": "Leser@Example.org ", "zustimmung": "1", "woechentlich": "1"})
     assert r.status_code == 200 and "Bestätigungslink" in r.text
     assert len(FakeSMTP.sent) == 1 and FakeSMTP.sent[0]["To"] == "leser@example.org"
@@ -129,7 +131,7 @@ def test_invalid_honeypot_consent_ratelimit_and_off(env, monkeypatch):
     assert c.get("/newsletter/bestaetigen/falsch").status_code == 404
     monkeypatch.setattr(get_settings(), "smtp_host", "")
     assert not newsletter.enabled()
-    assert 'href="/newsletter"' not in c.get("/blog").text                             # Box + Link weg
+    assert 'href="/newsletter"' not in c.get("/methodik").text                         # Box + Link weg
     assert "noch nicht eingerichtet" in c.get("/newsletter").text
 
 

@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Blog verwalten{% endblock %}
+{% block title %}Berichte verwalten{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
 {% block content %}
-<h1>Blog</h1>
-<p class="meta">Entwürfe des Blog-Agenten und veröffentlichte Beiträge. Öffentlich: <a href="/blog">/blog</a> · <a href="/admin/newsletter">Newsletter</a></p>
+<h1>Berichte</h1>
+<p class="meta">Tagesberichte, Wochenberichte und Satire – nicht öffentlich. Neue Entwürfe erzeugst du unter
+  <a href="/admin/redaktion#erzeugen">Redaktion</a>; freigegebene Tages- und Wochenberichte gehen per
+  <a href="/admin/newsletter">Newsletter</a> raus.</p>
 {% if not posts %}
-  <p class="empty">Noch keine Beiträge. Der Blog-Agent schreibt hierher, wenn <code>BLOG_PUBLISHER=monitor</code> gesetzt ist.</p>
+  <p class="empty">Noch keine Berichte. Unter <a href="/admin/redaktion#erzeugen">Redaktion</a> → „Erzeugen“ legst du einen an.</p>
 {% else %}
 <table class="admin-table">
   <thead><tr><th>Tag</th><th>Art</th><th>Titel</th><th>Status</th><th></th></tr></thead>
@@ -13,21 +16,21 @@
     <tr>
       <td>{{ p.day.strftime("%d.%m.%Y") }}</td>
       <td>{{ labels.get(p.kind, p.kind) }}</td>
-      <td><a href="/admin/blog/{{ p.slug }}">{{ p.title }}</a></td>
-      <td>{{ "veröffentlicht" if p.status == "published" else "Entwurf" }}</td>
+      <td><a href="/admin/redaktion/blog/{{ p.slug }}">{{ p.title }}</a></td>
+      <td>{{ "freigegeben" if p.status == "published" else "Entwurf" }}</td>
       <td class="blog-actions">
+        <a href="/admin/blog/{{ p.slug }}">Vorschau</a>
         {% if p.status == "published" %}
-          <a href="/blog/{{ p.slug }}" target="_blank" rel="noopener">ansehen</a>
-          <form method="post" action="/admin/blog/{{ p.slug }}/unpublish"><button type="submit">zurückziehen</button></form>
+          <form method="post" action="/admin/blog/{{ p.slug }}/unpublish"><button type="submit">Freigabe zurücknehmen</button></form>
         {% else %}
-          <form method="post" action="/admin/blog/{{ p.slug }}/publish"><button type="submit">veröffentlichen</button></form>
+          <form method="post" action="/admin/blog/{{ p.slug }}/publish"><button type="submit">freigeben</button></form>
         {% endif %}
         <a href="/admin/blog/{{ p.slug }}/newsletter" target="_blank" rel="noopener" title="E-Mail-Fassung (HTML)">Newsletter</a>
         <a href="/admin/blog/{{ p.slug }}/newsletter?format=txt" target="_blank" rel="noopener" title="E-Mail-Fassung (Text)">Text</a>
         {% if p.status == "published" and p.kind != "satire" %}
           <form method="post" action="/admin/blog/{{ p.slug }}/newsletter/send" onsubmit="return confirm('{{ {'tagesbericht': 'An alle mit Tagesbericht', 'wochenbericht': 'An alle mit Wochenbericht'}.get(p.kind, 'An alle Abonnent:innen') }} verschicken?')"><button type="submit">verschicken</button></form>
         {% endif %}
-        <form method="post" action="/admin/blog/{{ p.slug }}/delete" onsubmit="return confirm('Beitrag endgültig löschen?')">
+        <form method="post" action="/admin/blog/{{ p.slug }}/delete" onsubmit="return confirm('Bericht endgültig löschen?')">
           <button type="submit" class="danger">löschen</button></form>
       </td>
     </tr>

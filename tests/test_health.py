@@ -161,21 +161,9 @@ def test_admin_health_page(db, monkeypatch):
     assert r.status_code == 200 and "Quellen-Gesundheit" in r.text and "Pipeline" in r.text
 
 
-def test_blog_stage_tracks_app_state(db):
-    from app import models as m
-    db.add(m.AppState(key="blog:2026-09-28", value="{}", updated_at=ago(hours=80)))
-    db.commit()
-    st = {s.key: s for s in H.build_report(db, NOW).stages}
-    assert st["blog"].status == H.STALE and st["blog"].last_at == ago(hours=80)
-    db.add(m.AppState(key="blog:2026-09-29", value="{}", updated_at=ago(hours=10)))
-    db.commit()
-    st = {s.key: s for s in H.build_report(db, NOW).stages}
-    assert st["blog"].status == H.OK                                        # neuester Eintrag zaehlt
-
-
-def test_blog_stage_unknown_without_any_run(db):
-    st = {s.key: s for s in H.build_report(db, NOW).stages}
-    assert st["blog"].status == H.UNKNOWN and st["blog"].detail == "noch keine Daten"
+def test_no_blog_stage_reports_are_made_by_hand(db):
+    # Berichte entstehen nur noch per Knopf unter /admin/redaktion; ohne Timer waere die Stufe sonst dauerhaft "veraltet"
+    assert "blog" not in {s.key for s in H.build_report(db, NOW).stages}
 
 
 def test_faktenchecks_missing_table_gets_explicit_hint(db):

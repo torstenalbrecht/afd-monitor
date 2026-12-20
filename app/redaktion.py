@@ -1,15 +1,19 @@
-"""Redaktion: Presseschau, Blog-Tagesbericht und Social-Posts werden nur noch von Hand veroeffentlicht.
+"""Redaktion: Presseschau, Berichte und Social-Posts werden nur noch von Hand veroeffentlicht.
 
-Die Jobs legen taeglich Entwuerfe an:
-- Presseschau (app/pipeline/summarize.py) mit DailySummary.entwurf = True. Entwuerfe sind oeffentlich unsichtbar:
-  ein Filter in app/models.py blendet sie in allen Abfragen aus, ausser mit execution_options(entwuerfe=True).
-- Blog-Tagesbericht (app/blog/daily_blog.py) immer mit status = "draft".
+- Presseschau (app/pipeline/summarize.py): der Job legt taeglich Entwuerfe an (DailySummary.entwurf = True). Entwuerfe
+  sind oeffentlich unsichtbar: ein Filter in app/models.py blendet sie in allen Abfragen aus, ausser mit
+  execution_options(entwuerfe=True).
+- Tagesbericht, Satire, Wochenbericht: kein Timer mehr, erzeugt per Knopf hier (Hintergrund-Thread, Stand in AppState).
+  Einen oeffentlichen Blog gibt es nicht mehr; freigegebene Tages- und Wochenberichte gehen nur per Newsletter raus.
 - Social-Posts gibt es gar nicht mehr automatisch; sie werden hier aus einer veroeffentlichten Presseschau gebaut.
 
 Hier wird geprueft, bearbeitet und veroeffentlicht. Einbinden in main.py:
     from app import redaktion as _redaktion  # noqa: E402
     app.include_router(_redaktion.init(templates))
 """
+import json
+import logging
+import threading
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
@@ -19,6 +23,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 _templates: Optional[Jinja2Templates] = None
 ENTWUERFE = {"entwuerfe": True}
@@ -70,10 +75,115 @@ def uebersicht(request: Request, msg: str = ""):
         social_tage = []
         for d in sorted({s.summary_date for s in rows if s.bundesland is None and not s.entwurf}, reverse=True):
             social_tage.append((d, social.load_state(db, d)))
+        job = _job_laden(db)
     finally:
         db.close()
+    from app.blog import store
+    heute = date.today()
     return _templates.TemplateResponse(request, "admin_redaktion.html", {
-        "tage": tage, "blog": blog, "social_tage": social_tage, "land": _land, "msg": msg})
+        "tage": tage, "blog": blog, "social_tage": social_tage, "land": _land, "msg": msg,
+        "job": job, "job_laeuft": _laeuft(job), "arten": ARTEN, "labels": store.KIND_LABEL,
+        "gestern": heute - timedelta(days=1), "heute": heute})
+
+
+# ── Erzeugen: Tagesbericht, Satire, Wochenbericht (per Knopf, kein Timer) ───────
+
+ARTEN = {"tagesbericht": "Tagesbericht", "satire": "Satire", "wochenbericht": "Wochenbericht"}
+JOB_KEY = "redaktion:erzeugen"
+JOB_MAX = timedelta(hours=3)        # laenger "laeuft" = abgebrochen (z. B. Neustart), dann darf neu gestartet werden
+_lock = threading.Lock()
+
+
+def _job_laden(db) -> Optional[dict]:
+    from app.models import AppState
+    row = db.get(AppState, JOB_KEY)
+    try:
+        return json.loads(row.value) if row and row.value else None
+    except ValueError:
+        return None
+
+
+def _job_speichern(db, job: dict) -> None:
+    from app.models import AppState
+    row = db.get(AppState, JOB_KEY)
+    value = json.dumps(job, ensure_ascii=False, default=str)
+    if row:
+        row.value, row.updated_at = value, _now()
+    else:
+        db.add(AppState(key=JOB_KEY, value=value, updated_at=_now()))
+    db.commit()
+
+
+def _laeuft(job: Optional[dict]) -> bool:
+    if not job or job.get("status") != "laeuft":
+        return False
+    try:
+        return _now() - datetime.fromisoformat(job["start"]) < JOB_MAX
+    except (KeyError, ValueError, TypeError):
+        return False
+
+
+def _slug_aus(ziel: str) -> str:
+    marker = "/admin/redaktion/blog/"
+    if marker not in (ziel or ""):
+        return ""
+    return ziel.split(marker, 1)[1].split()[0].split(",")[0]
+
+
+def _erzeugen(art: str, tag: date, neu: bool) -> None:
+    """Laeuft im Hintergrund-Thread (das Modell braucht je nach Batch-Modus Minuten)."""
+    from app.blog import daily_blog, weekly
+    db = _session()
+    try:
+        try:
+            if art == "wochenbericht":
+                res = weekly.run(db, tag, force=neu, publisher="monitor")
+            else:
+                res = daily_blog.run(db, tag, force=neu, satire=(art == "satire"), publisher="monitor")
+        except Exception as exc:          # noqa: BLE001 -- Fehler gehoert in die Anzeige, nicht ins Nichts
+            logger.exception("Redaktion: Erzeugen %s %s fehlgeschlagen", art, tag)
+            db.rollback()
+            res = {"status": "fehler", "hinweis": f"{type(exc).__name__}: {str(exc)[:300]}"}
+        job = _job_laden(db) or {}
+        job.update(status="fertig" if res.get("status") in ("draft", "published") else res.get("status", "fehler"),
+                   ende=_now().isoformat(), hinweis=res.get("hinweis", ""), titel=res.get("titel", ""),
+                   probleme=list(res.get("probleme") or [])[:20], fehler=list(res.get("fehler") or [])[:5],
+                   slug=_slug_aus(res.get("ziel", "")))
+        _job_speichern(db, job)
+    finally:
+        db.close()
+
+
+def _starten(art: str, tag: date, neu: bool) -> None:
+    threading.Thread(target=_erzeugen, args=(art, tag, neu), name=f"redaktion-{art}", daemon=True).start()
+
+
+@router.post("/admin/redaktion/erzeugen")
+def erzeugen(art: str = Form(...), datum: str = Form(default=""), neu: str = Form(default="")):
+    if art not in ARTEN:
+        raise HTTPException(400)
+    from app.blog.weekly import last_week
+    try:
+        tag = date.fromisoformat(datum) if datum else (last_week() if art == "wochenbericht"
+                                                       else date.today() - timedelta(days=1))
+    except ValueError:
+        return RedirectResponse("/admin/redaktion?msg=datum#erzeugen", status_code=303)
+    if art == "wochenbericht":
+        tag -= timedelta(days=tag.weekday())          # immer der Montag der Woche
+    zukunft = tag > date.today() if art == "wochenbericht" else tag >= date.today()   # Tagesbericht: nur abgeschlossene Tage
+    if zukunft:
+        return RedirectResponse("/admin/redaktion?msg=datum#erzeugen", status_code=303)
+    with _lock:
+        db = _session()
+        try:
+            if _laeuft(_job_laden(db)):
+                return RedirectResponse("/admin/redaktion?msg=laeuft#erzeugen", status_code=303)
+            _job_speichern(db, {"art": art, "tag": tag.isoformat(), "neu": bool(neu), "status": "laeuft",
+                                "start": _now().isoformat()})
+        finally:
+            db.close()
+    _starten(art, tag, bool(neu))
+    return RedirectResponse("/admin/redaktion?msg=gestartet#erzeugen", status_code=303)
 
 
 # ── Presseschau ──────────────────────────────────────────────────────────────

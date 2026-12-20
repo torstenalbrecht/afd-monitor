@@ -1,7 +1,7 @@
-"""Wochenbericht: jeden Montag automatisch aus den Daten der Vorwoche (Mo–So), ohne KI.
+"""Wochenbericht: aus den Daten einer Woche (Mo–So), ohne KI. Erzeugt per Knopf unter /admin/redaktion.
 
 Alle Zahlen kommen direkt aus der Datenbank; es gibt keinen Modelltext, der etwas erfinden koennte.
-Ergebnis: ein Blogbeitrag der Art "wochenbericht" (Slug <Montag>-afd-monitor-wochenbericht) und unter
+Ergebnis: ein Entwurf der Art "wochenbericht" (nicht oeffentlich, nur fuer den Newsletter) (Slug <Montag>-afd-monitor-wochenbericht) und unter
 /admin/blog/<slug>/newsletter eine versandfertige Fassung fuer den Newsletter.
 
     python -m app.blog.weekly [--week 2026-W45] [--dry-run] [--force]
@@ -179,11 +179,14 @@ def render(f: dict) -> dict:
     return {"title": title, "excerpt": excerpt, "body_md": "\n".join(L)}
 
 
-def run(db: Session, monday: Optional[date] = None, dry_run: bool = False, force: bool = False) -> dict:
+def run(db: Session, monday: Optional[date] = None, dry_run: bool = False, force: bool = False,
+        publisher: Optional[str] = None) -> dict:
+    """Immer als Entwurf; freigegeben und per Newsletter verschickt wird von Hand unter /admin/redaktion."""
     s = get_settings()
+    target = publisher or s.blog_publisher
     monday = monday or last_week()
     key = f"weekly:{monday.isoformat()}"
-    if not s.blog_publisher and not dry_run:
+    if not target and not dry_run:
         return {"status": "aus", "hinweis": "BLOG_PUBLISHER ist leer"}
     if not force and db.get(AppState, key):
         return {"status": "uebersprungen", "hinweis": f"Wochenbericht fuer {monday} existiert schon"}
@@ -192,12 +195,12 @@ def run(db: Session, monday: Optional[date] = None, dry_run: bool = False, force
         return {"status": "uebersprungen", "hinweis": "keine Beitraege in der Woche"}
     post = render(facts)
     post.update(day=monday, kind="wochenbericht", extra_tags=["wochenbericht"])
-    status = "published" if s.blog_weekly_auto_publish else "draft"
+    status = "draft"
     result = {"status": status, "titel": post["title"], "text": post["body_md"]}
     if dry_run:
         return result
     from app.blog.publishers import publish_all
-    results, errors = publish_all(s.blog_publisher, post, status)
+    results, errors = publish_all(target, post, status)
     result["ziel"], result["fehler"] = ", ".join(results), errors
     now = datetime.now(timezone.utc)
     row = db.get(AppState, key)
@@ -236,7 +239,7 @@ def newsletter_html(title: str, body_md: str, url: str) -> str:
             f'<div style="height:6px;background:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982);'
             f'margin:-24px -24px 20px;"></div>'
             f'<h1 style="font-size:22px;margin:0 0 16px;">{escape(title)}</h1>{html}'
-            f'<p style="font-size:12px;color:#666;margin-top:24px;">Im Browser lesen: <a href="{escape(url)}?ref=newsletter" '
+            f'<p style="font-size:12px;color:#666;margin-top:24px;">Mehr auf <a href="{escape(url)}?ref=newsletter" '
             f'style="color:#666;">{escape(url)}</a></p></div></body></html>')
 
 
@@ -244,7 +247,7 @@ def newsletter_text(title: str, body_md: str, url: str) -> str:
     import re
     t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", body_md)
     t = re.sub(r"\*\*?([^*]+)\*\*?", r"\1", t).replace("## ", "").replace("---", "")
-    return f"{title}\n{'=' * min(len(title), 70)}\n\n{t.strip()}\n\nIm Browser lesen: {url}?ref=newsletter\n"
+    return f"{title}\n{'=' * min(len(title), 70)}\n\n{t.strip()}\n\nMehr auf {url}?ref=newsletter\n"
 
 
 def main(argv=None) -> int:
