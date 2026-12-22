@@ -105,6 +105,14 @@ def _newsletter_on() -> bool:
 
 templates.env.globals["newsletter_on"] = _newsletter_on
 
+
+def _podcast_on() -> bool:
+    from app import podcast
+    return podcast.enabled()
+
+
+templates.env.globals["podcast_on"] = _podcast_on
+
 ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "")
 # Ohne ADMIN_SECRET und ohne Cloudflare Access bleibt /admin GESPERRT. Nur fuer die lokale
 # Entwicklung (und die Tests) laesst sich das mit ADMIN_ALLOW_OPEN=1 bewusst abschalten.
@@ -661,6 +669,7 @@ def robots_txt():
         "Allow: /presse\n"
         "Allow: /unterstuetzen\n"
         "Allow: /material\n"
+        "Allow: /podcast\n"
         "Allow: /bundesland\n"
         "Allow: /thema\n"
         "Allow: /og/\n"
@@ -2260,6 +2269,8 @@ from app import security_txt as _security_txt  # noqa: E402
 app.include_router(_security_txt.router)
 from app import material as _material  # noqa: E402
 app.include_router(_material.init(templates))
+from app import podcast as _podcast  # noqa: E402
+app.include_router(_podcast.init(templates))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

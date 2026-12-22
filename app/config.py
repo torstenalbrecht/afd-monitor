@@ -85,6 +85,15 @@ class Settings(BaseSettings):
     newsletter_from: str = ""           # z. B. "AfD-Monitor <newsletter@afd-monitor.de>"
     newsletter_reply_to: str = ""
     newsletter_auto_send: bool = False  # true = Wochenbericht montags automatisch verschicken (Job newsletter_send)
+    # Podcast zum Wochenbericht (app/podcast.py): selbst eingesprochen, Upload und Freigabe unter /admin/redaktion
+    podcast_enabled: bool = False       # true = Menuepunkt "Podcast" und Hinweise anzeigen (Seite und Feed gibt es immer)
+    podcast_dir: str = "data/podcast"   # Audiodateien; im Container als Volume ./data/podcast eingehaengt
+    podcast_title: str = "AfD-Monitor – Der Wochenbericht"
+    podcast_author: str = "AfD-Monitor"
+    podcast_owner_email: str = ""       # steht OEFFENTLICH im Feed (Apple/Spotify pruefen damit die Inhaberschaft): eigene Alias-Adresse nehmen
+    podcast_max_mb: int = 95            # Upload-Grenze; Cloudflare (Free) laesst bis 100 MB pro Anfrage durch
+    podcast_apple_url: str = ""         # nach der Einreichung: Link zur Sendung bei Apple Podcasts
+    podcast_spotify_url: str = ""       # nach der Einreichung: Link zur Sendung bei Spotify
     # GlobaLeaks: anonymer Hinweisgeber-Briefkasten (eigene Instanz). Leer = nirgends angezeigt.
     # Oeffentliches Quellcode-Repo (Methodik-Seite, Footer). Leer = kein Link.
     source_repo_url: str = ""

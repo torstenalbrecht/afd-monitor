@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ ep.title }} — Podcast AfD-Monitor{% endblock %}
+{% block description %}{{ ep.description or ep.title }}{% endblock %}
+{% block og_title %}{{ ep.title }}{% endblock %}
+{% block og_description %}{{ ep.description or ep.title }}{% endblock %}
+{% block head_extra %}<link rel="alternate" type="application/rss+xml" title="{{ podcast_title }}" href="/podcast/feed.xml">
+{% include "partials/podcast_style.html" %}{% endblock %}
+{% block content %}
+<article class="legal-page pod-page">
+  <a href="/podcast" class="back">&larr; Alle Folgen</a>
+  <h1>{{ ep.title }}</h1>
+  <p class="meta">Wochenbericht · Woche vom {{ datum }}{% if ep.duration_s %} · {{ dauer(ep.duration_s) }} Min.{% endif %}</p>
+  <audio controls preload="metadata" src="/podcast/audio/{{ ep.audio_file }}"></audio>
+  <p class="meta pod-abo"><a href="/podcast/audio/{{ ep.audio_file }}" download>MP3 herunterladen</a>
+    {% if apple_url %}<a href="{{ apple_url | safe_href }}" rel="noopener" target="_blank">Apple Podcasts</a>{% endif %}
+    {% if spotify_url %}<a href="{{ spotify_url | safe_href }}" rel="noopener" target="_blank">Spotify</a>{% endif %}
+    <a href="/podcast/feed.xml">RSS-Feed</a></p>
+  {% if ep.description %}<p>{{ ep.description }}</p>{% endif %}
+  <h2>Transkript</h2>
+  <div class="pod-transkript">
+    {% for a in absaetze %}<p>{{ a }}</p>{% endfor %}
+  </div>
+  <p class="meta"><a href="/podcast/{{ ep.slug }}/transkript.txt">Transkript als Text</a> ·
+    Zahlen und Begriffe erklärt die <a href="/methodik">Methodik</a>. Die tägliche <a href="/archiv">Presseschau</a>
+    enthält alle Quellen.</p>
+</article>
+{% set sb_id = "podcast" %}{% include "partials/support_box.html" %}
+{% endblock %}

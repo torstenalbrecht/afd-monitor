@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Podcast: Der Wochenbericht — AfD-Monitor{% endblock %}
+{% block description %}Jede Woche die Zahlen des AfD-Monitors zum Hören: Themen, Kanäle, wortgleiche Verbreitung. Selbst eingesprochen, mit Transkript.{% endblock %}
+{% block og_title %}{{ podcast_title }}{% endblock %}
+{% block og_description %}Jede Woche die Zahlen des AfD-Monitors zum Hören – selbst eingesprochen, mit Transkript.{% endblock %}
+{% block head_extra %}<link rel="alternate" type="application/rss+xml" title="{{ podcast_title }}" href="/podcast/feed.xml">
+{% include "partials/podcast_style.html" %}{% endblock %}
+{% block content %}
+<section class="legal-page pod-page">
+  <div class="pod-head">
+    <img src="/static/podcast/cover.jpg" alt="" width="160" height="160" loading="lazy">
+    <div>
+      <h1>Podcast: Der Wochenbericht</h1>
+      <p>Jede Woche die Zahlen des Monitors zum Hören: was AfD-Kanäle öffentlich verbreitet haben, welche Themen vorn
+        lagen und wo Texte wortgleich über viele Kanäle liefen. Von uns selbst eingesprochen, keine KI-Stimme. Zu jeder
+        Folge gibt es das Transkript.</p>
+      <p class="pod-abo">
+        {% if apple_url %}<a href="{{ apple_url | safe_href }}" rel="noopener" target="_blank">Apple Podcasts</a>{% endif %}
+        {% if spotify_url %}<a href="{{ spotify_url | safe_href }}" rel="noopener" target="_blank">Spotify</a>{% endif %}
+        <a href="/podcast/feed.xml">RSS-Feed</a>
+      </p>
+      <p class="meta">Für andere Podcast-Apps: Adresse <code>{{ feed_url }}</code> unter „Podcast per URL hinzufügen“ eintragen.</p>
+    </div>
+  </div>
+
+  {% if not folgen %}
+    <p class="empty">Die erste Folge erscheint in Kürze.</p>
+  {% else %}
+    <ol class="pod-list" reversed>
+    {% for ep in folgen %}
+      <li class="pod-item">
+        <h2><a href="/podcast/{{ ep.slug }}">{{ ep.title }}</a></h2>
+        <p class="meta">Woche vom {{ ep.week.strftime("%d.%m.%Y") }}{% if ep.duration_s %} · {{ dauer(ep.duration_s) }} Min.{% endif %}</p>
+        <audio controls preload="none" src="/podcast/audio/{{ ep.audio_file }}"></audio>
+        {% if ep.description %}<p>{{ ep.description }}</p>{% endif %}
+        <p class="meta"><a href="/podcast/{{ ep.slug }}">Transkript lesen</a></p>
+      </li>
+    {% endfor %}
+    </ol>
+  {% endif %}
+  <p class="meta">Die Zahlen stammen aus der Datenbank des Monitors, erklärt in der <a href="/methodik">Methodik</a>.
+    Automatische Erkennungen sind Hinweise, keine Urteile.</p>
+</section>
+{% set sb_id = "podcast" %}{% include "partials/support_box.html" %}
+{% endblock %}

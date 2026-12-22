@@ -76,14 +76,26 @@ def uebersicht(request: Request, msg: str = ""):
         for d in sorted({s.summary_date for s in rows if s.bundesland is None and not s.entwurf}, reverse=True):
             social_tage.append((d, social.load_state(db, d)))
         job = _job_laden(db)
+        from app import podcast
+        folgen = _sicher(db, lambda: podcast.letzte(db), [])
     finally:
         db.close()
     from app.blog import store
     heute = date.today()
     return _templates.TemplateResponse(request, "admin_redaktion.html", {
         "tage": tage, "blog": blog, "social_tage": social_tage, "land": _land, "msg": msg,
-        "job": job, "job_laeuft": _laeuft(job), "arten": ARTEN, "labels": store.KIND_LABEL,
-        "gestern": heute - timedelta(days=1), "heute": heute})
+        "job": job, "job_laeuft": _laeuft(job), "arten": ARTEN, "labels": store.KIND_LABEL, "folgen": folgen,
+        "gestern": heute - timedelta(days=1), "heute": heute, "letzte_woche": heute - timedelta(days=heute.weekday() + 7)})
+
+
+def _sicher(db, fn, default):
+    """Fuer Bereiche, deren Tabelle es vor der Migration noch nicht gibt: Uebersicht bleibt benutzbar."""
+    try:
+        return fn()
+    except Exception as exc:   # noqa: BLE001
+        logger.warning("Redaktion: %s", str(exc).splitlines()[0][:160])
+        db.rollback()
+        return default
 
 
 # ── Erzeugen: Tagesbericht, Satire, Wochenbericht (per Knopf, kein Timer) ───────

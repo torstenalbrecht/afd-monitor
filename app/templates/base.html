@@ -105,8 +105,9 @@
           ("", "Parlament", "head"),
           ("/bundestag", "Bundestag"), ("/landtage", "Landtage"), ("/abstimmungen", "Abstimmungen"),
           ("/kommunen", "Kommunen"), ("/anfragen", "Anfragen"), ("/programme", "Programme")]},
-        {"label": "Einordnung", "match": ["/faktenchecks", "/narrative", "/reaktionen"], "items": [
-          ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks"), ("/reaktionen", "Reaktionen")]},
+        {"label": "Einordnung", "match": ["/faktenchecks", "/narrative", "/reaktionen", "/podcast"], "items": [
+          ("/narrative", "Narrative"), ("/faktenchecks", "Faktenchecks"), ("/reaktionen", "Reaktionen")]
+          + ([("/podcast", "Podcast")] if podcast_on is defined and podcast_on() else [])},
         {"label": "In eigener Sache", "match": ["/in-eigener-sache"], "items": [("/in-eigener-sache", "In eigener Sache")]},
         {"label": "Über", "match": ["/methodik", "/presse", "/kontakt", "/changelog", "/unterstuetzen", "/material", "/widerstand"], "items": about},
       ] %}

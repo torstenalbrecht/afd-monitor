@@ -50,6 +50,8 @@ services:
       - ./data/telegram-session:/app/data/telegram-session
       # Screenshots des Archiv-Jobs (scripts/run_archiver.py)
       - ./data/archives:/app/data/archives
+      # Podcast-Aufnahmen (app/podcast.py, PODCAST_DIR=data/podcast)
+      - ./data/podcast:/app/data/podcast
       # Blog-Checkout für den Agenten
       - /data/sites/blog:/blog
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000

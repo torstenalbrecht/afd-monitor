@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Podcast {{ ep.slug }} — Redaktion{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+{% include "partials/redaktion_style.html" %}
+<a href="/admin/redaktion#podcast" class="back">&larr; Redaktion</a>
+<h1>Podcast: Woche vom {{ datum }}</h1>
+<p class="meta">
+  {% if ep.status == "published" %}veröffentlicht · <a href="/podcast/{{ ep.slug }}" target="_blank" rel="noopener">öffentliche Seite</a>
+  {% else %}<span class="red-badge">Entwurf</span> – öffentlich nicht sichtbar{% endif %}
+  · <a href="/podcast" target="_blank" rel="noopener">/podcast</a>
+  {% if not enabled %}· Menüpunkt aus (<code>PODCAST_ENABLED=true</code> blendet ihn ein){% endif %}
+</p>
+
+{% if msg == "veroeffentlichen" %}<p class="red-ok">Veröffentlicht. Die Folge steht unter /podcast und im Feed; Podcast-Apps holen sie beim nächsten Abruf.</p>
+{% elif msg == "speichern" %}<p class="red-ok">Gespeichert.</p>
+{% elif msg == "neu_aus_daten" %}<p class="red-warn">Sprechfassung neu aus den Daten erstellt – deine Änderungen am Text sind ersetzt.</p>
+{% elif msg == "zurueckziehen" %}<p class="red-warn">Zurückgezogen – die Folge ist aus Seite und Feed verschwunden.</p>
+{% elif msg == "audio" %}<p class="red-ok">Audio hochgeladen{% if ep.duration_s %} ({{ dauer(ep.duration_s) }} Min.){% endif %}. Metadaten der Datei wurden entfernt.</p>
+{% elif msg == "audiofehler" %}<p class="red-err">Upload abgelehnt: {{ grund }}</p>
+{% elif msg == "pruefen" %}<p class="red-err">Noch nicht veröffentlicht – bitte erst die Punkte unten erledigen.</p>{% endif %}
+{% if fehler %}<ul class="red-warn">{% for f in fehler %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+
+<h2>1. Sprechfassung</h2>
+<p class="meta">Aus den Zahlen der Woche erstellt, ohne KI. Stellen in <strong>[eckigen Klammern]</strong> sind Hinweise
+  für dich: ersetzen oder löschen, sonst lässt sich die Folge nicht veröffentlichen. Der Text ist zugleich das
+  öffentliche Transkript – sprich möglichst nah am Text. Länge jetzt: ca. {{ minuten }} Min.
+  ({{ (ep.script or "").split() | length }} Wörter).</p>
+<form method="post" action="/admin/redaktion/podcast/{{ ep.slug }}">
+  <div class="red-field"><label for="title">Titel der Folge</label>
+    <input type="text" id="title" name="title" value="{{ ep.title }}" maxlength="300" required></div>
+  <div class="red-field"><label for="description">Shownotes (kurz, erscheinen in den Podcast-Apps)</label>
+    <textarea id="description" name="description" rows="3" maxlength="4000">{{ ep.description }}</textarea></div>
+  <div class="red-field"><label for="script">Sprechfassung / Transkript</label>
+    <textarea id="script" name="script" rows="26">{{ ep.script }}</textarea></div>
+  <div class="red-actions">
+    <button type="submit" name="aktion" value="speichern">Speichern</button>
+    <button type="submit" name="aktion" value="neu_aus_daten"
+      onclick="return confirm('Text neu aus den Daten erstellen? Deine Änderungen gehen verloren.')">Neu aus den Daten</button>
+  </div>
+</form>
+
+<h2>2. Aufnahme</h2>
+  {% if ep.audio_file %}
+    <p class="meta">Aktuelle Datei: {{ (ep.audio_bytes / 1048576) | round(1) }} MB · {{ dauer(ep.duration_s) }} Min.</p>
+    <audio controls preload="metadata" src="/admin/redaktion/podcast/{{ ep.slug }}/audio.mp3" style="width:100%;max-width:640px"></audio>
+  {% else %}
+    <p class="meta">Noch keine Aufnahme.</p>
+  {% endif %}
+<form method="post" action="/admin/redaktion/podcast/{{ ep.slug }}/audio" enctype="multipart/form-data" class="red-nl">
+  <input type="file" name="audio" accept=".mp3,audio/mpeg" required>
+  <button type="submit">{{ "Ersetzen" if ep.audio_file else "Hochladen" }}</button>
+</form>
+<p class="meta">MP3, bis {{ max_mb }} MB (Mono, 96–128 kbit/s reicht: 15 Minuten sind etwa 11–14 MB). Beim Hochladen
+  entfernen wir alle eingebetteten Metadaten (Gerät, Software, Name) und setzen nur Titel, Sendung und Autor.</p>
+
+<h2>3. Veröffentlichen</h2>
+<form method="post" action="/admin/redaktion/podcast/{{ ep.slug }}">
+  <div class="red-actions">
+    {% if ep.status != "published" %}
+      <button type="submit" name="aktion" value="veroeffentlichen" class="red-primary" {% if fehler %}disabled{% endif %}>Veröffentlichen</button>
+    {% else %}
+      <button type="submit" name="aktion" value="zurueckziehen" class="red-danger"
+        onclick="return confirm('Folge zurückziehen? Sie verschwindet aus Seite und Feed; wer sie schon geladen hat, behält sie.')">Zurückziehen</button>
+    {% endif %}
+    <button type="submit" name="aktion" value="loeschen" class="red-danger"
+      onclick="return confirm('Folge samt Aufnahme endgültig löschen?')">Löschen</button>
+  </div>
+</form>
+<p class="meta">Veröffentlicht wird der zuletzt <em>gespeicherte</em> Text. Feed für Apple/Spotify: <code>{{ feed_url }}</code></p>
+{% endblock %}

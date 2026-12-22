@@ -26,6 +26,7 @@ STATIC_PAGES = [
     ("/youtube", None), ("/programme", None), ("/archiv", None),
     ("/changelog", "changelog"), ("/kontakt", None),
     ("/abstimmungen", None), ("/werbung", None), ("/reaktionen", None), ("/kommunen", None), ("/in-eigener-sache", None), ("/methodik", None), ("/statistik", "summary"), ("/presse", None), ("/unterstuetzen", None), ("/material", None),
+    ("/podcast", "podcast"),
 ]
 
 
@@ -83,7 +84,11 @@ def collect_entries(db: Session) -> list:
         select(Person.slug, Person.updated_at).where(Person.active.is_(True))
         .order_by(Person.slug)))) or []
 
+    podcast = _safe(db, lambda: list(db.execute(
+        text("SELECT slug, coalesce(updated_at, published_at) FROM podcast_episodes "
+             "WHERE status = 'published' AND audio_file IS NOT NULL ORDER BY week DESC LIMIT 500")))) or []
     lastmods = {
+        "podcast": _as_date(max((p[1] for p in podcast if p[1]), default=None)),
         "summary": _as_date(max((s.generated_at for s in summaries if s.generated_at), default=None)),
         "persons": _as_date(max((p.updated_at for p in persons if p.updated_at), default=None)),
         "demos": _as_date(_safe(db, lambda: db.scalar(
@@ -107,6 +112,7 @@ def collect_entries(db: Session) -> list:
                 for c, lm in sorted(city_rows) if slugify_city(c)]
     entries += [Entry(f"/summaries/{s.summary_date.isoformat()}", _as_date(s.generated_at)) for s in summaries]
     entries += [Entry(f"/persons/{p.slug}", _as_date(p.updated_at)) for p in persons]
+    entries += [Entry(f"/podcast/{p[0]}", _as_date(p[1])) for p in podcast]
     from app.landing import LAND_BY_SLUG, themes
     entries += [Entry("/bundesland"), Entry("/thema")]
     entries += [Entry(f"/bundesland/{slug}", lastmods.get("summary")) for slug in sorted(LAND_BY_SLUG)]

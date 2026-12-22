@@ -457,6 +457,26 @@ class BlogPost(Base):
     published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class PodcastEpisode(Base):
+    """Folgen des Podcasts zum Wochenbericht. Eingesprochen von Hand; Audio liegt in PODCAST_DIR, nicht in der DB.
+    Oeffentlich (Seite /podcast, Feed) sind nur Folgen mit status = "published" und Audiodatei."""
+    __tablename__ = "podcast_episodes"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)          # kw47-2026
+    week: Mapped[date] = mapped_column(Date, unique=True, index=True)               # Montag der Woche
+    title: Mapped[str] = mapped_column(String(300))
+    description: Mapped[str] = mapped_column(Text, default="")                       # Shownotes (kurz)
+    script: Mapped[str] = mapped_column(Text, default="")                            # Sprechfassung = Transkript
+    audio_file: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)    # Dateiname in PODCAST_DIR
+    audio_type: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)     # audio/mpeg | audio/mp4
+    audio_bytes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    duration_s: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)     # draft | published
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class NewsletterSubscriber(Base):
     """Newsletter-Abonnent:innen. Gespeichert wird nur, was fuer Versand und Nachweis der Einwilligung noetig ist:
     E-Mail-Adresse, Zeitpunkte von Anmeldung, Bestaetigung und Abmeldung, ein zufaelliges Token. Keine IP-Adresse."""

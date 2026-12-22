@@ -26,7 +26,14 @@
   <input type="email" name="test_to" placeholder="Testadresse (leer = an alle)" aria-label="Testadresse">
   <button type="submit" class="red-primary">Verschicken</button>
 </form>
-{% elif p.kind == "satire" %}
+{% endif %}
+{% if p.kind == "wochenbericht" %}
+<form method="post" action="/admin/redaktion/podcast/neu" class="red-nl">
+  <input type="hidden" name="datum" value="{{ p.day.isoformat() }}">
+  <strong>Podcast:</strong> <button type="submit">Folge zu dieser Woche öffnen / Sprechfassung erstellen</button>
+</form>
+{% endif %}
+{% if p.kind == "satire" %}
 <p class="meta">Satire wird nicht per Mail verschickt. Zum Weiterverwenden den Text oben kopieren.</p>
 {% endif %}
 
