@@ -2269,6 +2269,8 @@ from app import security_txt as _security_txt  # noqa: E402
 app.include_router(_security_txt.router)
 from app import material as _material  # noqa: E402
 app.include_router(_material.init(templates))
+from app import jahresbilanz as _jahresbilanz  # noqa: E402
+app.include_router(_jahresbilanz.init(templates))
 from app import podcast as _podcast  # noqa: E402
 app.include_router(_podcast.init(templates))
 

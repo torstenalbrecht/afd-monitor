@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Jahresbilanz {{ f.jahr }} — Admin{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+{% include "partials/redaktion_style.html" %}
+<h1>Jahresbilanz {{ f.jahr }}</h1>
+<p class="meta">Grafik aus den Zählungen der Datenbank, {{ fussnote }}. Vor dem Teilen die Zahlen unten prüfen.
+  {% for j in jahre if j != f.jahr %} · <a href="/admin/jahresbilanz?jahr={{ j }}">{{ j }}</a>{% endfor %}</p>
+
+<div class="red-grid" style="align-items:start">
+  <figure style="margin:0">
+    <img src="/admin/jahresbilanz/{{ f.jahr }}-hoch.png" alt="" style="width:100%;max-width:540px;border-radius:8px">
+    <figcaption class="meta"><a href="/admin/jahresbilanz/{{ f.jahr }}-hoch.png" download>Hochformat 1080 × 1350 herunterladen</a>
+      (Mastodon, Bluesky, Instagram)</figcaption>
+  </figure>
+  <figure style="margin:0">
+    <img src="/admin/jahresbilanz/{{ f.jahr }}-quer.png" alt="" style="width:100%;max-width:800px;border-radius:8px">
+    <figcaption class="meta"><a href="/admin/jahresbilanz/{{ f.jahr }}-quer.png" download>Querformat 1600 × 900 herunterladen</a>
+      (Links, Präsentationen)</figcaption>
+  </figure>
+</div>
+
+<h2>Bildbeschreibung (Alt-Text)</h2>
+<textarea rows="6" style="width:100%;max-width:900px" readonly onclick="this.select()">{{ alt }}</textarea>
+
+<h2>Zahlen</h2>
+<table class="admin-table">
+  <tr><th>Beiträge gesamt</th><td>{{ "{:,}".format(f.total).replace(",", ".") }} ({{ untertitel }})</td></tr>
+  <tr><th>davon Umfeld-Medien</th><td>{{ "{:,}".format(f.umfeld).replace(",", ".") }}</td></tr>
+  {% for z, t in kacheln %}<tr><th>{{ t }}</th><td>{{ z }}</td></tr>{% endfor %}
+  <tr><th>Presseschauen der Länder</th><td>{{ f.presse_laender }}</td></tr>
+  <tr><th>davon über drei oder mehr Kanäle (Alarm)</th><td>{{ f.cluster_alarm }}</td></tr>
+  <tr><th>Bundesländer mit Beiträgen</th><td>{{ f.laender }}</td></tr>
+  <tr><th>erster erfasster Beitrag</th><td>{{ f.seit.strftime("%d.%m.%Y") if f.seit else "–" }}</td></tr>
+  {% for name, n in monate %}<tr><th>{{ name }}</th><td>{{ "{:,}".format(n).replace(",", ".") }}</td></tr>{% endfor %}
+  {% for name, n in f.quellen %}<tr><th>Quelle: {{ name }}</th><td>{{ "{:,}".format(n).replace(",", ".") }}</td></tr>{% endfor %}
+</table>
+<p class="meta">Auf dem Server auch als Dateien: <code>docker compose run --rm app python -m app.jahresbilanz {{ f.jahr }}</code>
+  (landet in <code>exports/</code>).</p>
+{% endblock %}

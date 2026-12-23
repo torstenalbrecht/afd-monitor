@@ -89,12 +89,14 @@ def uebersicht(request: Request, msg: str = ""):
 
 
 def _sicher(db, fn, default):
-    """Fuer Bereiche, deren Tabelle es vor der Migration noch nicht gibt: Uebersicht bleibt benutzbar."""
+    """Fuer Bereiche, deren Tabelle es vor der Migration noch nicht gibt: Uebersicht bleibt benutzbar.
+    Laeuft in einem Savepoint: ein Fehler rollt nur diesen zurueck. Ein db.rollback() auf der ganzen Sitzung
+    wuerde die schon geladenen Presseschauen und Berichte verwerfen (Fehler beim Anzeigen -> 500)."""
     try:
-        return fn()
+        with db.begin_nested():
+            return fn()
     except Exception as exc:   # noqa: BLE001
         logger.warning("Redaktion: %s", str(exc).splitlines()[0][:160])
-        db.rollback()
         return default
 
 
