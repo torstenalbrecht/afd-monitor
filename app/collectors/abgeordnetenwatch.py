@@ -20,7 +20,8 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-BASE = "https://www.abgeordnetenwatch.de/api/v2"
+# Seit Ende Nov. 2026 eigene API-Domain; www.abgeordnetenwatch.de/api/v2 antwortet nur noch mit 307 dorthin
+BASE = "https://api.abgeordnetenwatch.de/api/v2"
 UA = "afd-monitor/1.0 (+https://afd-monitor.de)"
 PAUSE = 2.1
 VOTE_VALUES = ("yes", "no", "abstain", "no_show")
@@ -35,7 +36,7 @@ INTERVALS = {"0": "einmalig", "1": "monatlich", "2": "jährlich"}
 class AwClient:
     def __init__(self, pause: float = PAUSE, client: Optional[httpx.Client] = None):
         self.pause, self._last = pause, 0.0
-        self.http = client or httpx.Client(timeout=60, headers={"User-Agent": UA})
+        self.http = client or httpx.Client(timeout=60, headers={"User-Agent": UA}, follow_redirects=True)
         self.requests = 0
 
     def get(self, path: str, **params) -> dict:
